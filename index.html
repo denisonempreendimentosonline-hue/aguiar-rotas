@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aguiar · Rotas</title>
+<meta name="claude:search" content="Aplicativo de roteirização de visitas e entregas para representante comercial: rota do dia otimizada por proximidade, aviso de chegada por GPS, registro de venda ou sem venda em cada parada, quilometragem e custo de combustível. Cabeçalho azul-marinho com águia dourada. Parecido com apps de pré-venda de distribuidoras.">
+<meta name="theme-color" content="#081A3C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-64.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aguiar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: painel de operação da Aguiar Representações, direto, para usar na rua com uma mão
+   IDEA: a folha de roteiro do representante, com a marca da águia no topo
+   PICTURE: mapa esquemático da rota do dia, linha dourada ligando as paradas
+   COLOUR and TYPE: marinho #081A3C, dourado #E8AF3D, champanhe #F3DDA6; Cinzel no nome, Inter no resto
+   LAYOUT: cabeçalho marinho com a águia; mapa ao lado da lista; empilha no celular */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1430);--ink:light-dark(#081A3C,#f3f0e6);--mute:light-dark(#4a5670,#a7b0c4);--line:light-dark(#d5dae3,#2a3654);--card:light-dark(#f7f4ec,#101c3d);--navy:#081A3C;--gold:#E8AF3D;--champ:#F3DDA6;--ok:light-dark(#1d6b3a,#4cc47a);--bad:light-dark(#b02a1c,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}h2{font-size:20px;margin-bottom:10px}h3{font-size:16px;margin:16px 0 6px}
+.top{background:var(--navy);color:var(--champ);padding:calc(10px + env(safe-area-inset-top)) max(4vw,14px) 0;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px}.brand img{width:42px;height:42px;border-radius:9px}
+.brand h1{font-family:Cinzel,serif;color:var(--gold);letter-spacing:.04em;font-size:24px}.brand small{display:block;font:500 12px Inter;color:var(--champ);opacity:.85;letter-spacing:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
+.status{font-size:12px;color:var(--champ);opacity:.85}
+.tabs{display:flex;gap:2px;margin-top:8px;overflow-x:auto}
+.tabs button{flex:none;border:0;background:none;padding:10px 12px;font:600 15px Inter;color:#b9c2d6;border-bottom:3px solid transparent;min-height:44px;cursor:pointer}
+.tabs button[aria-selected=true]{color:#fff;border-color:var(--gold)}
+main{padding:14px max(4vw,14px) calc(60px + env(safe-area-inset-bottom));max-width:1240px;margin:0 auto}
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.chip{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;font:500 15px Inter;min-height:44px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--navy);color:var(--gold);border-color:var(--navy)}.chip small{opacity:.7;margin-left:4px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:12px 0;border-radius:10px;overflow:hidden}
+.kpis div{background:var(--bg);padding:10px 12px}.kpis b{display:block;font:700 clamp(19px,4vw,28px) Inter;white-space:nowrap;letter-spacing:-.01em}.kpis span{font-size:13px;color:var(--mute)}
+.kpis.gold div{background:var(--card)}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+.fig{position:relative;min-height:380px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.stops{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.stop{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.num{width:36px;height:36px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font:700 15px Inter}
+.stop.done .num{background:var(--ok)}.stop.done.miss .num{background:#7a8296}
+.stop.next .num{background:var(--gold);color:var(--navy);box-shadow:0 0 0 4px light-dark(#f3dda6,#4a3a12)}
+.nm{font-weight:600}.sub{font-size:14px;color:var(--mute)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px Inter;text-decoration:none;border-radius:9px;cursor:pointer}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.big{min-height:56px;font-size:16px;width:100%}
+.btn:disabled{opacity:.5}
+.btn:focus-visible,.chip:focus-visible,.tabs button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.note{font-size:13px;color:var(--mute);margin:8px 0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}
+.warn{background:light-dark(#fdf6e3,#1d2338);border-left:4px solid var(--gold);padding:10px 12px;font-size:14px;margin:10px 0;border-radius:6px}
+.empty{padding:28px;text-align:center;border:1px dashed var(--line);color:var(--mute);border-radius:10px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,textarea,select{width:100%;font:16px Inter;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:130px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.wd{display:flex;gap:6px;flex-wrap:wrap}.wd label{margin:0;font-weight:500;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;padding:0 10px;min-height:44px}
+.wd input{width:auto;min-height:0}
+.cl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin:2px 4px 0 0;white-space:nowrap}
+.tag.no{border-color:var(--bad);color:var(--bad)}.tag.ok{border-color:var(--ok);color:var(--ok)}.tag.g{border-color:var(--gold);color:light-dark(#8a5d00,var(--gold))}
+dialog{border:0;padding:0;width:min(560px,96vw);max-height:92vh;background:var(--bg);color:var(--ink);border-radius:14px}
+dialog::backdrop{background:rgba(4,10,25,.6)}
+dialog form,dialog .in{padding:18px}
+.arr h2{font-size:24px}.arr .res{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.arr .res .btn{min-height:64px;font-size:16px}
+#splash{position:fixed;inset:0;z-index:50;background:#081A3C;display:grid;place-items:center;transition:opacity .5s}#splash img{width:min(78vw,420px);height:auto}#splash.off{opacity:0;pointer-events:none}
+/* parada de prospecção: destaque tracejado dourado */
+.stop.prosp{background:light-dark(#fff8e6,#1c2440);border:2px dashed var(--gold);border-radius:10px;padding:12px 10px;margin:8px 0}
+.stop.prosp .num{background:var(--bg);color:var(--ink);border:3px dashed var(--gold)}
+.pbadge{display:inline-block;background:var(--gold);color:var(--navy);font:700 12px Inter;padding:2px 8px;border-radius:4px;margin-bottom:4px;text-transform:none}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 16px;border-radius:12px;z-index:40;max-width:92vw;display:none;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+#near{position:sticky;top:96px;z-index:4}
+.login{max-width:420px;margin:8vh auto;text-align:center}.login img{width:min(70vw,300px)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n{text-align:right;white-space:nowrap}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.fig{min-height:280px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.route{stroke-dasharray:6 5;animation:dash 1.2s linear infinite}@keyframes dash{to{stroke-dashoffset:-11}}}
+</style>
+</head>
+<body>
+<div id="splash" role="img" aria-label="Aguiar Representações, Representação que voa alto"><img src="logo.jpg" alt=""></div>
+<div id="toast" role="status"></div>
+
+<section id="v-login" class="login" hidden>
+  <img src="logo.jpg" alt="Aguiar Representações">
+  <h2 style="margin-top:16px">Entrar</h2>
+  <button class="btn dark big" id="bGoogle" hidden>Entrar com Google</button>
+  <form id="fLogin" style="text-align:left">
+    <label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="email" required>
+    <label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password" required>
+    <p><button class="btn pri big">Entrar</button></p>
+  </form>
+  <p class="note" id="lMsg"></p>
+  <p class="note"><a href="#" id="lModo">Primeiro acesso? Criar minha senha</a> · <a href="#" id="lEsq">Esqueci a senha</a></p>
+</section>
+
+<div id="app" hidden>
+<header class="top">
+  <div class="row sp"><div class="brand"><img src="icon-192.png" alt=""><h1>Aguiar<small>Roteiro de visitas</small></h1></div><div class="status" id="status"></div></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-v="rota" aria-selected="true">Rota</button>
+    <button role="tab" data-v="clientes" aria-selected="false">Clientes</button>
+    <button role="tab" data-v="negocios" aria-selected="false">Novos negócios</button>
+    <button role="tab" data-v="resumo" aria-selected="false">Resumo do dia</button>
+    <button role="tab" data-v="ajustes" aria-selected="false">Ajustes</button>
+  </nav>
+</header>
+<main>
+  <section id="v-rota">
+    <div class="days" id="days"></div>
+    <div id="rctl"></div>
+    <div class="kpis" id="kpis"></div>
+    <div id="near"></div>
+    <div id="gpsbox"></div>
+    <div id="rwarn"></div>
+    <div class="grid">
+      <div><div class="fig" id="fig"><svg id="map" role="img" aria-label="Mapa esquemático da rota"></svg></div>
+        <p class="note">Mapa esquemático. Clientes com local aproximado aparecem no centro do bairro até o local exato ser salvo.</p>
+        <div class="acts" id="gm"></div></div>
+      <div><ol class="stops" id="stops"></ol></div>
+    </div>
+    <div id="opp" style="margin-top:16px"></div>
+  </section>
+
+  <section id="v-negocios" hidden>
+    <div class="row sp"><h2>Novos negócios</h2><button class="btn pri" id="bNovaOpp">Anotar oportunidade</button></div>
+    <p class="note">Comércios da região que ainda não compram da Aguiar. Os que ficam perto da rota do dia aparecem também na aba Rota.</p>
+    <div class="days" id="negF" style="margin:8px 0"></div>
+    <input id="negBusca" placeholder="Buscar por nome, bairro ou tipo" aria-label="Buscar oportunidade">
+    <div id="negL"></div>
+  </section>
+
+  <section id="v-clientes" hidden>
+    <div class="row sp"><h2>Clientes</h2><div class="row"><button class="btn" id="bImp">Importar lista</button><button class="btn pri" id="bNovo">Novo cliente</button></div></div>
+    <div class="days" id="filtros" style="margin:8px 0"></div>
+    <input id="busca" placeholder="Buscar por nome, bairro, cidade ou código" aria-label="Buscar cliente">
+    <div id="lista"></div>
+  </section>
+
+  <section id="v-resumo" hidden>
+    <h2 id="rTit">Resumo de hoje</h2>
+    <div class="kpis gold" id="rk"></div>
+    <div class="box">
+      <h3 style="margin-top:0">Quilometragem do carro</h3>
+      <div class="two"><div><label for="kmIni">Km do painel na saída</label><input id="kmIni" type="number" inputmode="numeric" placeholder="Ex.: 85230"></div>
+      <div><label for="kmFim">Km do painel na volta</label><input id="kmFim" type="number" inputmode="numeric" placeholder="Ex.: 85312"></div></div>
+      <p class="note" id="kmNote"></p>
+    </div>
+    <div id="rList"></div>
+    <div class="acts"><button class="btn pri" id="bCopy">Copiar resumo</button><a class="btn" id="bWpp" target="_blank" rel="noopener">Enviar no WhatsApp</a></div>
+  </section>
+
+  <section id="v-ajustes" hidden>
+    <form id="fCfg">
+      <h2>Ponto de partida</h2>
+      <label for="cNome">Nome</label><input id="cNome">
+      <label for="cLoc">Localização (coordenadas ou link do Google Maps)</label><input id="cLoc" placeholder="-10.9245, -37.0790">
+      <button type="button" class="btn" id="cAqui" style="margin-top:8px">Usar minha localização atual</button>
+      <div class="wd" style="margin-top:12px"><label><input type="checkbox" id="cVolta"> Voltar ao ponto de partida no fim</label></div>
+      <h2 style="margin-top:24px">Carro e combustível</h2>
+      <div class="two"><div><label for="cCons">Consumo (km por litro)</label><input id="cCons" type="number" step="0.1" min="3" max="30"></div>
+      <div><label for="cPreco">Preço da gasolina (R$/litro)</label><input id="cPreco" type="number" step="0.01" min="1" max="20"></div></div>
+      <p class="note">Kia Cerato com gasolina faz em média 9 a 11 km/l na cidade. Gasolina em Aracaju: R$ 6,84 na média da ANP (29/11 a 05/12/2026).</p>
+      <h2 style="margin-top:24px">Rota</h2>
+      <div class="two"><div><label for="cVel">Velocidade média (km/h)</label><input id="cVel" type="number" min="5" max="80"></div>
+      <div><label for="cPar">Minutos por parada</label><input id="cPar" type="number" min="1" max="120"></div>
+      <div><label for="cRaio">Aviso de chegada (metros)</label><input id="cRaio" type="number" min="30" max="500"></div></div>
+      <p><button class="btn pri">Salvar ajustes</button></p>
+    </form>
+    <h2 style="margin-top:24px">Clientes inativos</h2>
+    <div class="row"><label for="cIna" style="margin:0">Sem comprar há mais de</label><input id="cIna" type="number" style="width:90px" min="30"> <span>dias</span><button class="btn" id="bIna">Marcar como inativos</button></div>
+    <p class="note">Clientes inativos saem da rota. Dá para reativar a qualquer momento na ficha do cliente.</p>
+    <h2 style="margin-top:24px">Conta</h2>
+    <p class="note" id="who"></p>
+    <button class="btn" id="bSair">Sair</button>
+  </section>
+</main>
+</div>
+
+<dialog id="dlg"><form id="fCli" method="dialog">
+  <h2 id="dTit">Novo cliente</h2>
+  <label for="fNome">Nome do estabelecimento</label><input id="fNome" required>
+  <label for="fEnd">Endereço (rua e número)</label><input id="fEnd">
+  <div class="two"><div><label for="fBairro">Bairro</label><input id="fBairro"></div><div><label for="fCid">Cidade</label><input id="fCid" placeholder="Aracaju"></div><div><label for="fTel">WhatsApp</label><input id="fTel" inputmode="tel" placeholder="79 99999-9999"></div></div>
+  <label for="fLoc">Localização exata (coordenadas ou link do Google Maps)</label><input id="fLoc" placeholder="-10.9111, -37.0717">
+  <div class="acts"><button type="button" class="btn dark" id="fAqui">Estou no cliente: usar minha localização</button><a class="btn" id="fVer" target="_blank" rel="noopener">Ver no Google Maps</a></div>
+  <p class="note" id="fLocNote"></p>
+  <label>Dias de visita</label><div class="wd" id="fDias"></div>
+  <div class="two"><div><label for="fStatus">Situação</label><select id="fStatus"><option value="ativo">Ativo</option><option value="inativo">Inativo (fora da rota)</option></select></div><div><label>Última compra</label><div id="fUlt" class="note" style="margin-top:12px"></div></div></div>
+  <label for="fObs">Observações</label><input id="fObs" placeholder="Ex.: recebe só de manhã">
+  <div class="row sp" style="margin-top:16px"><button type="button" class="btn" id="fDel">Excluir</button><div class="row"><button type="button" class="btn" id="fCan">Cancelar</button><button class="btn pri">Salvar</button></div></div>
+</form></dialog>
+
+<dialog id="dArr" class="arr"><div class="in">
+  <p class="note" id="aPre" style="margin:0">Você chegou</p>
+  <h2 id="aNome"></h2>
+  <p class="sub" id="aEnd"></p>
+  <div class="res">
+    <button class="btn pri" data-r="venda">Houve venda</button>
+    <button class="btn dark" data-r="sem_venda">Sem venda</button>
+    <button class="btn" data-r="fechado">Fechado / ausente</button>
+    <button class="btn" data-r="pulou">Pular hoje</button>
+  </div>
+  <div id="aVenda" hidden><label for="aValor">Valor da venda (R$, opcional)</label><input id="aValor" type="number" step="0.01" inputmode="decimal"><p><button class="btn pri big" id="aOk">Confirmar venda</button></p></div>
+  <label for="aObs">Observação (opcional)</label><input id="aObs" placeholder="Ex.: voltar quinta">
+  <div class="wd" style="margin-top:10px" id="aSaveW"><label><input type="checkbox" id="aSave"> Salvar este lugar como localização exata do cliente</label></div>
+  <p style="margin-top:12px"><button class="btn" id="aCan">Fechar</button></p>
+</div></dialog>
+
+<dialog id="dPv" class="arr"><div class="in">
+  <p class="note" style="margin:0">Visita de prospecção</p><h2 id="pvNome"></h2><p class="sub" id="pvEnd"></p>
+  <div class="res"><button class="btn pri" data-ps="cliente">Virou cliente</button><button class="btn dark" data-ps="interessado">Interessado, voltar depois</button><button class="btn" data-ps="sem_interesse">Sem interesse</button><button class="btn" data-ps="novo">Fechado, tentar outro dia</button></div>
+  <div id="pvCli" hidden><label>Dias de visita do novo cliente</label><div class="wd" id="pvDias"></div><p><button class="btn pri big" id="pvOk">Cadastrar como cliente</button></p></div>
+  <label for="pvObs">Observação (opcional)</label><input id="pvObs" placeholder="Ex.: falar com o dono, Sr. José">
+  <p style="margin-top:12px"><button class="btn" id="pvCan">Fechar</button></p>
+</div></dialog>
+<dialog id="dNp"><form id="fNp" method="dialog">
+  <h2>Anotar oportunidade</h2><p class="note">Viu um comércio que pode virar cliente? Anote aqui.</p>
+  <label for="npNome">Nome</label><input id="npNome" required>
+  <div class="two"><div><label for="npTipo">Tipo</label><select id="npTipo"><option>Mercadinho</option><option>Mercearia</option><option>Supermercado</option><option>Açougue</option><option>Frios e laticínios</option><option>Padaria</option><option>Distribuidora</option><option>Outro</option></select></div><div><label for="npTel">Telefone</label><input id="npTel" inputmode="tel"></div></div>
+  <label for="npEnd">Endereço</label><input id="npEnd"><label for="npBairro">Bairro</label><input id="npBairro">
+  <label for="npLoc">Localização</label><input id="npLoc" placeholder="Coordenadas ou link do Google Maps"><button type="button" class="btn dark" id="npAqui" style="margin-top:8px">Estou aqui: usar minha localização</button>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn" id="npCan">Cancelar</button><button class="btn pri">Salvar</button></div>
+</form></dialog>
+<dialog id="dInc"><div class="in">
+  <h2>Incluir na rota</h2><p class="sub" id="incNome"></p><p class="note">Em qual dia ele vai passar lá para prospectar?</p>
+  <div class="days" id="incDias" style="flex-wrap:wrap"></div>
+  <p style="margin-top:14px"><button class="btn" id="incCan">Cancelar</button></p>
+</div></dialog>
+<dialog id="dImp"><form id="fImp" method="dialog">
+  <h2>Importar ou atualizar clientes</h2>
+  <label for="fArq">Arquivo (PDF do Vendas Mobile, Excel, CSV ou Word)</label>
+  <input id="fArq" type="file" accept=".pdf,.xlsx,.xls,.csv,.ods,.txt,.docx">
+  <p class="note">Os relatórios "Relatório de clientes" e "Clientes sem vendas" do Vendas Mobile são reconhecidos sozinhos. Clientes que já existem são atualizados pelo código ou pelo nome, sem duplicar.</p>
+  <div id="impPrev"></div>
+  <p><button type="button" class="btn pri big" id="impOk" hidden>Aplicar na base de clientes</button></p>
+  <details><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Ou colar uma lista</summary>
+  <p class="note">Um cliente por linha: Nome; Endereço; Bairro; WhatsApp; Coordenadas; Dias</p>
+  <textarea id="tImp" placeholder="Mercearia São José; Rua A, 100; Siqueira Campos; 79999999999; -10.9205,-37.0790; seg,qui"></textarea>
+  <p class="note" id="impMsg"></p>
+  <p><button class="btn">Importar texto colado</button></p></details>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
+</form></dialog>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="geo.js"></script>
+<script src="app.js"></script>
+<script src="importar.js"></script>
+</body>
+</html>
