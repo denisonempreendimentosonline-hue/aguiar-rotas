@@ -390,6 +390,10 @@ $('fLogin').addEventListener('submit',async e=>{e.preventDefault();const em=$('l
   $('lMsg').textContent='Entrando…';const{error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error){$('lMsg').textContent=/confirm/i.test(error.message)?'Confirme seu e-mail primeiro (veja a caixa de entrada do Gmail).':'E-mail ou senha incorretos.';return}location.reload()});
 $('bGoogle').onclick=()=>sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
 $('bSair').onclick=async()=>{if(sb)await sb.auth.signOut();try{localStorage.removeItem(LS)}catch(e){}location.reload()};
+// Waze: abre direto o aplicativo instalado (Android: intent do Chrome; iPhone: waze://), com o site como reserva
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="https://waze.com/ul"]');if(!a)return;const ua=navigator.userAgent,qs=a.href.split('?')[1]||'';
+  if(/Android/i.test(ua)){e.preventDefault();location.href='intent://?'+qs+'#Intent;scheme=waze;package=com.waze;S.browser_fallback_url='+encodeURIComponent(a.href)+';end'}
+  else if(/iPhone|iPad|iPod/i.test(ua)){e.preventDefault();const t=setTimeout(()=>{location.href=a.href},1600);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(t)},{once:true});location.href='waze://?'+qs}},true);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.AGUIAR_APP={get clientes(){return clientes},get cfg(){return cfg},store,render,toast,parseDias,parseLoc,diasDesde};
 iniciar();
