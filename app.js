@@ -249,22 +249,52 @@ $('incCan').onclick=()=>$('dInc').close();
 function renderGps(){
   let h;
   if(!isHojeSel()||passado())h='';
-  else if(watchId!=null)h=`<div class="box row sp"><span><b>Rota em andamento.</b> GPS ligado · ${num(dia.gpsKm||0)} km rodados hoje</span><button class="btn" id="bStop">Pausar GPS</button></div>`;
+  else if(watchId!=null)h=`<div class="box row sp"><span><b>Rota em andamento${dia.autoIni?' (iniciada automaticamente às '+esc(dia.inicio)+')':''}.</b> GPS ligado · ${num(dia.gpsKm||0)} km rodados hoje${dia.kmEstim?' · '+num(dia.kmEstim)+' km estimados':''}</span><button class="btn" id="bStop">Pausar GPS</button></div>`;
   else if('geolocation' in navigator)h=`<div class="box row sp"><span>Ligue o GPS para o app avisar quando você chegar em cada cliente e contar os km rodados.</span><button class="btn pri" id="bStart">Iniciar rota de hoje</button></div>`;
   else h=`<p class="note">GPS indisponível neste aparelho: use o botão Cheguei em cada parada.</p>`;
   $('gpsbox').innerHTML=h;
 }
+const FATOR=1.35; // reta x fator = estimativa de km por rua
+let lastMove=Date.now(),lastReg=0;
+function estimaTrecho(a,b){if(!a||!b||a.lat==null||b.lat==null)return 0;const k=reta(a,b)*FATOR;return k>0.05&&k<80?k:0}
+function addEstim(km,motivo){if(!km)return;dia.gpsKm=(dia.gpsKm||0)+km;dia.kmEstim=(dia.kmEstim||0)+km;(dia.estimNotas=dia.estimNotas||[]).push(motivo+': '+num(km)+' km')}
+function autoInicio(c){
+  if(passado()||!isHojeSel()||dia.inicio||watchId!=null)return;
+  const n=new Date(),tarde=n.getHours()*60+n.getMinutes()>=18*60+30;
+  dia.inicio=hora();dia.autoIni=true;
+  const ponto=pos||(hasLoc(c)?{lat:c.lat,lng:c.lng}:null);
+  if(hasLoc(cfg)&&ponto)addEstim(estimaTrecho({lat:cfg.lat,lng:cfg.lng},ponto),'Casa até '+(c.nome||'a 1ª parada'));
+  if(ponto)lastFix={...ponto,acc:0};
+  if(tarde){dia.semGps=true;dia.ultPonto=ponto;store.saveDia().catch(()=>{});return}
+  startGps();
+  toast('Você esqueceu de iniciar a rota, então eu iniciei agora. Contei '+num(dia.kmEstim||0)+' km de casa até aqui.',7000);
+}
+function checaFimDia(){
+  if(passado()||!isHojeSel()||!dia.inicio||dia.fim)return;
+  const n=new Date(),min=n.getHours()*60+n.getMinutes();if(min<18*60+30)return;
+  const parado=Date.now()-lastMove>20*60*1000&&Date.now()-lastReg>20*60*1000;
+  if(watchId!=null&&!parado)return;
+  if(watchId!=null)stopGps();
+  dia.fim=hora();dia.autoFim=true;
+  if(cfg.volta&&hasLoc(cfg)&&dia.semGps&&dia.ultPonto)addEstim(estimaTrecho(dia.ultPonto,{lat:cfg.lat,lng:cfg.lng}),'Volta para casa');
+  store.saveDia().catch(()=>{});render();
+  toast('Rota pausada automaticamente às '+dia.fim+' (sem movimento depois das 18h30).',7000);
+}
+setInterval(checaFimDia,60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checaFimDia()});
 function startGps(){
   if(!('geolocation' in navigator))return;
-  watchId=navigator.geolocation.watchPosition(onPos,e=>{toast(e.code===1?'O GPS foi bloqueado. Libere a localização para este app nas configurações do celular.':'Não consegui pegar o GPS agora.',6000);stopGps()},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+  if(!dia.inicio&&!passado()){dia.inicio=hora();store.saveDia().catch(()=>{})}
+  if(dia.fim&&!dia.autoFim)dia.fim=null;
+  watchId=navigator.geolocation.watchPosition(onPos,e=>{toast(e.code===1?'O GPS foi bloqueado. Libere a localização para este app nas configurações do celular.':'Não consegui pegar o GPS agora.',6000);dia.semGps=true;stopGps()},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>wake=l).catch(()=>{})}catch(e){}
   render();
 }
-function stopGps(){if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;try{wake&&wake.release()}catch(e){}wake=null;render()}
+function stopGps(){if(watchId!=null)navigator.geolocation.clearWatch(watchId);if(watchId!=null&&!passado()){dia.pausa=hora();store.saveDia().catch(()=>{})}watchId=null;try{wake&&wake.release()}catch(e){}wake=null;render()}
 let gpsSalvo=0;
 function onPos(p){
   const c={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};pos=c;
-  if(c.acc<=50){if(lastFix){const d=reta(lastFix,c);if(d>=0.025&&d<2){dia.gpsKm=(dia.gpsKm||0)+d;lastFix=c}else if(d>=2)lastFix=c}else lastFix=c}
+  if(c.acc<=50){if(lastFix){const d=reta(lastFix,c);if(d>=0.025&&d<2){dia.gpsKm=(dia.gpsKm||0)+d;lastFix=c;lastMove=Date.now()}else if(d>=2)lastFix=c}else lastFix=c}
   if((dia.gpsKm||0)-gpsSalvo>=0.3){gpsSalvo=dia.gpsKm;store.saveDia().catch(()=>{})}
   checaChegada();
   draw();renderGps();
@@ -299,6 +329,12 @@ $('aPag').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!
 $('aPrazo').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;pagPz=+b.dataset.p;marcaPag()});
 async function registrar(r,valor){
   const c=clientes.find(x=>x.id===arrId);if(!c)return;
+  if(r==='venda'&&valor&&!pagF){$('aPagMsg').textContent='Escolha como o cliente pagou.';return}
+  if(!passado()&&isHojeSel()&&r!=='pulou'){
+    if(!dia.inicio&&watchId==null)autoInicio(c);
+    else if(watchId==null&&dia.ultPonto&&hasLoc(c)){dia.semGps=true;addEstim(estimaTrecho(dia.ultPonto,c),'Até '+c.nome)}
+    if(hasLoc(c))dia.ultPonto={lat:c.lat,lng:c.lng};lastReg=Date.now();
+  }
   if(r==='venda'&&valor&&!pagF){$('aPagMsg').textContent='Escolha como o cliente pagou.';return}
   const pg=r==='venda'&&pagF?{f:pagF,...(pagF==='boleto'?{pz:pagPz}:{})}:{};
   const its=r==='venda'?Object.entries(carrinho).filter(([,x])=>x.q>0).map(([id,x])=>{const pr=produtos.find(p=>p.id===id)||{};return{p:id,n:pr.nome||'',q:x.q,pu:x.pu}}):[];
@@ -488,7 +524,7 @@ function renderResumo(){
   const r=textoResumo();$('rTit').textContent=passado()?'Resumo da '+rotuloData():'Resumo de hoje, '+fmtData(hoje());
   $('rk').innerHTML=`<div><b>${r.cs.length}</b><span>visitas</span></div><div><b>${r.v.length}</b><span>com venda</span></div><div><b>${brl(r.tot)}</b><span>vendido</span></div><div><b>${r.kr?num(r.kr.km)+' km':'–'}</b><span>${r.kr?brl(r.l*cfg.preco)+' de gasolina':'km rodados'}</span></div>`;
   if(document.activeElement!==$('kmIni'))$('kmIni').value=dia.kmIni??'';if(document.activeElement!==$('kmFim'))$('kmFim').value=dia.kmFim??'';
-  $('kmNote').textContent=(dia.gpsKm>0.1?'GPS marcou '+num(dia.gpsKm)+' km '+(passado()?'nesse dia':'hoje')+'. ':'')+'O km do painel é o número mais exato. Se ficar em branco, o app usa o do GPS.';
+  $('kmNote').textContent=(dia.gpsKm>0.1?'GPS marcou '+num(dia.gpsKm)+' km '+(passado()?'nesse dia':'hoje')+(dia.kmEstim?' (inclui '+num(dia.kmEstim)+' km estimados: '+(dia.estimNotas||[]).join('; ')+')':'')+'. ':'')+(dia.autoIni?'Rota iniciada automaticamente às '+dia.inicio+'. ':'')+(dia.autoFim?'Pausada automaticamente às '+dia.fim+'. ':'')+'O km do painel é o número mais exato. Se ficar em branco, o app usa o do GPS.';
   $('rList').innerHTML=r.cs.length?`<table><thead><tr><th>Hora</th><th>Cliente</th><th>Resultado</th><th class="n">Valor</th></tr></thead><tbody>${r.cs.map(x=>`<tr><td>${esc(x[1].h)}</td><td>${esc(x[0].nome)}${x[1].obs?'<br><span class="sub">'+esc(x[1].obs)+'</span>':''}</td><td>${esc(RES[x[1].r])}${x[1].f?'<br><span class="sub">'+esc(FNOME[x[1].f]||x[1].f)+'</span>':''}</td><td class="n">${x[1].v?brl(x[1].v):''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma visita registrada '+(passado()?'nesse dia':'hoje')+'.</div>';
   $('bWpp').href='https://wa.me/?text='+encodeURIComponent(r.txt);
 }
@@ -530,7 +566,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 9';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 10';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
