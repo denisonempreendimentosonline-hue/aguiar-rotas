@@ -86,6 +86,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.fig{min-height:280px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:no-preference){.route{stroke-dasharray:6 5;animation:dash 1.2s linear infinite}@keyframes dash{to{stroke-dashoffset:-11}}}
 .pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pg .btn{padding:0 6px}.pg .btn[aria-checked=true],.pg .btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.prods{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:9px;margin-top:6px}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}.pr:last-child{border-bottom:0}.pr.on{background:light-dark(#eaf2ff,#12285a)}
+.pr small{display:block;color:var(--mute);font-size:12px}.qt{display:flex;align-items:center;gap:4px}.qt button{width:40px;height:40px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 20px Inter;cursor:pointer}
+.qt input{width:54px;text-align:center;padding:6px;min-height:40px}
+.cp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.cp b{display:block;font-size:12px;color:var(--mute);font-weight:600}.cp .btn{min-height:38px}
+.nfc{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:var(--card)}
+.badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--gold);color:var(--navy);font:700 12px Inter;margin-left:4px}
 </style>
 </head>
 <body>
@@ -113,6 +120,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
     <button role="tab" data-v="clientes" aria-selected="false">Clientes</button>
     <button role="tab" data-v="negocios" aria-selected="false">Novos negócios</button>
     <button role="tab" data-v="resumo" aria-selected="false">Resumo do dia</button>
+    <button role="tab" data-v="notas" aria-selected="false">Notas <span class="badge" id="nfCount" hidden></span></button>
     <button role="tab" data-v="ajustes" aria-selected="false">Ajustes</button>
   </nav>
 </header>
@@ -168,6 +176,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
     <div class="acts"><button class="btn pri" id="bCopy">Copiar resumo</button><a class="btn" id="bWpp" target="_blank" rel="noopener">Enviar no WhatsApp</a></div>
   </section>
 
+  <section id="v-notas" hidden>
+    <h2>Notas fiscais</h2>
+    <p class="note">Cada venda registrada na rota fica aqui esperando a nota. Emita no portal, marque como emitida e envie ao cliente.</p>
+    <div class="acts"><a class="btn pri" id="nfPortal" target="_blank" rel="noopener">Abrir emissor de notas</a><button class="btn" id="nfAtual">Atualizar</button></div>
+    <p class="note">Se o portal não abrir direito no celular: no Chrome, toque nos três pontinhos e marque <b>Site para computador</b>.</p>
+    <div class="days" id="nfFil" style="margin-top:8px"></div>
+    <div id="nfList" style="margin-top:8px"></div>
+  </section>
+
   <section id="v-ajustes" hidden>
     <form id="fCfg">
       <h2>Ponto de partida</h2>
@@ -183,6 +200,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
       <div class="two"><div><label for="cVel">Velocidade média (km/h)</label><input id="cVel" type="number" min="5" max="80"></div>
       <div><label for="cPar">Minutos por parada</label><input id="cPar" type="number" min="1" max="120"></div>
       <div><label for="cRaio">Aviso de chegada (metros)</label><input id="cRaio" type="number" min="30" max="500"></div></div>
+      <h2 style="margin-top:24px">Notas fiscais</h2>
+      <label for="cNfUrl">Link do emissor de notas (portal da Sefaz)</label><input id="cNfUrl" type="url" placeholder="https://www.sefaz.se.gov.br">
+      <p class="note">Cole aqui o endereço da página onde você emite as notas. O botão "Abrir emissor de notas" vai direto para ela.</p>
       <p><button class="btn pri">Salvar ajustes</button></p>
     </form>
     <h2 style="margin-top:24px">Clientes inativos</h2>
@@ -200,6 +220,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <label for="fNome">Nome do estabelecimento</label><input id="fNome" required>
   <label for="fEnd">Endereço (rua e número)</label><input id="fEnd">
   <div class="two"><div><label for="fBairro">Bairro</label><input id="fBairro"></div><div><label for="fCid">Cidade</label><input id="fCid" placeholder="Aracaju"></div><div><label for="fTel">WhatsApp</label><input id="fTel" inputmode="tel" placeholder="79 99999-9999"></div></div>
+  <div class="two"><div><label for="fCnpj">CNPJ ou CPF</label><input id="fCnpj" inputmode="numeric" placeholder="00.000.000/0001-00"></div><div><label for="fIe">Inscrição estadual</label><input id="fIe" inputmode="numeric"></div><div><label for="fEmail">E-mail</label><input id="fEmail" type="email"></div></div>
   <label for="fLoc">Localização exata (coordenadas ou link do Google Maps)</label><input id="fLoc" placeholder="-10.9111, -37.0717">
   <div class="acts"><button type="button" class="btn dark" id="fAqui">Estou no cliente: usar minha localização</button><a class="btn" id="fVer" target="_blank" rel="noopener">Ver no Google Maps</a></div>
   <p class="note" id="fLocNote"></p>
@@ -219,7 +240,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
     <button class="btn" data-r="fechado">Fechado / ausente</button>
     <button class="btn" data-r="pulou">Pular hoje</button>
   </div>
-  <div id="aVenda" hidden><label for="aValor">Valor da venda (R$)</label><input id="aValor" type="number" step="0.01" inputmode="decimal">
+  <div id="aVenda" hidden>
+    <div id="aProdW"><label for="aBusca">O que ele comprou?</label><input id="aBusca" placeholder="Buscar produto" autocomplete="off"><div id="aProds" class="prods"></div><p class="note" id="aProdTot"></p></div>
+    <label for="aValor">Valor da venda (R$)</label><input id="aValor" type="number" step="0.01" inputmode="decimal">
     <label>Como pagou?</label>
     <div class="pg" id="aPag" role="radiogroup" aria-label="Forma de pagamento">
       <button type="button" class="btn" data-f="dinheiro" role="radio" aria-checked="false">Dinheiro</button>
@@ -233,6 +256,18 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <label for="aObs">Observação (opcional)</label><input id="aObs" placeholder="Ex.: voltar quinta">
   <div class="wd" style="margin-top:10px" id="aSaveW"><label><input type="checkbox" id="aSave"> Salvar este lugar como localização exata do cliente</label></div>
   <p style="margin-top:12px"><button class="btn" id="aCan">Fechar</button></p>
+</div></dialog>
+
+<dialog id="dNf"><div class="in">
+  <p class="note" style="margin:0" id="nfSub">Dados para a nota</p><h2 id="nfNome"></h2>
+  <p class="note">Toque em Copiar e cole no campo do portal.</p>
+  <div id="nfCampos"></div>
+  <h3>Produtos</h3><div id="nfItens"></div>
+  <label for="nfNum">Número da nota (depois de emitir)</label><input id="nfNum" inputmode="numeric">
+  <label for="nfPdf">PDF da nota (baixado do portal)</label><input id="nfPdf" type="file" accept="application/pdf,image/*">
+  <p class="note" id="nfArq"></p>
+  <div class="acts"><button class="btn pri" id="nfEmit">Marcar como emitida</button><button class="btn dark" id="nfEnv">Enviar ao cliente</button></div>
+  <div class="acts"><button class="btn" id="nfDisp">Não precisa de nota</button><button class="btn" id="nfFech">Fechar</button></div>
 </div></dialog>
 
 <dialog id="dPv" class="arr"><div class="in">
@@ -270,10 +305,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="config.js?v=4"></script>
+<script src="config.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=4"></script>
-<script src="app.js?v=4"></script>
-<script src="importar.js?v=4"></script>
+<script src="geo.js?v=5"></script>
+<script src="app.js?v=5"></script>
+<script src="importar.js?v=5"></script>
 </body>
 </html>

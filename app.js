@@ -12,6 +12,7 @@ const num=(v,d=1)=>(+v||0).toFixed(d).replace('.',',');
 const diasDesde=iso=>{if(!iso)return null;const[y,m,d]=iso.split('-').map(Number);return Math.floor((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 const fmtData=iso=>iso?iso.split('-').reverse().join('/'):'';
 
+let produtos=[],carrinho={},freqCli={},notas=[],nfFiltro='pendente',nfAberta=null;
 let clientes=[],cfg={nome:'Ponto de partida',lat:null,lng:null,volta:true,vel:25,par:10,consumo:10,preco:6.84,raio:100,inativoDias:180},dia={kmIni:null,kmFim:null,gpsKm:0,res:{}};
 let diaSem=new Date().getDay();if(diaSem===0)diaSem=1;
 let prospects=[],oppAberto=false,rotas={},editRota=false,filtro='ativos',editId=null,ordem=[],arrId=null,pos=null,watchId=null,lastFix=null,avisados=new Set(),wake=null;
@@ -44,8 +45,8 @@ const CONF=window.AGUIAR_CONFIG||{};
 let sb=null;
 if(CONF.supabaseUrl&&CONF.supabaseKey&&window.supabase)sb=window.supabase.createClient(CONF.supabaseUrl,CONF.supabaseKey);
 const LS='aguiar-v2';
-const cacheSave=()=>{try{localStorage.setItem(LS,JSON.stringify({clientes,prospects,cfg,rotas,dias:{[hoje()]:dia}}))}catch(e){}};
-const cacheLoad=()=>{try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){clientes=d.clientes||[];cfg={...cfg,...d.cfg};dia={...dia,...((d.dias||{})[hoje()]||{})};rotas=d.rotas||{};prospects=d.prospects||[]}}catch(e){}};
+const cacheSave=()=>{try{localStorage.setItem(LS,JSON.stringify({clientes,prospects,cfg,rotas,produtos,dias:{[hoje()]:dia}}))}catch(e){}};
+const cacheLoad=()=>{try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){clientes=d.clientes||[];cfg={...cfg,...d.cfg};dia={...dia,...((d.dias||{})[hoje()]||{})};rotas=d.rotas||{};prospects=d.prospects||[];produtos=d.produtos||[]}}catch(e){}};
 const store={
   async load(){
     if(!sb){cacheLoad();if(!clientes.length){try{const r=await fetch('clientes.json');if(r.ok){clientes=await r.json();cacheSave()}}catch(e){}}if(!prospects.length){try{const r=await fetch('prospects.json');if(r.ok){prospects=await r.json();cacheSave()}}catch(e){}}return}
@@ -56,6 +57,7 @@ const store={
     dia={kmIni:null,kmFim:null,gpsKm:0,res:{},...(c.data?c.data.data:{})};
     rotas={};(d.data||[]).forEach(x=>rotas[x.id.slice(5)]=x.data);
     prospects=(e.data||[]).map(x=>({...x.data,id:x.id}));
+    try{const pr=await sb.from('crm_produtos').select('id,nome,unidade,preco,ncm').eq('ativo',true).order('nome');if(!pr.error)produtos=pr.data||[]}catch(err){}
     cacheSave();
   },
   async saveCliente(c){const i=clientes.findIndex(x=>x.id===c.id);if(i<0)clientes.push(c);else clientes[i]=c;cacheSave();if(sb){const{error}=await sb.from('clientes').upsert({id:c.id,data:c,updated_at:new Date().toISOString()});if(error)throw error}},
@@ -266,7 +268,7 @@ function abrirChegada(id,auto){
   const n=ordem.indexOf(c)+1;
   $('aPre').textContent=(auto?'Você chegou na parada ':'Parada ')+n;
   $('aNome').textContent=c.nome;$('aEnd').textContent=[c.end,c.bairro,c.cidade].filter(Boolean).join(' · ');
-  $('aVenda').hidden=true;$('aValor').value='';$('aObs').value='';pagF='';pagPz=+(c.prazo||7);if(![7,14,21,28].includes(pagPz))pagPz=7;marcaPag();
+  $('aVenda').hidden=true;$('aValor').value='';$('aObs').value='';carrinho={};freqCli={};$('aBusca').value='';carregarFreq(c.id);renderProds();pagF='';pagPz=+(c.prazo||7);if(![7,14,21,28].includes(pagPz))pagPz=7;marcaPag();
   $('aSaveW').hidden=!pos;$('aSave').checked=!!(pos&&(c.aprox||!hasLoc(c)));
   $('near').innerHTML='';$('dArr').showModal();
 }
@@ -279,17 +281,100 @@ async function registrar(r,valor){
   const c=clientes.find(x=>x.id===arrId);if(!c)return;
   if(r==='venda'&&valor&&!pagF){$('aPagMsg').textContent='Escolha como o cliente pagou.';return}
   const pg=r==='venda'&&pagF?{f:pagF,...(pagF==='boleto'?{pz:pagPz}:{})}:{};
+  const its=r==='venda'?Object.entries(carrinho).filter(([,x])=>x.q>0).map(([id,x])=>{const pr=produtos.find(p=>p.id===id)||{};return{p:id,n:pr.nome||'',q:x.q,pu:x.pu}}):[];
+  if(its.length)pg.it=its;
   dia.res[c.id]={r,h:hora(),...(valor?{v:valor}:{}),...pg,...($('aObs').value.trim()?{obs:$('aObs').value.trim()}:{})};
   if(r==='venda'){c.ultVenda=hoje();if(valor)c.ultValor=valor}
   let mudouCli=r==='venda';
   if($('aSave').checked&&pos){c.lat=+pos.lat.toFixed(6);c.lng=+pos.lng.toFixed(6);c.aprox=false;mudouCli=true}
   $('dArr').close();render();
-  try{await store.saveDia();if(mudouCli)await store.saveCliente(c)}catch(e){falha(e)}
+  try{await store.saveDia();if(mudouCli)await store.saveCliente(c);if(r==='venda')setTimeout(carregarNotas,1500)}catch(e){falha(e)}
   const nx=proxima();
   toast(nx?`Registrado. Próxima parada: <b>${esc(nx.nome)}</b> <a class="btn pri" style="margin-left:8px" href="${wazeUrl(nx)}" target="_blank" rel="noopener">Ir</a>`:'Registrado. Todas as paradas de hoje foram visitadas.',7000);
 }
 document.querySelector('#dArr .res').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;if(b.dataset.r==='venda'){$('aVenda').hidden=false;$('aValor').focus();return}registrar(b.dataset.r)});
 $('aOk').onclick=()=>registrar('venda',+$('aValor').value||0);
+
+// ---------- produtos na venda
+async function carregarFreq(cid){
+  if(!sb)return;
+  try{const{data}=await sb.from('crm_pedidos').select('crm_pedido_itens(produto_id,qtd)').eq('cliente_id',cid).order('data',{ascending:false}).limit(15);
+    const f={};(data||[]).forEach(p=>(p.crm_pedido_itens||[]).forEach(i=>{if(i.produto_id)f[i.produto_id]=(f[i.produto_id]||0)+1}));freqCli=f;renderProds()}catch(e){}
+}
+const totCarr=()=>Object.values(carrinho).reduce((s,x)=>s+x.q*x.pu,0);
+function renderProds(){
+  if(!produtos.length){$('aProds').innerHTML='<div class="empty" style="padding:14px">Nenhum produto no catálogo ainda. Cadastre os produtos no CRM. Por enquanto, digite só o valor da venda.</div>';$('aBusca').hidden=true;$('aProdTot').textContent='';return}
+  $('aBusca').hidden=false;
+  const q=$('aBusca').value.toLowerCase().trim();
+  const l=produtos.filter(p=>!q||p.nome.toLowerCase().includes(q)).sort((a,b)=>((carrinho[b.id]?.q>0)-(carrinho[a.id]?.q>0))||((freqCli[b.id]||0)-(freqCli[a.id]||0))||a.nome.localeCompare(b.nome));
+  $('aProds').innerHTML=l.map(p=>{const it=carrinho[p.id]||{q:0,pu:+p.preco||0};return`<div class="pr${it.q>0?' on':''}"><div><div class="nm" style="font-size:15px">${esc(p.nome)}${freqCli[p.id]?' <span class="tag g">costuma levar</span>':''}</div><small>${brl(it.pu)}${p.unidade?' / '+esc(p.unidade):''}${it.q>0?' · '+brl(it.q*it.pu):''}</small></div><div class="qt"><button type="button" data-m="${esc(p.id)}" aria-label="Menos ${esc(p.nome)}">–</button><input type="number" inputmode="numeric" min="0" value="${it.q||''}" placeholder="0" data-q="${esc(p.id)}" aria-label="Quantidade de ${esc(p.nome)}"><button type="button" data-p="${esc(p.id)}" aria-label="Mais ${esc(p.nome)}">+</button></div></div>`}).join('')||'<div class="empty" style="padding:14px">Nenhum produto com esse nome.</div>';
+  const t=totCarr(),n=Object.values(carrinho).filter(x=>x.q>0).length;
+  $('aProdTot').textContent=n?`${n} produto(s) · total ${brl(t)}`:'';
+}
+function setQ(id,q){const p=produtos.find(x=>x.id===id);if(!p)return;const it=carrinho[id]||{q:0,pu:+p.preco||0};it.q=Math.max(0,Math.round(q||0));carrinho[id]=it;const t=totCarr();if(t>0)$('aValor').value=t.toFixed(2);renderProds()}
+$('aProds').addEventListener('click',e=>{const m=e.target.closest('[data-m]'),pl=e.target.closest('[data-p]');if(m)setQ(m.dataset.m,(carrinho[m.dataset.m]?.q||0)-1);if(pl)setQ(pl.dataset.p,(carrinho[pl.dataset.p]?.q||0)+1)});
+$('aProds').addEventListener('change',e=>{const i=e.target.closest('[data-q]');if(i)setQ(i.dataset.q,+i.value)});
+$('aBusca').addEventListener('input',renderProds);
+
+// ---------- notas fiscais
+const NFST={pendente:'Pendente',emitida:'Emitida, falta enviar',enviada:'Enviada',dispensada:'Sem nota'};
+function nfLink(){$('nfPortal').href=cfg.nfUrl||'https://www.sefaz.se.gov.br/'}
+async function carregarNotas(){
+  if(!sb){$('nfList').innerHTML='<div class="empty">As notas aparecem aqui quando o app está conectado.</div>';return}
+  $('nfList').innerHTML='<p class="note">Carregando…</p>';
+  try{const{data,error}=await sb.from('crm_pedidos').select('id,numero,data,total,forma_pagamento,nf_status,nf_numero,nf_arquivo,cliente_id,crm_pedido_itens(descricao,qtd,preco,produto_id,crm_produtos(ncm,unidade))').in('nf_status',['pendente','emitida','enviada']).gte('data',new Date(Date.now()-45*864e5).toISOString().slice(0,10)).order('data',{ascending:false}).order('numero',{ascending:false});
+    if(error)throw error;notas=data||[];renderNotas()}catch(e){$('nfList').innerHTML='<div class="empty">Não consegui carregar as notas agora.</div>'}
+}
+function renderNotas(){
+  const n={pendente:0,emitida:0,enviada:0};notas.forEach(x=>n[x.nf_status]++);
+  const pend=n.pendente+n.emitida;$('nfCount').hidden=!pend;$('nfCount').textContent=pend;
+  $('nfFil').innerHTML=[['pendente','Para emitir'],['emitida','Falta enviar'],['enviada','Enviadas']].map(([k,l])=>`<button class="chip" data-nf="${k}" aria-pressed="${nfFiltro===k}">${l}<small>${n[k]}</small></button>`).join('');
+  const l=notas.filter(x=>x.nf_status===nfFiltro);
+  $('nfList').innerHTML=l.length?l.map(x=>{const c=clientes.find(k=>k.id===x.cliente_id)||{};const it=x.crm_pedido_itens||[];
+    return`<div class="nfc"><div class="row sp"><div><div class="nm">${esc(c.nome||'Cliente')}</div><div class="sub">${fmtData(x.data)} · ${brl(x.total)}${x.forma_pagamento?' · '+esc(x.forma_pagamento):''}${x.nf_numero?' · nota nº '+esc(x.nf_numero):''}</div></div><span class="tag ${x.nf_status==='enviada'?'ok':'g'}">${NFST[x.nf_status]}</span></div>
+    <div class="sub" style="margin-top:4px">${it.length?esc(it.map(i=>(+i.qtd)+'× '+i.descricao).join(', ')):'<span class="tag no">sem produtos: complete antes de emitir</span>'}${c.cnpj?'':' <span class="tag no">cliente sem CNPJ</span>'}</div>
+    <div class="acts"><button class="btn ${x.nf_status==='pendente'?'pri':''}" data-nfa="${esc(x.id)}">${x.nf_status==='pendente'?'Dados para a nota':x.nf_status==='emitida'?'Enviar ao cliente':'Ver'}</button></div></div>`}).join(''):`<div class="empty">${nfFiltro==='pendente'?'Nenhuma nota para emitir. Tudo em dia.':'Nada por aqui.'}</div>`;
+}
+$('nfFil').addEventListener('click',e=>{const b=e.target.closest('[data-nf]');if(!b)return;nfFiltro=b.dataset.nf;renderNotas()});
+$('nfAtual').onclick=carregarNotas;
+const soDig=v=>String(v||'').replace(/\D/g,'');
+const fmtNum=v=>(+v||0).toFixed(2).replace('.',',');
+function campo(rot,val){return val?`<div class="cp"><div><b>${esc(rot)}</b>${esc(val)}</div><button class="btn" type="button" data-cp="${esc(val)}">Copiar</button></div>`:''}
+$('nfList').addEventListener('click',e=>{const b=e.target.closest('[data-nfa]');if(!b)return;const x=notas.find(n=>n.id===b.dataset.nfa);if(x)abrirNota(x)});
+function abrirNota(x){
+  nfAberta=x;const c=clientes.find(k=>k.id===x.cliente_id)||{};
+  $('nfNome').textContent=c.nome||'Cliente';$('nfSub').textContent='Venda de '+fmtData(x.data)+' · '+brl(x.total);
+  $('nfCampos').innerHTML=campo('CNPJ / CPF',soDig(c.cnpj))+campo('Inscrição estadual',soDig(c.ie))+campo('Nome',c.nome)+campo('Endereço',c.end)+campo('Bairro',c.bairro)+campo('Cidade',c.cidade||'Aracaju')+campo('E-mail',c.email)+(c.cnpj?'':'<p class="warn">Este cliente está sem CNPJ. Cadastre na ficha dele (aba Clientes, Editar).</p>');
+  const it=x.crm_pedido_itens||[];
+  $('nfItens').innerHTML=it.length?it.map(i=>`<div class="nfc" style="padding:8px 10px">${campo('Produto',i.descricao)}${campo('NCM',i.crm_produtos?.ncm||'')}${campo('Quantidade',String(+i.qtd))}${campo('Unidade',i.crm_produtos?.unidade||'')}${campo('Valor unitário',fmtNum(i.preco))}${campo('Valor total',fmtNum(i.qtd*i.preco))}</div>`).join('')+campo('Total da nota',fmtNum(x.total)):'<p class="warn">Esta venda foi registrada só com o valor ('+brl(x.total)+'). Informe os produtos no portal.</p>'+campo('Total',fmtNum(x.total));
+  $('nfNum').value=x.nf_numero||'';$('nfPdf').value='';$('nfArq').textContent=x.nf_arquivo?'PDF da nota já guardado.':'';
+  $('nfEmit').hidden=x.nf_status!=='pendente';$('nfDisp').hidden=x.nf_status!=='pendente';
+  $('dNf').showModal();
+}
+$('dNf').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.cp);toast('Copiado: '+esc(b.dataset.cp),1800)}catch(err){toast('Não consegui copiar. Segure o dedo no texto para copiar.')}});
+$('nfFech').onclick=()=>$('dNf').close();
+async function subirPdf(x){
+  const f=$('nfPdf').files[0];if(!f)return x.nf_arquivo||null;
+  const nome=x.id+'/nota-'+(soDig($('nfNum').value)||Date.now())+(f.name.toLowerCase().endsWith('.pdf')?'.pdf':'.'+(f.name.split('.').pop()||'jpg'));
+  const{error}=await sb.storage.from('notas').upload(nome,f,{upsert:true,contentType:f.type||'application/pdf'});if(error)throw error;return nome;
+}
+async function atualizaNota(x,campos){const{error}=await sb.from('crm_pedidos').update(campos).eq('id',x.id);if(error)throw error;Object.assign(x,campos)}
+$('nfEmit').onclick=async()=>{const x=nfAberta;if(!x)return;$('nfEmit').disabled=true;
+  try{const arq=await subirPdf(x);await atualizaNota(x,{nf_status:'emitida',nf_numero:$('nfNum').value.trim()||null,nf_em:hoje(),nf_arquivo:arq});toast('Nota marcada como emitida. Agora envie ao cliente.');abrirNota(x);renderNotas()}catch(e){falha(e)}finally{$('nfEmit').disabled=false}};
+$('nfDisp').onclick=async()=>{const x=nfAberta;if(!x)return;try{await atualizaNota(x,{nf_status:'dispensada'});notas=notas.filter(n=>n!==x);$('dNf').close();renderNotas();toast('Venda marcada como sem nota.')}catch(e){falha(e)}};
+$('nfEnv').onclick=async()=>{const x=nfAberta;if(!x)return;const c=clientes.find(k=>k.id===x.cliente_id)||{};$('nfEnv').disabled=true;
+  try{
+    const arq=await subirPdf(x);if(!arq){toast('Escolha o PDF da nota baixado do portal.');return}
+    const num=$('nfNum').value.trim();
+    const msg=`Olá! Segue a nota fiscal${num?' nº '+num:''} da compra de ${fmtData(x.data)} com a Aguiar Representações. Valor: ${brl(x.total)}. Obrigado!`;
+    let file=$('nfPdf').files[0];
+    if(!file){const{data,error}=await sb.storage.from('notas').download(arq);if(error)throw error;file=new File([data],'nota-fiscal'+(num?'-'+num:'')+(arq.endsWith('.pdf')?'.pdf':'.jpg'),{type:data.type||'application/pdf'})}
+    let enviado=false;
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:msg});enviado=true}catch(err){if(err.name==='AbortError')return}}
+    if(!enviado){const{data,error}=await sb.storage.from('notas').createSignedUrl(arq,60*60*24*30);if(error)throw error;const tel=soDig(c.tel);window.open('https://wa.me/'+(tel?(tel.length<=11?'55'+tel:tel):'')+'?text='+encodeURIComponent(msg+'\nNota: '+data.signedUrl),'_blank');enviado=true}
+    await atualizaNota(x,{nf_status:'enviada',nf_enviada_em:new Date().toISOString(),nf_arquivo:arq,nf_numero:num||x.nf_numero||null,nf_em:x.nf_em||hoje()});
+    $('dNf').close();renderNotas();toast('Nota enviada para '+esc(c.nome||'o cliente')+'.');
+  }catch(e){falha(e)}finally{$('nfEnv').disabled=false}};
 $('aCan').onclick=()=>$('dArr').close();
 
 // ---------- clientes
@@ -310,7 +395,7 @@ function renderLista(){
 $('fDias').innerHTML=[1,2,3,4,5,6].map(d=>`<label><input type="checkbox" value="${d}">${DN[d]}</label>`).join('');
 function abrir(c){
   editId=c?c.id:null;$('dTit').textContent=c?'Editar cliente':'Novo cliente';
-  $('fNome').value=c?.nome||'';$('fEnd').value=c?.end||'';$('fBairro').value=c?.bairro||'';$('fCid').value=c?.cidade||'';$('fTel').value=c?.tel||'';
+  $('fCnpj').value=c?.cnpj||'';$('fIe').value=c?.ie||'';$('fEmail').value=c?.email||'';$('fNome').value=c?.nome||'';$('fEnd').value=c?.end||'';$('fBairro').value=c?.bairro||'';$('fCid').value=c?.cidade||'';$('fTel').value=c?.tel||'';
   $('fLoc').value=hasLoc(c)&&!c.aprox?c.lat+', '+c.lng:'';$('fObs').value=c?.obs||'';$('fStatus').value=c?.status||'ativo';
   $('fLocNote').textContent=c&&c.aprox?'Hoje este cliente está no centro do bairro. Salve o local exato quando estiver lá, ou cole as coordenadas do Google Maps.':'';
   $('fUlt').textContent=c&&c.ultVenda?fmtData(c.ultVenda)+(c.ultValor?' · '+brl(c.ultValor):'')+' ('+diasDesde(c.ultVenda)+' dias)':'Sem registro';
@@ -323,7 +408,7 @@ $('fCan').onclick=()=>$('dlg').close();
 $('fDel').onclick=()=>{if($('fDel').dataset.c!=='1'){$('fDel').dataset.c='1';$('fDel').textContent='Confirmar exclusão';return}store.delCliente(editId).then(render).catch(falha);$('dlg').close()};
 $('fCli').addEventListener('submit',e=>{e.preventDefault();
   const old=clientes.find(x=>x.id===editId)||{},loc=parseLoc($('fLoc').value);
-  const c={...old,id:editId||'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome:$('fNome').value.trim(),end:$('fEnd').value.trim(),bairro:$('fBairro').value.trim(),cidade:$('fCid').value.trim(),tel:$('fTel').value.trim(),obs:$('fObs').value.trim(),status:$('fStatus').value,dias:[...document.querySelectorAll('#fDias input:checked')].map(i=>+i.value)};
+  const c={...old,id:editId||'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome:$('fNome').value.trim(),end:$('fEnd').value.trim(),bairro:$('fBairro').value.trim(),cidade:$('fCid').value.trim(),tel:$('fTel').value.trim(),cnpj:$('fCnpj').value.trim(),ie:$('fIe').value.trim(),email:$('fEmail').value.trim(),obs:$('fObs').value.trim(),status:$('fStatus').value,dias:[...document.querySelectorAll('#fDias input:checked')].map(i=>+i.value)};
   if(loc){c.lat=loc.lat;c.lng=loc.lng;c.aprox=false}else if(!hasLoc(old)||old.aprox){const ap=window.AGUIAR_APROX?window.AGUIAR_APROX({nome:c.nome,bairro:c.bairro,cidade:c.cidade||'Aracaju'}):null;if(ap&&ap.lat!=null){c.lat=ap.lat;c.lng=ap.lng;c.aprox=true;if(!c.dias.length&&ap.dia)c.dias=[ap.dia]}else if(!old.id){c.lat=null;c.lng=null;c.aprox=false}}
   if(!c.nome)return;$('dlg').close();store.saveCliente(c).then(()=>{toast('Cliente salvo.');render()}).catch(falha)});
 $('bNovo').onclick=()=>abrir(null);
@@ -375,13 +460,13 @@ let kmT;['kmIni','kmFim'].forEach(id=>$(id).addEventListener('input',()=>{dia[id
 $('bCopy').onclick=()=>{navigator.clipboard.writeText(textoResumo().txt).then(()=>toast('Resumo copiado.'),()=>toast('Não consegui copiar.'))};
 
 // ---------- ajustes
-function fillCfg(){$('cNome').value=cfg.nome||'';$('cLoc').value=hasLoc(cfg)?cfg.lat+', '+cfg.lng:'';$('cVel').value=cfg.vel;$('cPar').value=cfg.par;$('cVolta').checked=!!cfg.volta;$('cCons').value=cfg.consumo;$('cPreco').value=cfg.preco;$('cRaio').value=cfg.raio;$('cIna').value=cfg.inativoDias}
-$('fCfg').addEventListener('submit',e=>{e.preventDefault();const l=parseLoc($('cLoc').value);cfg={...cfg,nome:$('cNome').value.trim()||'Ponto de partida',lat:l?l.lat:null,lng:l?l.lng:null,vel:+$('cVel').value||25,par:+$('cPar').value||10,volta:$('cVolta').checked,consumo:+$('cCons').value||10,preco:+$('cPreco').value||6.84,raio:+$('cRaio').value||100};store.saveCfg().then(()=>{toast('Ajustes salvos.');render()}).catch(falha)});
+function fillCfg(){$('cNome').value=cfg.nome||'';$('cLoc').value=hasLoc(cfg)?cfg.lat+', '+cfg.lng:'';$('cVel').value=cfg.vel;$('cPar').value=cfg.par;$('cVolta').checked=!!cfg.volta;$('cCons').value=cfg.consumo;$('cPreco').value=cfg.preco;$('cRaio').value=cfg.raio;$('cIna').value=cfg.inativoDias;$('cNfUrl').value=cfg.nfUrl||'';nfLink()}
+$('fCfg').addEventListener('submit',e=>{e.preventDefault();const l=parseLoc($('cLoc').value);cfg={...cfg,nome:$('cNome').value.trim()||'Ponto de partida',lat:l?l.lat:null,lng:l?l.lng:null,vel:+$('cVel').value||25,par:+$('cPar').value||10,volta:$('cVolta').checked,consumo:+$('cCons').value||10,preco:+$('cPreco').value||6.84,raio:+$('cRaio').value||100,nfUrl:/^https:\/\//.test($('cNfUrl').value.trim())?$('cNfUrl').value.trim():''};store.saveCfg().then(()=>{toast('Ajustes salvos.');render()}).catch(falha)});
 $('cAqui').onclick=()=>navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>{$('cLoc').value=p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6)},()=>toast('Não consegui pegar o GPS.'),{enableHighAccuracy:true,timeout:20000});
 $('bIna').onclick=async()=>{const n=+$('cIna').value||180;cfg.inativoDias=n;const alvo=clientes.filter(c=>ativo(c)&&c.ultVenda&&diasDesde(c.ultVenda)>n).map(c=>({...c,status:'inativo'}));try{await store.saveMany(alvo);await store.saveCfg();toast(alvo.length+' cliente(s) marcados como inativos.');render()}catch(e){falha(e)}};
 
 // ---------- eventos gerais
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['rota','clientes','negocios','resumo','ajustes'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);if(b.dataset.v==='rota')requestAnimationFrame(draw);window.scrollTo(0,0)});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['rota','clientes','negocios','resumo','notas','ajustes'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);if(b.dataset.v==='notas')carregarNotas();if(b.dataset.v==='rota')requestAnimationFrame(draw);window.scrollTo(0,0)});
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){diaSem=+b.dataset.d;render()}});
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-arr]');if(a){abrirChegada(a.dataset.arr,false);return}
@@ -399,13 +484,14 @@ async function entrar(){
   $('v-login').hidden=true;$('app').hidden=false;$('status').textContent='Carregando…';
   cacheLoad();fillCfg();render();
   try{await store.load();$('status').textContent=sb?'Sincronizado':'Prévia: dados só neste aparelho'}catch(e){$('status').textContent='Sem internet: mostrando a última cópia'}
+  carregarNotas();
   fillCfg();render();
 }
 async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 4';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 5';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
