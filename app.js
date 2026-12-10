@@ -13,7 +13,7 @@ const diasDesde=iso=>{if(!iso)return null;const[y,m,d]=iso.split('-').map(Number
 const fmtData=iso=>iso?iso.split('-').reverse().join('/'):'';
 const DNL=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
 const dowISO=iso=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).getDay()};
-let dataReg=hoje();const passado=()=>dataReg!==hoje();
+let dataReg=hoje(),recentes={};const passado=()=>dataReg!==hoje();
 const rotuloData=()=>'rota de '+DNL[dowISO(dataReg)]+', '+fmtData(dataReg);
 
 let produtos=[],carrinho={},freqCli={},notas=[],nfFiltro='pendente',nfAberta=null;
@@ -70,7 +70,8 @@ const store={
   async saveCfg(){cacheSave();if(sb){const{error}=await sb.from('config').upsert({id:'geral',data:cfg});if(error)throw error}},
   async saveProspect(p){const i=prospects.findIndex(x=>x.id===p.id);if(i<0)prospects.push(p);else prospects[i]=p;cacheSave();if(sb){const{error}=await sb.from('prospects').upsert({id:p.id,data:p});if(error)throw error}},
   async saveRota(dt){cacheSave();if(sb){const{error}=await sb.from('dias').upsert({id:'rota-'+dt,data:rotas[dt]||{}});if(error)throw error}},
-  async saveDia(){cacheSave();if(sb){const{error}=await sb.from('dias').upsert({id:dataReg,data:dia});if(error)throw error}},
+  async saveDia(){cacheSave();if(passado())recentes[dataReg]=dia;if(sb){const{error}=await sb.from('dias').upsert({id:dataReg,data:dia});if(error)throw error}},
+  async loadRecentes(){if(!sb)return;const o=new Date();o.setDate(o.getDate()-14);const ini=o.getFullYear()+'-'+pad(o.getMonth()+1)+'-'+pad(o.getDate());const{data,error}=await sb.from('dias').select('id,data').gte('id',ini).lt('id',hoje());if(error)throw error;recentes={};(data||[]).forEach(x=>{if(x.data&&x.data.res&&Object.keys(x.data.res).length)recentes[x.id]=x.data})},
   async loadDia(){let d={};if(sb){const{data,error}=await sb.from('dias').select('data').eq('id',dataReg).maybeSingle();if(error)throw error;d=data?data.data:{}}else if(!passado()){try{d=(JSON.parse(localStorage.getItem(LS)||'{}').dias||{})[hoje()]||{}}catch(e){}}dia={kmIni:null,kmFim:null,gpsKm:0,res:{},...d}}
 };
 const falha=e=>toast('Não foi possível salvar agora. Confira a internet e tente de novo.'+(e&&e.message?' ('+e.message+')':''));
@@ -302,7 +303,7 @@ async function registrar(r,valor){
   const pg=r==='venda'&&pagF?{f:pagF,...(pagF==='boleto'?{pz:pagPz}:{})}:{};
   const its=r==='venda'?Object.entries(carrinho).filter(([,x])=>x.q>0).map(([id,x])=>{const pr=produtos.find(p=>p.id===id)||{};return{p:id,n:pr.nome||'',q:x.q,pu:x.pu}}):[];
   if(its.length)pg.it=its;
-  dia.res[c.id]={r,h:hora(),...(valor?{v:valor}:{}),...pg,...($('aObs').value.trim()?{obs:$('aObs').value.trim()}:{})};
+  dia.res[c.id]={r,h:hora(),...(passado()?{pd:hoje()}:{}),...(valor?{v:valor}:{}),...pg,...($('aObs').value.trim()?{obs:$('aObs').value.trim()}:{})};
   if(r==='venda'){if(!c.ultVenda||dataReg>=c.ultVenda)c.ultVenda=dataReg;if(valor)c.ultValor=valor}
   let mudouCli=r==='venda';
   if($('aSave').checked&&pos){c.lat=+pos.lat.toFixed(6);c.lng=+pos.lng.toFixed(6);c.aprox=false;mudouCli=true}
@@ -441,11 +442,22 @@ $('fImp').addEventListener('submit',async e=>{e.preventDefault();const ls=$('tIm
 
 // ---------- resumo do dia
 function kmReal(){const a=+dia.kmIni,b=+dia.kmFim;if(a&&b&&b>a)return{km:b-a,fonte:'painel do carro'};if(dia.gpsKm>0.1)return{km:dia.gpsKm,fonte:'GPS'};return null}
+const totDia=d=>{const cs=Object.entries(d.res||{}).filter(([id])=>clientes.some(c=>c.id===id));const v=cs.filter(([,x])=>x.r==='venda');return{n:cs.length,nv:v.length,tot:v.reduce((s,[,x])=>s+(+x.v||0),0)}};
+const rotDia=iso=>'rota de '+DNL[dowISO(iso)]+', '+fmtData(iso);
+function lancadosHoje(){return Object.keys(recentes).sort().map(iso=>{const its=Object.entries(recentes[iso].res||{}).filter(([id,x])=>x.pd===hoje()&&clientes.some(c=>c.id===id));return{iso,its}}).filter(x=>x.its.length)}
+function textoLancados(){const l=lancadosHoje();if(!l.length)return'';return'\n\n*Lançado hoje de dias anteriores*\n'+l.map(({iso,its})=>{const v=its.filter(([,x])=>x.r==='venda');return`_${rotDia(iso).replace(/^r/,'R')}_ · ${its.length} visita(s), ${v.length} venda(s) (${brl(v.reduce((s,[,x])=>s+(+x.v||0),0))})\n`+its.map(([id,x])=>`${clientes.find(c=>c.id===id).nome}: ${RES[x.r]}${x.v?' '+brl(x.v):''}`).join('\n')}).join('\n\n')}
+function renderDiasResumo(){
+  const ds=Object.keys(recentes).sort().reverse().slice(0,7);
+  let h=`<div class="days" style="margin:6px 0"><button class="chip" data-rd="${hoje()}" aria-pressed="${!passado()}">Hoje</button>${ds.map(iso=>`<button class="chip" data-rd="${iso}" aria-pressed="${dataReg===iso}">${DN[dowISO(iso)]} ${fmtData(iso).slice(0,5)}<small>${totDia(recentes[iso]).n}</small></button>`).join('')}</div>`;
+  const l=lancadosHoje();
+  if(!passado()&&l.length)h+=`<div class="box"><b>Lançado hoje de dias anteriores</b>${l.map(({iso,its})=>{const v=its.filter(([,x])=>x.r==='venda');return`<div class="row sp" style="margin-top:8px"><span>${esc(rotDia(iso).replace(/^r/,'R'))}: ${its.length} visita(s), ${v.length} com venda, ${brl(v.reduce((s,[,x])=>s+(+x.v||0),0))}</span><button class="btn" data-rd="${iso}">Ver</button></div>`}).join('')}<p class="note">Isso também vai no fim do resumo de hoje enviado pelo WhatsApp.</p></div>`;
+  $('rdias').innerHTML=h;
+}
 function textoResumo(){
   const ids=Object.keys(dia.res),cs=ids.map(id=>[clientes.find(c=>c.id===id),dia.res[id]]).filter(x=>x[0]).sort((a,b)=>a[1].h.localeCompare(b[1].h));
   const v=cs.filter(x=>x[1].r==='venda'),tot=v.reduce((s,x)=>s+(+x[1].v||0),0),kr=kmReal();
   const l=kr?kr.km/(+cfg.consumo||10):0;
-  return{cs,v,tot,kr,l,txt:`*Aguiar · Resumo da ${rotuloData()}*\n`+(passado()?`(preenchido em ${fmtData(hoje())})\n`:'')+`Visitas: ${cs.length}\nCom venda: ${v.length} (${brl(tot)})\nSem venda/fechado: ${cs.length-v.length}\n`+(kr?`Km rodados: ${num(kr.km)} (${kr.fonte})\nGasolina: ${num(l)} L · ${brl(l*cfg.preco)}\n`:'')+'\n'+cs.map(x=>`${x[1].h} ${x[0].nome}: ${RES[x[1].r]}${x[1].v?' '+brl(x[1].v):''}${x[1].f?' ('+(FNOME[x[1].f]||x[1].f)+')':''}`).join('\n')};
+  return{cs,v,tot,kr,l,txt:`*Aguiar · Resumo da ${rotuloData()}*\n`+(passado()?`(preenchido em ${fmtData(hoje())})\n`:'')+`Visitas: ${cs.length}\nCom venda: ${v.length} (${brl(tot)})\nSem venda/fechado: ${cs.length-v.length}\n`+(kr?`Km rodados: ${num(kr.km)} (${kr.fonte})\nGasolina: ${num(l)} L · ${brl(l*cfg.preco)}\n`:'')+'\n'+cs.map(x=>`${x[1].h} ${x[0].nome}: ${RES[x[1].r]}${x[1].v?' '+brl(x[1].v):''}${x[1].f?' ('+(FNOME[x[1].f]||x[1].f)+')':''}`).join('\n')+(passado()?'':textoLancados())};
 }
 let contasCRM=null;
 async function caixa(){
@@ -467,7 +479,7 @@ $('bDep').onclick=async()=>{
   catch(e){falha(e)}finally{$('bDep').disabled=false}
 };
 function renderResumo(){
-  caixa();
+  caixa();renderDiasResumo();
   const r=textoResumo();$('rTit').textContent=passado()?'Resumo da '+rotuloData():'Resumo de hoje, '+fmtData(hoje());
   $('rk').innerHTML=`<div><b>${r.cs.length}</b><span>visitas</span></div><div><b>${r.v.length}</b><span>com venda</span></div><div><b>${brl(r.tot)}</b><span>vendido</span></div><div><b>${r.kr?num(r.kr.km)+' km':'–'}</b><span>${r.kr?brl(r.l*cfg.preco)+' de gasolina':'km rodados'}</span></div>`;
   if(document.activeElement!==$('kmIni'))$('kmIni').value=dia.kmIni??'';if(document.activeElement!==$('kmFim'))$('kmFim').value=dia.kmFim??'';
@@ -488,7 +500,7 @@ $('bIna').onclick=async()=>{const n=+$('cIna').value||180;cfg.inativoDias=n;cons
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['rota','clientes','negocios','resumo','notas','ajustes'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);if(b.dataset.v==='notas')carregarNotas();if(b.dataset.v==='rota')requestAnimationFrame(draw);window.scrollTo(0,0)});
 $('days').addEventListener('click',async e=>{const b=e.target.closest('[data-d]');if(b){const d=+b.dataset.d;if(passado())await setData(hoje());diaSem=d;render()}});
 document.addEventListener('change',e=>{if(e.target.classList.contains('dReg')&&e.target.value)setData(e.target.value)});
-document.addEventListener('click',e=>{if(e.target.closest('[data-hoje]'))setData(hoje())});
+document.addEventListener('click',e=>{if(e.target.closest('[data-hoje]'))setData(hoje());const rd=e.target.closest('[data-rd]');if(rd)setData(rd.dataset.rd)});
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-arr]');if(a){abrirChegada(a.dataset.arr,false);return}
   const inc=e.target.closest('[data-inc]');if(inc){abrirInc(inc.dataset.inc);return}
@@ -506,13 +518,14 @@ async function entrar(){
   cacheLoad();fillCfg();render();
   try{await store.load();$('status').textContent=sb?'Sincronizado':'Prévia: dados só neste aparelho'}catch(e){$('status').textContent='Sem internet: mostrando a última cópia'}
   carregarNotas();
+  try{await store.loadRecentes()}catch(e){}
   fillCfg();render();
 }
 async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 6';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 7';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
