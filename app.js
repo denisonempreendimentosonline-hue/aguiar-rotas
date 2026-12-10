@@ -11,6 +11,10 @@ const brl=v=>'R$ '+(+v||0).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!
 const num=(v,d=1)=>(+v||0).toFixed(d).replace('.',',');
 const diasDesde=iso=>{if(!iso)return null;const[y,m,d]=iso.split('-').map(Number);return Math.floor((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 const fmtData=iso=>iso?iso.split('-').reverse().join('/'):'';
+const DNL=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const dowISO=iso=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).getDay()};
+let dataReg=hoje();const passado=()=>dataReg!==hoje();
+const rotuloData=()=>'rota de '+DNL[dowISO(dataReg)]+', '+fmtData(dataReg);
 
 let produtos=[],carrinho={},freqCli={},notas=[],nfFiltro='pendente',nfAberta=null;
 let clientes=[],cfg={nome:'Ponto de partida',lat:null,lng:null,volta:true,vel:25,par:10,consumo:10,preco:6.84,raio:100,inativoDias:180},dia={kmIni:null,kmFim:null,gpsKm:0,res:{}};
@@ -45,12 +49,12 @@ const CONF=window.AGUIAR_CONFIG||{};
 let sb=null;
 if(CONF.supabaseUrl&&CONF.supabaseKey&&window.supabase)sb=window.supabase.createClient(CONF.supabaseUrl,CONF.supabaseKey);
 const LS='aguiar-v2';
-const cacheSave=()=>{try{localStorage.setItem(LS,JSON.stringify({clientes,prospects,cfg,rotas,produtos,dias:{[hoje()]:dia}}))}catch(e){}};
+const cacheSave=()=>{try{localStorage.setItem(LS,JSON.stringify({clientes,prospects,cfg,rotas,produtos,dias:passado()?{}:{[hoje()]:dia}}))}catch(e){}};
 const cacheLoad=()=>{try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){clientes=d.clientes||[];cfg={...cfg,...d.cfg};dia={...dia,...((d.dias||{})[hoje()]||{})};rotas=d.rotas||{};prospects=d.prospects||[];produtos=d.produtos||[]}}catch(e){}};
 const store={
   async load(){
     if(!sb){cacheLoad();if(!clientes.length){try{const r=await fetch('clientes.json');if(r.ok){clientes=await r.json();cacheSave()}}catch(e){}}if(!prospects.length){try{const r=await fetch('prospects.json');if(r.ok){prospects=await r.json();cacheSave()}}catch(e){}}return}
-    const [a,b,c,d,e]=await Promise.all([sb.from('clientes').select('id,data'),sb.from('config').select('data').eq('id','geral').maybeSingle(),sb.from('dias').select('data').eq('id',hoje()).maybeSingle(),sb.from('dias').select('id,data').gte('id','rota-'+hoje()).lt('id','rota-9'),sb.from('prospects').select('id,data')]);
+    const [a,b,c,d,e]=await Promise.all([sb.from('clientes').select('id,data'),sb.from('config').select('data').eq('id','geral').maybeSingle(),sb.from('dias').select('data').eq('id',dataReg).maybeSingle(),sb.from('dias').select('id,data').gte('id','rota-'+hoje()).lt('id','rota-9'),sb.from('prospects').select('id,data')]);
     if(a.error)throw a.error;
     clientes=a.data.map(r=>({...r.data,id:r.id}));
     if(b.data)cfg={...cfg,...b.data.data};
@@ -66,7 +70,8 @@ const store={
   async saveCfg(){cacheSave();if(sb){const{error}=await sb.from('config').upsert({id:'geral',data:cfg});if(error)throw error}},
   async saveProspect(p){const i=prospects.findIndex(x=>x.id===p.id);if(i<0)prospects.push(p);else prospects[i]=p;cacheSave();if(sb){const{error}=await sb.from('prospects').upsert({id:p.id,data:p});if(error)throw error}},
   async saveRota(dt){cacheSave();if(sb){const{error}=await sb.from('dias').upsert({id:'rota-'+dt,data:rotas[dt]||{}});if(error)throw error}},
-  async saveDia(){cacheSave();if(sb){const{error}=await sb.from('dias').upsert({id:hoje(),data:dia});if(error)throw error}}
+  async saveDia(){cacheSave();if(sb){const{error}=await sb.from('dias').upsert({id:dataReg,data:dia});if(error)throw error}},
+  async loadDia(){let d={};if(sb){const{data,error}=await sb.from('dias').select('data').eq('id',dataReg).maybeSingle();if(error)throw error;d=data?data.data:{}}else if(!passado()){try{d=(JSON.parse(localStorage.getItem(LS)||'{}').dias||{})[hoje()]||{}}catch(e){}}dia={kmIni:null,kmFim:null,gpsKm:0,res:{},...d}}
 };
 const falha=e=>toast('Não foi possível salvar agora. Confira a internet e tente de novo.'+(e&&e.message?' ('+e.message+')':''));
 
@@ -74,7 +79,7 @@ const falha=e=>toast('Não foi possível salvar agora. Confira a internet e tent
 let tt;function toast(html,ms=3500){const t=$('toast');t.innerHTML=html;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',ms)}
 
 // ---------- rota
-function dataSel(){const d=new Date();d.setDate(d.getDate()+((diaSem-d.getDay()+7)%7));return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function dataSel(){if(passado())return dataReg;const d=new Date();d.setDate(d.getDate()+((diaSem-d.getDay()+7)%7));return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 const custom=()=>rotas[dataSel()]||{};
 function rotaDoDia(){
   const cu=custom(),fora=new Set(cu.fora||[]),extra=new Set(cu.extra||[]);
@@ -90,7 +95,7 @@ function rotaDoDia(){
   ordem=feitos.concat(ord);
   return{sem:pend.filter(c=>!hasLoc(c)),start,fora:clientes.filter(c=>fora.has(c.id))};
 }
-const isHojeSel=()=>new Date().getDay()===diaSem;
+const isHojeSel=()=>passado()||new Date().getDay()===diaSem;
 const proxima=()=>ordem.find(c=>!dia.res[c.id]);
 
 function kmPlano(start){let km=0;const s=ordem.filter(hasLoc);const seq=start?[start,...s]:s.slice();if(start&&cfg.volta&&s.length)seq.push(start);for(let i=1;i<seq.length;i++)km+=hav(seq[i-1],seq[i]);return km}
@@ -99,8 +104,22 @@ function renderDias(){
   $('days').innerHTML=[1,2,3,4,5,6].map(d=>{const n=clientes.filter(c=>ativo(c)&&(c.dias||[]).includes(d)).length;return `<button class="chip" data-d="${d}" aria-pressed="${d===diaSem}">${DN[d]}${d===new Date().getDay()?' (hoje)':''}<small>${n}</small></button>`}).join('');
 }
 
+function ctlData(){
+  if(passado())return `<div class="warn row sp" style="border-left-color:#c0392b"><span><b>Preenchendo a ${rotuloData()}.</b> O que você marcar aqui fica registrado nesse dia, e o resumo sai com essa data.</span><button class="btn pri" data-hoje="1">Voltar para hoje</button></div>`;
+  const o=new Date();o.setDate(o.getDate()-1);const ontem=o.getFullYear()+'-'+pad(o.getMonth()+1)+'-'+pad(o.getDate());
+  return `<div class="row" style="margin:6px 0;gap:8px;align-items:center"><span class="note" style="margin:0">Faltou preencher algum dia?</span><input type="date" class="dReg" max="${ontem}" aria-label="Escolher o dia que faltou preencher" style="width:auto;min-height:40px"></div>`;
+}
+async function setData(iso){
+  if(!iso||iso>hoje())return;
+  if(iso!==hoje()&&watchId!=null)stopGps();
+  dataReg=iso;editRota=false;avisados=new Set();
+  const dw=dowISO(iso);diaSem=passado()?dw:(dw||1);
+  try{await store.loadDia()}catch(e){falha(e)}
+  render();window.scrollTo(0,0);
+  if(passado())toast('Agora você está preenchendo a '+rotuloData()+'.',5000);
+}
 function render(){
-  renderDias();
+  renderDias();$('regbox').innerHTML=ctlData();$('rdata').innerHTML=ctlData();
   const{sem,start,fora}=rotaDoDia();renderCtl(fora);
   const km=kmPlano(start),litros=km/(+cfg.consumo||10),custo=litros*(+cfg.preco||0);
   const min=Math.round(km/(+cfg.vel||25)*60+ordem.length*(+cfg.par||10));
@@ -109,7 +128,7 @@ function render(){
   let w='';
   if(!start)w+=`<div class="warn">Cadastre o ponto de partida em Ajustes para a rota começar dele.</div>`;
   if(sem.length&&!editRota)w+=`<div class="warn">${sem.length} cliente(s) sem endereço nem bairro ficaram no fim: ${sem.map(c=>esc(c.nome)).join(', ')}. Toque em Editar para completar.</div>`;
-  if(!isHojeSel())w+=`<div class="warn">Você está vendo o roteiro de ${DN[diaSem].toLowerCase()}. Os resultados das visitas ficam registrados na data de hoje.</div>`;
+  if(!passado()&&new Date().getDay()!==diaSem)w+=`<div class="warn">Você está vendo o roteiro de ${DN[diaSem].toLowerCase()}. Os resultados das visitas ficam registrados na data de hoje. Para preencher um dia que já passou, escolha a data em "Faltou preencher algum dia?".</div>`;
   $('rwarn').innerHTML=w;
   renderGps();
   const nx=proxima();
@@ -203,8 +222,8 @@ function marcaPv(p){if(ordem.some(c=>c.id===p.id)&&isHojeSel()){dia.res[p.id]={r
 function abrirPv(id){const p=prospects.find(x=>x.id===id);if(!p)return;pvId=id;$('pvNome').textContent=p.nome;$('pvEnd').textContent=[p.end,p.bairro].filter(Boolean).join(' · ');$('pvObs').value=p.obs||'';$('pvDias').innerHTML=[1,2,3,4,5,6].map(d=>`<label><input type="checkbox" value="${d}"${d===diaSem?' checked':''}>${DN[d]}</label>`).join('');$('pvCli').hidden=true;$('dPv').showModal()}
 document.querySelector('#dPv .res').addEventListener('click',async e=>{const b=e.target.closest('[data-ps]');if(!b)return;const p={...prospects.find(x=>x.id===pvId)};
   if(b.dataset.ps==='cliente'){$('pvCli').hidden=false;return}
-  p.status=b.dataset.ps;p.visita=hoje();p.obs=$('pvObs').value.trim();$('dPv').close();marcaPv(p);try{await store.saveProspect(p);toast('Registrado.');render()}catch(err){falha(err)}});
-$('pvOk').onclick=async()=>{const p={...prospects.find(x=>x.id===pvId)};p.status='cliente';p.visita=hoje();p.obs=$('pvObs').value.trim();
+  p.status=b.dataset.ps;p.visita=dataReg;p.obs=$('pvObs').value.trim();$('dPv').close();marcaPv(p);try{await store.saveProspect(p);toast('Registrado.');render()}catch(err){falha(err)}});
+$('pvOk').onclick=async()=>{const p={...prospects.find(x=>x.id===pvId)};p.status='cliente';p.visita=dataReg;p.obs=$('pvObs').value.trim();
   const c={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome:p.nome,end:p.end,bairro:p.bairro,cidade:p.cidade||'Aracaju',tel:p.tel||'',obs:p.obs||'',status:'ativo',dias:[...document.querySelectorAll('#pvDias input:checked')].map(i=>+i.value),lat:p.lat,lng:p.lng,aprox:false,origem:'prospeccao'};
   $('dPv').close();marcaPv(p);try{await store.saveCliente(c);await store.saveProspect(p);toast(esc(c.nome)+' agora é cliente e entrou na rota.');render()}catch(err){falha(err)}};
 $('pvCan').onclick=()=>$('dPv').close();
@@ -228,7 +247,7 @@ $('incCan').onclick=()=>$('dInc').close();
 // ---------- GPS: chegada automática e km rodados
 function renderGps(){
   let h;
-  if(!isHojeSel())h='';
+  if(!isHojeSel()||passado())h='';
   else if(watchId!=null)h=`<div class="box row sp"><span><b>Rota em andamento.</b> GPS ligado · ${num(dia.gpsKm||0)} km rodados hoje</span><button class="btn" id="bStop">Pausar GPS</button></div>`;
   else if('geolocation' in navigator)h=`<div class="box row sp"><span>Ligue o GPS para o app avisar quando você chegar em cada cliente e contar os km rodados.</span><button class="btn pri" id="bStart">Iniciar rota de hoje</button></div>`;
   else h=`<p class="note">GPS indisponível neste aparelho: use o botão Cheguei em cada parada.</p>`;
@@ -250,7 +269,7 @@ function onPos(p){
   draw();renderGps();
 }
 function checaChegada(){
-  if(!pos||!isHojeSel())return;
+  if(!pos||!isHojeSel()||passado())return;
   const pend=ordem.filter(c=>hasLoc(c)&&!dia.res[c.id]);let perto=null,dmin=1e9;
   pend.forEach(c=>{const d=reta(pos,c)*1000;if(d<dmin){dmin=d;perto=c}});
   if(!perto){$('near').innerHTML='';return}
@@ -284,13 +303,13 @@ async function registrar(r,valor){
   const its=r==='venda'?Object.entries(carrinho).filter(([,x])=>x.q>0).map(([id,x])=>{const pr=produtos.find(p=>p.id===id)||{};return{p:id,n:pr.nome||'',q:x.q,pu:x.pu}}):[];
   if(its.length)pg.it=its;
   dia.res[c.id]={r,h:hora(),...(valor?{v:valor}:{}),...pg,...($('aObs').value.trim()?{obs:$('aObs').value.trim()}:{})};
-  if(r==='venda'){c.ultVenda=hoje();if(valor)c.ultValor=valor}
+  if(r==='venda'){if(!c.ultVenda||dataReg>=c.ultVenda)c.ultVenda=dataReg;if(valor)c.ultValor=valor}
   let mudouCli=r==='venda';
   if($('aSave').checked&&pos){c.lat=+pos.lat.toFixed(6);c.lng=+pos.lng.toFixed(6);c.aprox=false;mudouCli=true}
   $('dArr').close();render();
   try{await store.saveDia();if(mudouCli)await store.saveCliente(c);if(r==='venda')setTimeout(carregarNotas,1500)}catch(e){falha(e)}
   const nx=proxima();
-  toast(nx?`Registrado. Próxima parada: <b>${esc(nx.nome)}</b> <a class="btn pri" style="margin-left:8px" href="${wazeUrl(nx)}" target="_blank" rel="noopener">Ir</a>`:'Registrado. Todas as paradas de hoje foram visitadas.',7000);
+  toast(nx?`Registrado. Próxima parada: <b>${esc(nx.nome)}</b> <a class="btn pri" style="margin-left:8px" href="${wazeUrl(nx)}" target="_blank" rel="noopener">Ir</a>`:'Registrado. Todas as paradas '+(passado()?'desse dia':'de hoje')+' foram visitadas.',7000);
 }
 document.querySelector('#dArr .res').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;if(b.dataset.r==='venda'){$('aVenda').hidden=false;$('aValor').focus();return}registrar(b.dataset.r)});
 $('aOk').onclick=()=>registrar('venda',+$('aValor').value||0);
@@ -426,7 +445,7 @@ function textoResumo(){
   const ids=Object.keys(dia.res),cs=ids.map(id=>[clientes.find(c=>c.id===id),dia.res[id]]).filter(x=>x[0]).sort((a,b)=>a[1].h.localeCompare(b[1].h));
   const v=cs.filter(x=>x[1].r==='venda'),tot=v.reduce((s,x)=>s+(+x[1].v||0),0),kr=kmReal();
   const l=kr?kr.km/(+cfg.consumo||10):0;
-  return{cs,v,tot,kr,l,txt:`*Aguiar · Resumo de ${fmtData(hoje())}*\nVisitas: ${cs.length}\nCom venda: ${v.length} (${brl(tot)})\nSem venda/fechado: ${cs.length-v.length}\n`+(kr?`Km rodados: ${num(kr.km)} (${kr.fonte})\nGasolina: ${num(l)} L · ${brl(l*cfg.preco)}\n`:'')+'\n'+cs.map(x=>`${x[1].h} ${x[0].nome}: ${RES[x[1].r]}${x[1].v?' '+brl(x[1].v):''}${x[1].f?' ('+(FNOME[x[1].f]||x[1].f)+')':''}`).join('\n')};
+  return{cs,v,tot,kr,l,txt:`*Aguiar · Resumo da ${rotuloData()}*\n`+(passado()?`(preenchido em ${fmtData(hoje())})\n`:'')+`Visitas: ${cs.length}\nCom venda: ${v.length} (${brl(tot)})\nSem venda/fechado: ${cs.length-v.length}\n`+(kr?`Km rodados: ${num(kr.km)} (${kr.fonte})\nGasolina: ${num(l)} L · ${brl(l*cfg.preco)}\n`:'')+'\n'+cs.map(x=>`${x[1].h} ${x[0].nome}: ${RES[x[1].r]}${x[1].v?' '+brl(x[1].v):''}${x[1].f?' ('+(FNOME[x[1].f]||x[1].f)+')':''}`).join('\n')};
 }
 let contasCRM=null;
 async function caixa(){
@@ -449,11 +468,11 @@ $('bDep').onclick=async()=>{
 };
 function renderResumo(){
   caixa();
-  const r=textoResumo();$('rTit').textContent='Resumo de hoje, '+fmtData(hoje());
+  const r=textoResumo();$('rTit').textContent=passado()?'Resumo da '+rotuloData():'Resumo de hoje, '+fmtData(hoje());
   $('rk').innerHTML=`<div><b>${r.cs.length}</b><span>visitas</span></div><div><b>${r.v.length}</b><span>com venda</span></div><div><b>${brl(r.tot)}</b><span>vendido</span></div><div><b>${r.kr?num(r.kr.km)+' km':'–'}</b><span>${r.kr?brl(r.l*cfg.preco)+' de gasolina':'km rodados'}</span></div>`;
   if(document.activeElement!==$('kmIni'))$('kmIni').value=dia.kmIni??'';if(document.activeElement!==$('kmFim'))$('kmFim').value=dia.kmFim??'';
-  $('kmNote').textContent=(dia.gpsKm>0.1?'GPS marcou '+num(dia.gpsKm)+' km hoje. ':'')+'O km do painel é o número mais exato. Se ficar em branco, o app usa o do GPS.';
-  $('rList').innerHTML=r.cs.length?`<table><thead><tr><th>Hora</th><th>Cliente</th><th>Resultado</th><th class="n">Valor</th></tr></thead><tbody>${r.cs.map(x=>`<tr><td>${esc(x[1].h)}</td><td>${esc(x[0].nome)}${x[1].obs?'<br><span class="sub">'+esc(x[1].obs)+'</span>':''}</td><td>${esc(RES[x[1].r])}${x[1].f?'<br><span class="sub">'+esc(FNOME[x[1].f]||x[1].f)+'</span>':''}</td><td class="n">${x[1].v?brl(x[1].v):''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma visita registrada hoje.</div>';
+  $('kmNote').textContent=(dia.gpsKm>0.1?'GPS marcou '+num(dia.gpsKm)+' km '+(passado()?'nesse dia':'hoje')+'. ':'')+'O km do painel é o número mais exato. Se ficar em branco, o app usa o do GPS.';
+  $('rList').innerHTML=r.cs.length?`<table><thead><tr><th>Hora</th><th>Cliente</th><th>Resultado</th><th class="n">Valor</th></tr></thead><tbody>${r.cs.map(x=>`<tr><td>${esc(x[1].h)}</td><td>${esc(x[0].nome)}${x[1].obs?'<br><span class="sub">'+esc(x[1].obs)+'</span>':''}</td><td>${esc(RES[x[1].r])}${x[1].f?'<br><span class="sub">'+esc(FNOME[x[1].f]||x[1].f)+'</span>':''}</td><td class="n">${x[1].v?brl(x[1].v):''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma visita registrada '+(passado()?'nesse dia':'hoje')+'.</div>';
   $('bWpp').href='https://wa.me/?text='+encodeURIComponent(r.txt);
 }
 let kmT;['kmIni','kmFim'].forEach(id=>$(id).addEventListener('input',()=>{dia[id]=$(id).value?+$(id).value:null;clearTimeout(kmT);kmT=setTimeout(()=>{store.saveDia().catch(falha);renderResumo()},800)}));
@@ -467,7 +486,9 @@ $('bIna').onclick=async()=>{const n=+$('cIna').value||180;cfg.inativoDias=n;cons
 
 // ---------- eventos gerais
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['rota','clientes','negocios','resumo','notas','ajustes'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);if(b.dataset.v==='notas')carregarNotas();if(b.dataset.v==='rota')requestAnimationFrame(draw);window.scrollTo(0,0)});
-$('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){diaSem=+b.dataset.d;render()}});
+$('days').addEventListener('click',async e=>{const b=e.target.closest('[data-d]');if(b){const d=+b.dataset.d;if(passado())await setData(hoje());diaSem=d;render()}});
+document.addEventListener('change',e=>{if(e.target.classList.contains('dReg')&&e.target.value)setData(e.target.value)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-hoje]'))setData(hoje())});
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-arr]');if(a){abrirChegada(a.dataset.arr,false);return}
   const inc=e.target.closest('[data-inc]');if(inc){abrirInc(inc.dataset.inc);return}
@@ -491,7 +512,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 5';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 6';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
