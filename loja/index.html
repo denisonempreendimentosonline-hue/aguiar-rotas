@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aguiar Representações · Doces no atacado em Aracaju</title>
+<meta name="description" content="Paçocas, biscoitos de goma, bananadas, geleias e mais para mercadinhos, mercearias e bombonieres de Aracaju e região. Preço de atacado e entrega na rota semanal.">
+<meta name="theme-color" content="#081A3C">
+<link rel="icon" href="../icon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: vitrine de atacado, confiável e calorosa, como a prateleira bem arrumada de uma bomboniere.
+   IDEA: o pote de vidro cheio de doces da Aguiar, com etiqueta dourada.
+   COLOUR: azul-marinho da marca, dourado da águia, branco do papel de embrulho; azul vivo só para ações.
+   TYPE: Cinzel na marca, Inter no resto.
+   LAYOUT: cabeçalho, faixa de abertura, vantagens, categorias, vitrine em grade, carrinho lateral (barra fixa no celular). */
+:root{--navy:#081A3C;--navy2:#0B2A6B;--gold:#E8AF3D;--champ:#F3DDA6;--blue:#3D8BFF;--bg:#F6F4EE;--card:#fff;--ink:#0B1733;--mute:#4A5670;--line:#E4E0D5;--ok:#1D6B3A;--bad:#B02A1C}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--navy2)}
+button,input,select,textarea{font:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;border:0;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.gold{background:var(--gold);color:var(--navy)}.btn.ghost{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3);color:#fff}
+.btn.blue{background:var(--blue);color:#fff}.btn.line{background:#fff;border:1px solid var(--line);color:var(--ink)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--navy);color:var(--champ)}
+.top .wrap{display:flex;align-items:center;gap:22px;min-height:70px;flex-wrap:wrap;padding-block:10px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand img{width:42px;height:42px;border-radius:10px;object-fit:cover}
+.brand b{display:block;font-family:Cinzel,serif;color:var(--gold);font-size:21px;letter-spacing:.06em;line-height:1}
+.brand small{display:block;font-size:10.5px;letter-spacing:.2em;color:var(--champ)}
+.nav{display:flex;gap:20px;font-size:15px}.nav a{color:var(--champ);text-decoration:none}.nav a:hover{color:#fff}
+.srch{flex:1 1 260px;display:flex;align-items:center;gap:8px;background:#11275A;border-radius:999px;padding:0 14px;height:44px;max-width:380px;margin-left:auto}
+.srch input{background:transparent;border:0;color:#fff;width:100%;outline:none;font-size:15px}.srch input::placeholder{color:#93A3C4}
+.cartbtn{background:var(--gold);color:var(--navy)}
+@media(max-width:820px){.nav{display:none}.srch{order:3;flex-basis:100%;max-width:none;margin:0}.top .wrap{gap:12px}.cartbtn .lbl{display:none}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#inicio"><img src="../logo.jpg" alt=""><span><b>AGUIAR</b><small>REPRESENTAÇÕES</small></span></a>
+    <nav class="nav" aria-label="Seções"><a href="#vitrine">Produtos</a><a href="#como">Como comprar</a><a href="#contato">Contato</a></nav>
+    <label class="srch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#93A3C4" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Buscar paçoca, biscoito, bananada…" aria-label="Buscar produto"></label>
+    <button class="btn cartbtn" id="abreCarr" aria-label="Abrir carrinho"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M6 6 5 3H2"/></svg><span class="lbl">Carrinho</span> <span id="nCarr">0</span></button>
+  </div>
+</header>
+
+<style>
+.hero{background:radial-gradient(120% 140% at 85% 20%,#1D4DB3 0%,#0B2A6B 40%,#081A3C 78%);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:40px;align-items:center;padding-block:clamp(36px,6vw,80px)}
+.pill{display:inline-block;background:rgba(232,175,61,.15);color:var(--champ);border:1px solid rgba(232,175,61,.4);padding:6px 14px;border-radius:999px;font-size:13px;margin-bottom:16px}
+.hero h1{margin:0;font-size:clamp(32px,4.6vw,52px);line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+.hero p{font-size:clamp(16px,1.6vw,18px);color:#D6E4FF;margin:18px 0 26px;max-width:34em}
+.hero .acts{display:flex;gap:12px;flex-wrap:wrap}
+.jar{width:min(100%,420px);height:auto;justify-self:center}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.jar{width:min(70%,260px);order:-1}}
+</style>
+<section class="hero" id="inicio">
+  <div class="wrap">
+    <div>
+      <span class="pill">Atacado de doces e bomboniere · Aracaju e região</span>
+      <h1>Doces que vendem bem, direto para a prateleira do seu comércio.</h1>
+      <p>Paçocas, biscoitos de goma, bananadas, geleias e muito mais. Monte o pedido aqui, veja o preço de atacado na hora e receba na próxima passada da nossa rota.</p>
+      <div class="acts"><a class="btn gold" href="#vitrine">Ver produtos</a><a class="btn ghost" id="heroZap" href="#contato">Falar no WhatsApp</a></div>
+    </div>
+    <svg class="jar" viewBox="0 0 420 360" role="img" aria-label="Pote de vidro com tampa dourada cheio de doces">
+      <ellipse cx="210" cy="340" rx="150" ry="14" fill="#04102B" opacity=".5"/>
+      <rect x="110" y="66" width="200" height="38" rx="9" fill="#E8AF3D"/><rect x="110" y="66" width="200" height="12" rx="6" fill="#F3DDA6" opacity=".6"/>
+      <path d="M95 112h230c16 0 26 12 26 28v162c0 22-18 38-40 38H109c-22 0-40-16-40-38V140c0-16 10-28 26-28z" fill="#7FB2FF" opacity=".16" stroke="#BFD6FF" stroke-width="3"/>
+      <g id="doces"></g>
+      <rect x="150" y="186" width="120" height="52" rx="8" fill="#081A3C" stroke="#E8AF3D" stroke-width="2"/>
+      <text x="210" y="212" text-anchor="middle" fill="#E8AF3D" font-family="Cinzel,serif" font-weight="700" font-size="20" letter-spacing="2">AGUIAR</text>
+      <text x="210" y="229" text-anchor="middle" fill="#F3DDA6" font-family="Inter,sans-serif" font-size="9.5" letter-spacing="2.5">DOCES</text>
+      <path d="M100 150c0 60 0 110 6 150" stroke="#fff" stroke-width="6" opacity=".22" fill="none" stroke-linecap="round"/>
+    </svg>
+  </div>
+</section>
+
+<style>
+.vant{background:#fff;border-bottom:1px solid var(--line)}
+.vant .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;padding-block:18px;font-size:14px}
+.vant div{display:flex;gap:12px;align-items:center}.vant i{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none;font-style:normal}
+.vant span{color:var(--mute)}
+</style>
+<section class="vant">
+  <div class="wrap">
+    <div><i style="background:#E6F8EF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D6B3A" stroke-width="2" aria-hidden="true"><path d="M20 7 9 18l-5-5"/></svg></i><p style="margin:0"><b>Preço de atacado automático</b><br><span>a partir da quantidade de cada item</span></p></div>
+    <div><i style="background:#FDF3DE"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A5D00" stroke-width="2" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></i><p style="margin:0"><b>Entrega na rota da semana</b><br><span>Aracaju e região metropolitana</span></p></div>
+    <div><i style="background:#E8F0FF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D4DB3" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3"/></svg></i><p style="margin:0"><b>Pix, boleto ou na entrega</b><br><span>você escolhe ao fechar o pedido</span></p></div>
+    <div><i style="background:#FDECEC"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B02A1C" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-12 7l-5 1 1-4.5A8 8 0 1 1 21 12z"/></svg></i><p style="margin:0"><b>Pedido pelo WhatsApp</b><br><span>a gente confirma em minutos</span></p></div>
+  </div>
+</section>
+
+<style>
+.vit{padding-block:clamp(32px,5vw,56px)}
+.vit h2{margin:0 0 6px;font-size:clamp(26px,3vw,32px);letter-spacing:-.01em}
+.vit .sub{color:var(--mute);margin:0 0 18px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px;scrollbar-width:thin}
+.chip{flex:none;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:500;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.ph{aspect-ratio:4/3;background:#F1EEE6;display:grid;place-items:center;overflow:hidden;position:relative}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph .ini{font-family:Cinzel,serif;font-size:42px;color:var(--gold);font-weight:700}
+.ph .esg{position:absolute;top:10px;left:10px;background:var(--bad);color:#fff;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
+.cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.cb h3{margin:0;font-size:15.5px;line-height:1.3}
+.cb .un{font-size:13px;color:var(--mute)}
+.pr{margin-top:auto;padding-top:10px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.pr b{font-size:19px;white-space:nowrap}.pr small{display:block;font-size:12.5px;color:var(--ok);font-weight:600;white-space:nowrap}
+.pr .cons{font-size:14px;color:var(--mute);font-weight:600}
+.add{width:46px;height:46px;border-radius:12px;border:0;background:var(--navy);color:#fff;font-size:24px;cursor:pointer;flex:none}
+.qt{display:flex;align-items:center;background:var(--navy);color:#fff;border-radius:12px;flex:none}
+.qt button{width:36px;height:46px;border:0;background:none;color:#fff;font-size:20px;cursor:pointer}.qt span{min-width:22px;text-align:center;font-weight:700}
+.vazio{padding:40px;text-align:center;color:var(--mute);background:#fff;border:1px dashed var(--line);border-radius:16px}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cb{padding:10px}.cb h3{font-size:14px}.pr{flex-direction:column;align-items:stretch}.pr b{font-size:17px}.add,.qt{width:100%;justify-content:space-between}.add{height:42px}.qt button{height:42px;width:44px}}
+</style>
+<section class="vit wrap" id="vitrine">
+  <h2>Nossos produtos</h2>
+  <p class="sub" id="vsub">Carregando a vitrine…</p>
+  <div class="chips" id="chips" role="group" aria-label="Categorias"></div>
+  <div class="grid" id="grid" aria-live="polite"></div>
+</section>
+
+<style>
+.como{background:var(--navy);color:#fff}
+.como .wrap{padding-block:clamp(32px,5vw,56px)}
+.como h2{margin:0 0 22px;font-size:clamp(26px,3vw,32px)}
+.passos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin:0;padding:0;list-style:none}
+.passos li{background:#0E1E45;border:1px solid #1d2f5c;border-radius:16px;padding:20px}
+.passos b{display:block;color:var(--gold);font-size:17px;margin-bottom:6px}.passos span{color:#C9D5EE;font-size:15px}
+</style>
+<section class="como" id="como">
+  <div class="wrap">
+    <h2>Como comprar</h2>
+    <ol class="passos">
+      <li><b>1. Escolha os produtos</b><span>Toque no + de cada item. O preço de atacado entra sozinho quando você atinge a quantidade.</span></li>
+      <li><b>2. Envie o pedido</b><span>Informe o nome do seu comércio e o bairro. O pedido chega pronto no nosso WhatsApp.</span></li>
+      <li><b>3. Confirme e pague</b><span>A gente confirma o estoque e o dia da entrega. Pague por Pix, boleto ou na entrega.</span></li>
+      <li><b>4. Receba na rota</b><span>Entregamos na próxima visita ao seu bairro, com nota fiscal quando o seu comércio precisar.</span></li>
+    </ol>
+  </div>
+</section>
+
+<style>
+.rod{background:#060F24;color:#93A3C4;font-size:14px}
+.rod .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px;padding-block:32px}
+.rod b{color:#fff;display:block;margin-bottom:6px}.rod a{color:var(--champ)}
+</style>
+<footer class="rod" id="contato">
+  <div class="wrap">
+    <div><b style="font-family:Cinzel,serif;color:var(--gold);letter-spacing:.06em">AGUIAR REPRESENTAÇÕES</b>Doces e bomboniere no atacado para o comércio de Aracaju e região.</div>
+    <div><b>Atendimento</b><span id="zapTxt">WhatsApp: em breve</span><br>Segunda a sábado</div>
+    <div><b>Empresa</b><span id="cnpjTxt">CNPJ 43.684.591/0001-76</span><br>Aracaju · SE</div>
+  </div>
+</footer>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(4,16,43,.55);z-index:40;display:none}
+.ov.on{display:block}
+.side{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:#fff;z-index:41;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s ease}
+.side.on{transform:none}
+.side header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+.side h2{margin:0;font-size:20px}
+.x{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:22px;cursor:pointer}
+.itens{flex:1;overflow-y:auto;padding:8px 18px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.it .n{font-weight:600}.it .m{color:var(--mute);font-size:13px}.it .v{text-align:right;font-weight:700;white-space:nowrap}
+.it .qt{grid-column:1/-1;justify-self:start;background:var(--bg);color:var(--ink)}.it .qt button{color:var(--ink);height:38px}
+.fim{border-top:1px solid var(--line);padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.tot{display:flex;justify-content:space-between;font-size:18px}.tot b{white-space:nowrap}
+.fim label{font-size:13px;font-weight:600;color:var(--mute)}
+.fim input,.fim select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.erro{color:var(--bad);font-size:13px;margin:0;min-height:1em}
+.bar{position:fixed;left:12px;right:12px;bottom:14px;z-index:30;display:none;height:60px;border-radius:16px;background:linear-gradient(90deg,#2F6FE0,#3D8BFF);color:#fff;border:0;align-items:center;justify-content:space-between;padding:0 18px;box-shadow:0 10px 30px rgba(29,77,179,.4);cursor:pointer;font-size:15px}
+.bar b{font-size:16px}
+@media(max-width:820px){.bar.tem{display:flex}body.tem{padding-bottom:84px}}
+</style>
+<div class="ov" id="ov"></div>
+<aside class="side" id="side" aria-label="Carrinho" aria-hidden="true">
+  <header><h2>Seu pedido</h2><button class="x" id="fecha" aria-label="Fechar carrinho">×</button></header>
+  <div class="itens" id="itens"></div>
+  <form class="fim" id="fim" novalidate>
+    <div class="tot"><span>Total</span><b id="tot">R$ 0,00</b></div>
+    <p class="m" id="economia" style="margin:0;color:var(--ok);font-size:13px;font-weight:600"></p>
+    <div><label for="fNome">Nome do comércio</label><input id="fNome" autocomplete="organization" placeholder="Mercadinho São José"></div>
+    <div class="dois"><div><label for="fBairro">Bairro</label><input id="fBairro" placeholder="Siqueira Campos"></div><div><label for="fPag">Pagamento</label><select id="fPag"><option>Pix</option><option>Boleto</option><option>Na entrega</option></select></div></div>
+    <p class="erro" id="erro"></p>
+    <button class="btn blue" type="submit">Enviar pedido pelo WhatsApp</button>
+  </form>
+</aside>
+<button class="bar" id="bar"><span><b id="barN">0 itens</b><br><span id="barT">R$ 0,00</span></span><span style="font-weight:600">Ver pedido →</span></button>
+
+<script src="../config.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const CONF=window.AGUIAR_CONFIG||{};
+let prods=[],info={},cat='Todos',busca='',carr={};
+try{carr=JSON.parse(localStorage.getItem('aguiar-loja-carr')||'{}')}catch(e){carr={}}
+const salva=()=>{try{localStorage.setItem('aguiar-loja-carr',JSON.stringify(carr))}catch(e){}};
+
+// doces no pote (desenho)
+const cores=['#E8AF3D','#FF6B6B','#3D8BFF','#3DDC97','#F3DDA6'];let g='';
+[[300,22,5],[258,20,4],[222,18,5],[160,16,4]].forEach(([y,r,n],k)=>{for(let i=0;i<n;i++){const x=128+i*(190/(n-1||1));g+=`<circle cx="${x}" cy="${y+(i%2)*6}" r="${r}" fill="${cores[(i+k)%5]}"/><circle cx="${x-r/3}" cy="${y-r/3+(i%2)*6}" r="${r/4}" fill="#fff" opacity=".5"/>`}});
+$('doces').innerHTML=g;
+
+const preco=(p,q)=>(+p.preco_atacado>0&&+p.atacado_min>0&&q>=+p.atacado_min)?+p.preco_atacado:+p.preco||0;
+const temPreco=p=>+p.preco>0;
+
+function chips(){
+  const cs=['Todos',...[...new Set(prods.map(p=>p.categoria).filter(Boolean))].sort()];
+  $('chips').innerHTML=cs.map(c=>`<button class="chip" data-c="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}</button>`).join('');
+}
+function card(p){
+  const q=carr[p.id]||0,esg=p.disponivel===false;
+  const foto=p.foto_url?`<img src="${esc(p.foto_url)}" alt="${esc(p.nome)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ini',textContent:'A'}))">`:'<span class="ini">A</span>';
+  const pr=temPreco(p)?`<div><b>${brl(p.preco)}</b>${+p.preco_atacado>0&&+p.atacado_min>0?`<small>${brl(p.preco_atacado)} a partir de ${+p.atacado_min}</small>`:''}</div>`:'<span class="cons">Consulte o preço</span>';
+  const ctl=esg?'':q?`<div class="qt"><button data-m="${esc(p.id)}" aria-label="Menos ${esc(p.nome)}">−</button><span>${q}</span><button data-p="${esc(p.id)}" aria-label="Mais ${esc(p.nome)}">+</button></div>`:`<button class="add" data-p="${esc(p.id)}" aria-label="Adicionar ${esc(p.nome)}">+</button>`;
+  return `<article class="card"><div class="ph">${foto}${esg?'<span class="esg">Esgotado</span>':''}</div><div class="cb"><h3>${esc(p.nome)}</h3><span class="un">${esc(p.unidade||'')}${p.descricao?' · '+esc(p.descricao):''}</span><div class="pr">${pr}${ctl}</div></div></article>`;
+}
+function grade(){
+  const t=busca.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const l=prods.filter(p=>(cat==='Todos'||p.categoria===cat)&&(!t||(p.nome+' '+(p.categoria||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(t)));
+  $('grid').innerHTML=l.length?l.map(card).join(''):'<div class="vazio">Nenhum produto encontrado. Tente outro nome ou fale com a gente no WhatsApp.</div>';
+  $('vsub').textContent=prods.length?`${prods.length} produtos para o seu comércio. Preço de atacado aplicado automaticamente.`:'';
+}
+function carrinho(){
+  const ids=Object.keys(carr).filter(id=>carr[id]>0&&prods.some(p=>p.id===id));
+  let tot=0,cheio=0,n=0;
+  $('itens').innerHTML=ids.length?ids.map(id=>{const p=prods.find(x=>x.id===id),q=carr[id],u=preco(p,q),v=u*q;tot+=v;cheio+=(+p.preco||0)*q;n+=q;
+    return `<div class="it"><div><div class="n">${esc(p.nome)}</div><div class="m">${q} × ${temPreco(p)?brl(u):'a consultar'}${u<+p.preco?' · atacado':''}</div></div><div class="v">${temPreco(p)?brl(v):'—'}</div><div class="qt"><button data-m="${esc(id)}" aria-label="Menos">−</button><span>${q}</span><button data-p="${esc(id)}" aria-label="Mais">+</button></div></div>`}).join(''):'<p class="m" style="padding:24px 0;color:var(--mute)">Seu pedido está vazio. Toque no + dos produtos para começar.</p>';
+  $('tot').textContent=brl(tot);$('economia').textContent=cheio>tot?`Você economiza ${brl(cheio-tot)} com o preço de atacado.`:'';
+  $('nCarr').textContent=n;$('barN').textContent=n+(n===1?' item':' itens');$('barT').textContent=brl(tot);
+  $('bar').classList.toggle('tem',n>0);document.body.classList.toggle('tem',n>0);
+}
+function muda(id,d){carr[id]=Math.max(0,(carr[id]||0)+d);if(!carr[id])delete carr[id];salva();grade();carrinho()}
+document.addEventListener('click',e=>{const p=e.target.closest('[data-p]'),m=e.target.closest('[data-m]'),c=e.target.closest('[data-c]');
+  if(p)muda(p.dataset.p,1);if(m)muda(m.dataset.m,-1);if(c){cat=c.dataset.c;chips();grade()}});
+$('q').addEventListener('input',e=>{busca=e.target.value;grade();if(busca)$('vitrine').scrollIntoView({behavior:'smooth'})});
+const abre=on=>{$('side').classList.toggle('on',on);$('ov').classList.toggle('on',on);$('side').setAttribute('aria-hidden',!on);if(on)$('fecha').focus()};
+$('abreCarr').onclick=()=>abre(true);$('bar').onclick=()=>abre(true);$('fecha').onclick=()=>abre(false);$('ov').onclick=()=>abre(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')abre(false)});
+$('fNome').addEventListener('input',()=>$('erro').textContent='');
+$('fim').addEventListener('submit',e=>{e.preventDefault();
+  const ids=Object.keys(carr).filter(id=>carr[id]>0);
+  if(!ids.length){$('erro').textContent='Adicione pelo menos um produto.';return}
+  if(!$('fNome').value.trim()){$('erro').textContent='Informe o nome do seu comércio.';$('fNome').focus();return}
+  let tot=0;const linhas=ids.map(id=>{const p=prods.find(x=>x.id===id),q=carr[id],u=preco(p,q);tot+=u*q;return `• ${q}× ${p.nome}${temPreco(p)?' — '+brl(u*q):' (consultar preço)'}`});
+  const msg=`Olá! Pedido pelo site:\n\n${linhas.join('\n')}\n\nTotal: ${brl(tot)}\nComércio: ${$('fNome').value.trim()}\nBairro: ${$('fBairro').value.trim()||'—'}\nPagamento: ${$('fPag').value}`;
+  const tel=String(info.whatsapp||'').replace(/\D/g,'');
+  if(!tel){$('erro').textContent='O WhatsApp da loja ainda está sendo configurado. Tente de novo em breve.';return}
+  location.href='https://wa.me/'+(tel.length<=11?'55'+tel:tel)+'?text='+encodeURIComponent(msg);
+});
+
+async function rest(path){const r=await fetch(CONF.supabaseUrl+'/rest/v1/'+path,{headers:{apikey:CONF.supabaseKey,Authorization:'Bearer '+CONF.supabaseKey}});if(!r.ok)throw new Error(r.status);return r.json()}
+(async()=>{
+  try{
+    const [p,i]=await Promise.all([rest('loja_produtos?select=*&order=categoria,nome'),rest('loja_info?select=*').catch(()=>[])]);
+    prods=p;info=i[0]||{};
+    const tel=String(info.whatsapp||'').replace(/\D/g,'');
+    if(tel){const u='https://wa.me/'+(tel.length<=11?'55'+tel:tel);$('heroZap').href=u;$('zapTxt').innerHTML=`<a href="${u}">WhatsApp: ${esc(info.whatsapp)}</a>`}
+    chips();grade();carrinho();
+  }catch(err){$('vsub').textContent='Não foi possível carregar os produtos agora. Atualize a página em instantes.'}
+})();
+}
+</script>
+</body>
+</html>
