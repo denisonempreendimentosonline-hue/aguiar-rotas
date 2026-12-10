@@ -116,7 +116,7 @@ function render(){
     if(c._p)return `<li class="stop prosp${r?' done':isNx?' next':''}"><div class="num">${i+1}</div><div><div class="pbadge">Prospecção · ainda não é cliente</div><div class="nm">${esc(c.nome)} <span class="tag g">${esc(c.tipo||'Comércio')}</span>${isNx?' <span class="tag g">próxima</span>':''}</div><div class="sub">${esc([c.end,c.bairro].filter(Boolean).join(' · '))}</div><div>${r?`<span class="tag ok">${esc(PST[r.s]||'Visitado')} · ${esc(r.h)}</span>`:''}</div>${editRota&&!r?`<div class="acts"><button class="btn" data-up="${esc(c.id)}">▲ Subir</button><button class="btn" data-down="${esc(c.id)}">▼ Descer</button><button class="btn" data-fora="${esc(c.id)}">Tirar desta rota</button></div>`:''}<div class="acts"${editRota?' hidden':''}>${r?`<button class="btn" data-undo="${esc(c.id)}">Desfazer</button>`:`<button class="btn${isNx?' pri':''}" data-pv="${esc(c.id)}">Cheguei</button>`}<a class="btn dark" href="https://waze.com/ul?ll=${c.lat},${c.lng}&navigate=yes" target="_blank" rel="noopener">Waze</a><a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}" target="_blank" rel="noopener">Maps</a>${tel?`<a class="btn" href="https://wa.me/${tel.length<=11?'55'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div></div></li>`;
     const dsc=diasDesde(c.ultVenda);
     const tags=(c.aprox?'<span class="tag">local aproximado</span>':'')+(dsc!=null&&dsc>=60?`<span class="tag g">${dsc} dias sem comprar</span>`:'');
-    const res=r?`<span class="tag ${r.r==='venda'?'ok':'no'}">${esc(RES[r.r])}${r.v?' · '+brl(r.v):''} · ${esc(r.h)}</span>`:'';
+    const res=r?`<span class="tag ${r.r==='venda'?'ok':'no'}">${esc(RES[r.r])}${r.v?' · '+brl(r.v):''}${r.f?' · '+esc(FNOME[r.f]||r.f):''} · ${esc(r.h)}</span>`:'';
     return `<li class="stop${r?' done'+(r.r==='venda'?'':' miss'):isNx?' next':''}"><div class="num">${i+1}</div><div><div class="nm">${esc(c.nome)}${isNx?' <span class="tag g">próxima</span>':''}</div><div class="sub">${esc([c.end,c.bairro,c.cidade&&c.cidade!=='Aracaju'?c.cidade:''].filter(Boolean).join(' · '))}${c.obs?'<br>'+esc(c.obs):''}</div><div>${res}${tags}</div>${editRota&&!r?`<div class="acts"><button class="btn" data-up="${esc(c.id)}" aria-label="Subir">▲ Subir</button><button class="btn" data-down="${esc(c.id)}" aria-label="Descer">▼ Descer</button><button class="btn" data-fora="${esc(c.id)}">Tirar desta rota</button></div>`:''}<div class="acts"${editRota?' hidden':''}>${r?`<button class="btn" data-undo="${esc(c.id)}">Desfazer</button>`:`<button class="btn${isNx?' pri':''}" data-arr="${esc(c.id)}">Cheguei</button>`}<a class="btn dark" href="${wazeUrl(c)}" target="_blank" rel="noopener">Waze</a><a class="btn" href="${gmapsUrl(c)}" target="_blank" rel="noopener">Maps</a>${tel?`<a class="btn" href="https://wa.me/${tel.length<=11?'55'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="btn" data-ed="${esc(c.id)}">Editar</button></div></div></li>`}).join(''):`<li class="empty">Nenhum cliente ativo marcado para ${DN[diaSem].toLowerCase()}. Marque os dias de visita na ficha de cada cliente.</li>`;
   const pts=ordem.filter(c=>hasLoc(c)&&!dia.res[c.id]),f=p=>p===cfg||p===pos?p.lat+','+p.lng:dest(p);let gm='';
   if(pts.length){const o=pos&&isHojeSel()?pos:start;const all=o?[o,...pts]:pts.slice();if(start&&cfg.volta)all.push(start);let parts=[],i=0;while(i<all.length-1){const ch=all.slice(i,i+10);parts.push(ch);i+=ch.length-1}
@@ -266,13 +266,20 @@ function abrirChegada(id,auto){
   const n=ordem.indexOf(c)+1;
   $('aPre').textContent=(auto?'Você chegou na parada ':'Parada ')+n;
   $('aNome').textContent=c.nome;$('aEnd').textContent=[c.end,c.bairro,c.cidade].filter(Boolean).join(' · ');
-  $('aVenda').hidden=true;$('aValor').value='';$('aObs').value='';
+  $('aVenda').hidden=true;$('aValor').value='';$('aObs').value='';pagF='';pagPz=+(c.prazo||7);if(![7,14,21,28].includes(pagPz))pagPz=7;marcaPag();
   $('aSaveW').hidden=!pos;$('aSave').checked=!!(pos&&(c.aprox||!hasLoc(c)));
   $('near').innerHTML='';$('dArr').showModal();
 }
+let pagF='',pagPz=7;
+const FNOME={dinheiro:'Dinheiro',cartao:'Cartão',pix:'Pix',boleto:'Boleto'};
+function marcaPag(){document.querySelectorAll('#aPag [data-f]').forEach(b=>b.setAttribute('aria-checked',b.dataset.f===pagF));document.querySelectorAll('#aPrazo [data-p]').forEach(b=>b.classList.toggle('on',+b.dataset.p===pagPz));$('aBol').hidden=pagF!=='boleto';const d=new Date();d.setDate(d.getDate()+pagPz);$('aVenc').textContent='Vence em '+d.toLocaleDateString('pt-BR');$('aPagMsg').textContent=''}
+$('aPag').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;pagF=b.dataset.f;marcaPag()});
+$('aPrazo').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;pagPz=+b.dataset.p;marcaPag()});
 async function registrar(r,valor){
   const c=clientes.find(x=>x.id===arrId);if(!c)return;
-  dia.res[c.id]={r,h:hora(),...(valor?{v:valor}:{}),...($('aObs').value.trim()?{obs:$('aObs').value.trim()}:{})};
+  if(r==='venda'&&valor&&!pagF){$('aPagMsg').textContent='Escolha como o cliente pagou.';return}
+  const pg=r==='venda'&&pagF?{f:pagF,...(pagF==='boleto'?{pz:pagPz}:{})}:{};
+  dia.res[c.id]={r,h:hora(),...(valor?{v:valor}:{}),...pg,...($('aObs').value.trim()?{obs:$('aObs').value.trim()}:{})};
   if(r==='venda'){c.ultVenda=hoje();if(valor)c.ultValor=valor}
   let mudouCli=r==='venda';
   if($('aSave').checked&&pos){c.lat=+pos.lat.toFixed(6);c.lng=+pos.lng.toFixed(6);c.aprox=false;mudouCli=true}
@@ -334,14 +341,34 @@ function textoResumo(){
   const ids=Object.keys(dia.res),cs=ids.map(id=>[clientes.find(c=>c.id===id),dia.res[id]]).filter(x=>x[0]).sort((a,b)=>a[1].h.localeCompare(b[1].h));
   const v=cs.filter(x=>x[1].r==='venda'),tot=v.reduce((s,x)=>s+(+x[1].v||0),0),kr=kmReal();
   const l=kr?kr.km/(+cfg.consumo||10):0;
-  return{cs,v,tot,kr,l,txt:`*Aguiar · Resumo de ${fmtData(hoje())}*\nVisitas: ${cs.length}\nCom venda: ${v.length} (${brl(tot)})\nSem venda/fechado: ${cs.length-v.length}\n`+(kr?`Km rodados: ${num(kr.km)} (${kr.fonte})\nGasolina: ${num(l)} L · ${brl(l*cfg.preco)}\n`:'')+'\n'+cs.map(x=>`${x[1].h} ${x[0].nome}: ${RES[x[1].r]}${x[1].v?' '+brl(x[1].v):''}`).join('\n')};
+  return{cs,v,tot,kr,l,txt:`*Aguiar · Resumo de ${fmtData(hoje())}*\nVisitas: ${cs.length}\nCom venda: ${v.length} (${brl(tot)})\nSem venda/fechado: ${cs.length-v.length}\n`+(kr?`Km rodados: ${num(kr.km)} (${kr.fonte})\nGasolina: ${num(l)} L · ${brl(l*cfg.preco)}\n`:'')+'\n'+cs.map(x=>`${x[1].h} ${x[0].nome}: ${RES[x[1].r]}${x[1].v?' '+brl(x[1].v):''}${x[1].f?' ('+(FNOME[x[1].f]||x[1].f)+')':''}`).join('\n')};
 }
+let contasCRM=null;
+async function caixa(){
+  const din=Object.values(dia.res||{}).filter(x=>x.r==='venda'&&x.f==='dinheiro').reduce((s,x)=>s+(+x.v||0),0);
+  const em=contasCRM&&contasCRM.find(c=>/m[ãa]os/i.test(c.nome)),cx=contasCRM&&contasCRM.find(c=>/caixa/i.test(c.nome));
+  $('ckp').innerHTML=`<div><b>${brl(din)}</b><span>em dinheiro hoje</span></div><div><b>${em?brl(+em.saldo):'–'}</b><span>em mãos agora</span></div>`;
+  if(!sb){$('depMsg').textContent='Disponível quando o app estiver conectado.';return}
+  if(!contasCRM){try{const{data,error}=await sb.rpc('crm_saldos');if(error)throw error;contasCRM=data||[];caixa()}catch(e){$('depMsg').textContent='Não consegui ler as contas do CRM agora.'}}
+}
+$('bDep').onclick=async()=>{
+  const v=+$('depVal').value||0;if(v<=0){$('depMsg').textContent='Digite o valor depositado.';return}
+  if(!sb){$('depMsg').textContent='Sem conexão com o CRM.';return}
+  if(!contasCRM){try{const{data}=await sb.rpc('crm_saldos');contasCRM=data||[]}catch(e){}}
+  const em=(contasCRM||[]).find(c=>/m[ãa]os/i.test(c.nome)),cx=(contasCRM||[]).find(c=>/caixa/i.test(c.nome));
+  if(!em||!cx){$('depMsg').textContent='Contas "Dinheiro em mãos" e "Caixa" não encontradas no CRM.';return}
+  $('bDep').disabled=true;
+  try{const{error}=await sb.from('crm_transferencias').insert({de_conta:em.id,para_conta:cx.id,valor:v,data:hoje(),obs:'Depósito registrado no Rota'});if(error)throw error;
+    $('depVal').value='';contasCRM=null;toast('Depósito de '+brl(v)+' registrado na Caixa.');await caixa();$('depMsg').textContent='Registrado. Já aparece no Financeiro do CRM.'}
+  catch(e){falha(e)}finally{$('bDep').disabled=false}
+};
 function renderResumo(){
+  caixa();
   const r=textoResumo();$('rTit').textContent='Resumo de hoje, '+fmtData(hoje());
   $('rk').innerHTML=`<div><b>${r.cs.length}</b><span>visitas</span></div><div><b>${r.v.length}</b><span>com venda</span></div><div><b>${brl(r.tot)}</b><span>vendido</span></div><div><b>${r.kr?num(r.kr.km)+' km':'–'}</b><span>${r.kr?brl(r.l*cfg.preco)+' de gasolina':'km rodados'}</span></div>`;
   if(document.activeElement!==$('kmIni'))$('kmIni').value=dia.kmIni??'';if(document.activeElement!==$('kmFim'))$('kmFim').value=dia.kmFim??'';
   $('kmNote').textContent=(dia.gpsKm>0.1?'GPS marcou '+num(dia.gpsKm)+' km hoje. ':'')+'O km do painel é o número mais exato. Se ficar em branco, o app usa o do GPS.';
-  $('rList').innerHTML=r.cs.length?`<table><thead><tr><th>Hora</th><th>Cliente</th><th>Resultado</th><th class="n">Valor</th></tr></thead><tbody>${r.cs.map(x=>`<tr><td>${esc(x[1].h)}</td><td>${esc(x[0].nome)}${x[1].obs?'<br><span class="sub">'+esc(x[1].obs)+'</span>':''}</td><td>${esc(RES[x[1].r])}</td><td class="n">${x[1].v?brl(x[1].v):''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma visita registrada hoje.</div>';
+  $('rList').innerHTML=r.cs.length?`<table><thead><tr><th>Hora</th><th>Cliente</th><th>Resultado</th><th class="n">Valor</th></tr></thead><tbody>${r.cs.map(x=>`<tr><td>${esc(x[1].h)}</td><td>${esc(x[0].nome)}${x[1].obs?'<br><span class="sub">'+esc(x[1].obs)+'</span>':''}</td><td>${esc(RES[x[1].r])}${x[1].f?'<br><span class="sub">'+esc(FNOME[x[1].f]||x[1].f)+'</span>':''}</td><td class="n">${x[1].v?brl(x[1].v):''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma visita registrada hoje.</div>';
   $('bWpp').href='https://wa.me/?text='+encodeURIComponent(r.txt);
 }
 let kmT;['kmIni','kmFim'].forEach(id=>$(id).addEventListener('input',()=>{dia[id]=$(id).value?+$(id).value:null;clearTimeout(kmT);kmT=setTimeout(()=>{store.saveDia().catch(falha);renderResumo()},800)}));
@@ -378,7 +405,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 3';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 4';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
