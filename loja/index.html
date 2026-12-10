@@ -27,10 +27,24 @@ button,input,select,textarea{font:inherit}
 .btn.gold{background:var(--gold);color:var(--navy)}.btn.ghost{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3);color:#fff}
 .btn.blue{background:var(--blue);color:#fff}.btn.line{background:#fff;border:1px solid var(--line);color:var(--ink)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+body[data-tema=a]{--navy:#061A5C;--navy2:#1240D6;--bg:#F3F6FF;--line:#DCE3F5}
+body[data-tema=a] .top{background:linear-gradient(90deg,#051550,#0A2A8F)}
+body[data-tema=a] .hero{background:radial-gradient(110% 130% at 80% 10%,#3D7BFF 0%,#1240D6 35%,#0A2A8F 65%,#061A5C 100%)}
+body[data-tema=a] .como{background:#0A2A8F}body[data-tema=a] .passos li{background:#123AB0;border-color:#2C55CF}
+body[data-tema=b]{--navy:#0B2A6B;--bg:#FFFDF8;--line:#EDE5D3}
+body[data-tema=b] .top{background:#fff;color:var(--navy);box-shadow:0 1px 0 var(--line)}body[data-tema=b] .nav a{color:var(--navy)}body[data-tema=b] .brand b{color:#1446D8}body[data-tema=b] .brand small{color:#B5862A}
+body[data-tema=b] .srch{background:#F2EFE6}body[data-tema=b] .srch input{color:var(--ink)}body[data-tema=b] .srch input::placeholder{color:#8A8F9C}
+body[data-tema=b] .hero{background:linear-gradient(180deg,#FFF6E2,#FFE8B8);color:var(--ink)}body[data-tema=b] .hero p{color:#4A5670}body[data-tema=b] .pill{background:#fff;color:#8A5D00;border-color:#F0D9A6}
+body[data-tema=b] .btn.ghost{background:#fff;border-color:#E2D6BC;color:var(--navy)}body[data-tema=b] .como{background:#1446D8}body[data-tema=b] .passos li{background:#1F55E6;border-color:#4C7BF0}
+body[data-tema=c]{--bg:#07122E;--card:#0F1F48;--ink:#F4F6FF;--mute:#A9B6D6;--line:#1F3366}
+body[data-tema=c] .top{background:#050D24}body[data-tema=c] .hero{background:radial-gradient(100% 120% at 75% 20%,#FFB830 0%,#E8730C 30%,#8A1E1E 62%,#07122E 100%)}
+body[data-tema=c] .vant{background:#0B1838;border-color:var(--line)}body[data-tema=c] .vant b{color:#fff}body[data-tema=c] .chip{background:#0F1F48;color:#fff;border-color:var(--line)}body[data-tema=c] .chip[aria-pressed=true]{background:#FFB830;color:#07122E;border-color:#FFB830}
+body[data-tema=c] .add,body[data-tema=c] .qt{background:#FFB830;color:#07122E}body[data-tema=c] .qt button{color:#07122E}body[data-tema=c] .pr small{color:#7BE0A6}body[data-tema=c] .cb h3{font-size:16.5px}body[data-tema=c] .como{background:#050D24}
+body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim select,body[data-tema=c] .x,body[data-tema=c] .btn.line{background:#0F1F48;color:#fff;border-color:var(--line)}body[data-tema=c] .met span{border-color:var(--line)}body[data-tema=c] .met input:checked+span{background:#12306E}body[data-tema=c] .met b{color:#fff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body data-tema="a">
 
 <style>
 .top{position:sticky;top:0;z-index:20;background:var(--navy);color:var(--champ)}
@@ -61,27 +75,21 @@ button,input,select,textarea{font:inherit}
 .hero h1{margin:0;font-size:clamp(32px,4.6vw,52px);line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
 .hero p{font-size:clamp(16px,1.6vw,18px);color:#D6E4FF;margin:18px 0 26px;max-width:34em}
 .hero .acts{display:flex;gap:12px;flex-wrap:wrap}
-.jar{width:min(100%,420px);height:auto;justify-self:center}
-@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.jar{width:min(70%,260px);order:-1}}
+.heroart{position:relative;height:360px;justify-self:center;width:min(100%,460px)}
+.heroart svg{position:absolute;filter:drop-shadow(0 18px 24px rgba(0,0,0,.28))}
+.heroart .h1{width:62%;left:19%;top:0;z-index:2}.heroart .h2{width:44%;left:-2%;top:34%;transform:rotate(-8deg)}.heroart .h3{width:40%;right:-2%;top:40%;transform:rotate(7deg)}
+.heroart .selo{position:absolute;z-index:3;left:50%;bottom:-6px;transform:translateX(-50%);background:var(--gold);color:var(--navy);font-weight:800;font-size:13px;padding:8px 16px;border-radius:999px;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.heroart{order:-1;height:250px;width:min(100%,340px)}}
 </style>
 <section class="hero" id="inicio">
   <div class="wrap">
     <div>
-      <span class="pill">Atacado de doces e bomboniere · Aracaju e região</span>
-      <h1>Doces que vendem bem, direto para a prateleira do seu comércio.</h1>
-      <p>Paçocas, biscoitos de goma, bananadas, geleias e muito mais. Monte o pedido aqui, veja o preço de atacado na hora e receba na próxima passada da nossa rota.</p>
+      <span class="pill">Atacado de doces, biscoitos e temperos · Aracaju e região</span>
+      <h1>Biscoito de goma, doces e temperos que giram rápido na sua prateleira.</h1>
+      <p>O nosso carro-chefe é o biscoito de goma, e ainda tem paçocas, bananadas, geleias, temperos e muito mais. Monte o pedido aqui, veja o preço de atacado na hora e receba na próxima passada da nossa rota.</p>
       <div class="acts"><a class="btn gold" href="#vitrine">Ver produtos</a><a class="btn ghost" id="heroZap" href="#contato">Falar no WhatsApp</a></div>
     </div>
-    <svg class="jar" viewBox="0 0 420 360" role="img" aria-label="Pote de vidro com tampa dourada cheio de doces">
-      <ellipse cx="210" cy="340" rx="150" ry="14" fill="#04102B" opacity=".5"/>
-      <rect x="110" y="66" width="200" height="38" rx="9" fill="#E8AF3D"/><rect x="110" y="66" width="200" height="12" rx="6" fill="#F3DDA6" opacity=".6"/>
-      <path d="M95 112h230c16 0 26 12 26 28v162c0 22-18 38-40 38H109c-22 0-40-16-40-38V140c0-16 10-28 26-28z" fill="#7FB2FF" opacity=".16" stroke="#BFD6FF" stroke-width="3"/>
-      <g id="doces"></g>
-      <rect x="150" y="186" width="120" height="52" rx="8" fill="#081A3C" stroke="#E8AF3D" stroke-width="2"/>
-      <text x="210" y="212" text-anchor="middle" fill="#E8AF3D" font-family="Cinzel,serif" font-weight="700" font-size="20" letter-spacing="2">AGUIAR</text>
-      <text x="210" y="229" text-anchor="middle" fill="#F3DDA6" font-family="Inter,sans-serif" font-size="9.5" letter-spacing="2.5">DOCES</text>
-      <path d="M100 150c0 60 0 110 6 150" stroke="#fff" stroke-width="6" opacity=".22" fill="none" stroke-linecap="round"/>
-    </svg>
+    <div class="heroart" id="heroArt" aria-hidden="true"></div>
   </div>
 </section>
 
@@ -110,6 +118,7 @@ button,input,select,textarea{font:inherit}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 .ph{aspect-ratio:1/1;background:radial-gradient(90% 80% at 50% 35%,#fff 0%,#F3EFE6 70%,#E9E3D6 100%);display:grid;place-items:center;overflow:hidden;position:relative}
+.ph svg.ilu{width:100%;height:100%;display:block;transition:transform .35s ease}.card:hover .ph svg.ilu{transform:scale(1.04)}
 .ph img{width:100%;height:100%;object-fit:cover;filter:saturate(1.18) contrast(1.06) brightness(1.04);transition:transform .35s ease}
 .card:hover .ph img{transform:scale(1.05)}
 .ph::after{content:"";position:absolute;inset:0;box-shadow:inset 0 -40px 40px -30px rgba(8,26,60,.18);pointer-events:none}
@@ -226,9 +235,11 @@ button,input,select,textarea{font:inherit}
 <button class="bar" id="bar"><span><b id="barN">0 itens</b><br><span id="barT">R$ 0,00</span></span><span style="font-weight:600">Ver pedido →</span></button>
 
 <script src="../config.js"></script>
+<script src="ilustra.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
+try{const t=new URLSearchParams(location.search).get('tema');if(/^[abc]$/.test(t))document.body.dataset.tema=t}catch(e){}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const CONF=window.AGUIAR_CONFIG||{};
@@ -236,10 +247,9 @@ let prods=[],info={},cat='Todos',busca='',carr={};
 try{carr=JSON.parse(localStorage.getItem('aguiar-loja-carr')||'{}')}catch(e){carr={}}
 const salva=()=>{try{localStorage.setItem('aguiar-loja-carr',JSON.stringify(carr))}catch(e){}};
 
+if(window.ilustra){$('heroArt').innerHTML=`<span class="h2">${ilustra('Paçoca','',{semFundo:true})}</span>${'<span class="h1">'+ilustra('Biscoito de goma','',{semFundo:true})+'</span>'}<span class="h3">${ilustra('Tempero','',{semFundo:true})}</span><span class="selo">Carro-chefe: biscoito de goma</span>`;$('heroArt').querySelectorAll('span[class^=h]').forEach(sp=>{const sv=sp.firstElementChild;sv.setAttribute('class',sp.className);sp.replaceWith(sv)})}
 // doces no pote (desenho)
-const cores=['#E8AF3D','#FF6B6B','#3D8BFF','#3DDC97','#F3DDA6'];let g='';
-[[300,22,5],[258,20,4],[222,18,5],[160,16,4]].forEach(([y,r,n],k)=>{for(let i=0;i<n;i++){const x=128+i*(190/(n-1||1));g+=`<circle cx="${x}" cy="${y+(i%2)*6}" r="${r}" fill="${cores[(i+k)%5]}"/><circle cx="${x-r/3}" cy="${y-r/3+(i%2)*6}" r="${r/4}" fill="#fff" opacity=".5"/>`}});
-$('doces').innerHTML=g;
+
 
 const CORC={'Paçoca e amendoim':['#C98A2E','#F3DDA6'],'Biscoitos':['#3D8BFF','#E8F0FF'],'Doces':['#E0565B','#FDECEC'],'Pirulitos':['#9B5DE5','#F1E8FD'],'Temperos':['#2E9E6B','#E6F8EF']};
 function pote(p){const [c,cl]=CORC[p.categoria]||['#E8AF3D','#FDF3DE'];const nm=String(p.nome).replace(/\s*\(.*\)$/,'');const w=nm.split(' ');const l1=w.slice(0,Math.ceil(w.length/2)).join(' '),l2=w.slice(Math.ceil(w.length/2)).join(' ');
@@ -254,7 +264,7 @@ function chips(){
 }
 function card(p){
   const q=carr[p.id]||0,esg=p.disponivel===false;
-  const foto=p.foto_url?`<img src="${esc(p.foto_url)}" alt="${esc(p.nome)}" loading="lazy" onerror="this.outerHTML=window.__pote(${esc(JSON.stringify(p.id))})">`:pote(p);
+  const foto=window.ilustra?ilustra(p.nome,p.categoria):pote(p);
   const pr=temPreco(p)?`<div><b>${brl(p.preco)}</b>${+p.preco_atacado>0&&+p.atacado_min>0?`<small>${brl(p.preco_atacado)} a partir de ${+p.atacado_min}</small>`:''}</div>`:'<span class="cons">Consulte o preço</span>';
   const ctl=esg?'':!temPreco(p)?`<a class="add" style="display:grid;place-items:center;font-size:12px;width:auto;padding:0 10px;text-decoration:none" href="${zapUrl('Olá! Quero saber o preço de: '+p.nome)}" target="_blank" rel="noopener">Consultar</a>`:q?`<div class="qt"><button data-m="${esc(p.id)}" aria-label="Menos ${esc(p.nome)}">−</button><span>${q}</span><button data-p="${esc(p.id)}" aria-label="Mais ${esc(p.nome)}">+</button></div>`:`<button class="add" data-p="${esc(p.id)}" aria-label="Adicionar ${esc(p.nome)}">+</button>`;
   return `<article class="card"><div class="ph">${foto}${esg?'<span class="esg">Esgotado</span>':''}${p.disponivel===true?'<span class="sel">EM ESTOQUE</span>':''}</div><div class="cb"><h3>${esc(p.nome)}</h3><span class="un">${esc(p.unidade||'')}${p.descricao?' · '+esc(p.descricao):''}</span><div class="pr">${pr}${ctl}</div></div></article>`;
