@@ -61,7 +61,7 @@ const store={
     dia={kmIni:null,kmFim:null,gpsKm:0,res:{},...(c.data?c.data.data:{})};
     rotas={};(d.data||[]).forEach(x=>rotas[x.id.slice(5)]=x.data);
     prospects=(e.data||[]).map(x=>({...x.data,id:x.id}));
-    try{const pr=await sb.from('crm_produtos').select('id,nome,unidade,preco,ncm').eq('ativo',true).order('nome');if(!pr.error)produtos=pr.data||[]}catch(err){}
+    try{const pr=await sb.from('crm_produtos').select('id,nome,unidade,preco,ncm,estoque,preco_atacado,atacado_min').eq('ativo',true).order('nome');if(!pr.error)produtos=pr.data||[]}catch(err){}
     cacheSave();
   },
   async saveCliente(c){const i=clientes.findIndex(x=>x.id===c.id);if(i<0)clientes.push(c);else clientes[i]=c;cacheSave();if(sb){const{error}=await sb.from('clientes').upsert({id:c.id,data:c,updated_at:new Date().toISOString()});if(error)throw error}},
@@ -288,7 +288,7 @@ function abrirChegada(id,auto){
   const n=ordem.indexOf(c)+1;
   $('aPre').textContent=(auto?'Você chegou na parada ':'Parada ')+n;
   $('aNome').textContent=c.nome;$('aEnd').textContent=[c.end,c.bairro,c.cidade].filter(Boolean).join(' · ');
-  $('aVenda').hidden=true;$('aValor').value='';$('aObs').value='';carrinho={};freqCli={};$('aBusca').value='';carregarFreq(c.id);renderProds();pagF='';pagPz=+(c.prazo||7);if(![7,14,21,28].includes(pagPz))pagPz=7;marcaPag();
+  $('aVenda').hidden=true;$('aValor').value='';$('aObs').value='';carrinho={};freqCli={};$('aBusca').value='';carregarFreq(c.id);renderProds();atualizaProdutos().then(renderProds);pagF='';pagPz=+(c.prazo||7);if(![7,14,21,28].includes(pagPz))pagPz=7;marcaPag();
   $('aSaveW').hidden=!pos;$('aSave').checked=!!(pos&&(c.aprox||!hasLoc(c)));
   $('near').innerHTML='';$('dArr').showModal();
 }
@@ -308,7 +308,7 @@ async function registrar(r,valor){
   let mudouCli=r==='venda';
   if($('aSave').checked&&pos){c.lat=+pos.lat.toFixed(6);c.lng=+pos.lng.toFixed(6);c.aprox=false;mudouCli=true}
   $('dArr').close();render();
-  try{await store.saveDia();if(mudouCli)await store.saveCliente(c);if(r==='venda')setTimeout(carregarNotas,1500)}catch(e){falha(e)}
+  try{await store.saveDia();if(mudouCli)await store.saveCliente(c);if(r==='venda'){setTimeout(carregarNotas,1500);if(pg.it)setTimeout(atualizaProdutos,1500)}}catch(e){falha(e)}
   const nx=proxima();
   toast(nx?`Registrado. Próxima parada: <b>${esc(nx.nome)}</b> <a class="btn pri" style="margin-left:8px" href="${wazeUrl(nx)}" target="_blank" rel="noopener">Ir</a>`:'Registrado. Todas as paradas '+(passado()?'desse dia':'de hoje')+' foram visitadas.',7000);
 }
@@ -316,22 +316,25 @@ document.querySelector('#dArr .res').addEventListener('click',e=>{const b=e.targ
 $('aOk').onclick=()=>registrar('venda',+$('aValor').value||0);
 
 // ---------- produtos na venda
+async function atualizaProdutos(){if(!sb)return;try{const pr=await sb.from('crm_produtos').select('id,nome,unidade,preco,ncm,estoque,preco_atacado,atacado_min').eq('ativo',true).order('nome');if(!pr.error){produtos=pr.data||[];cacheSave()}}catch(e){}}
 async function carregarFreq(cid){
   if(!sb)return;
   try{const{data}=await sb.from('crm_pedidos').select('crm_pedido_itens(produto_id,qtd)').eq('cliente_id',cid).order('data',{ascending:false}).limit(15);
     const f={};(data||[]).forEach(p=>(p.crm_pedido_itens||[]).forEach(i=>{if(i.produto_id)f[i.produto_id]=(f[i.produto_id]||0)+1}));freqCli=f;renderProds()}catch(e){}
 }
+const precoPara=(p,q)=>(+p.preco_atacado>0&&+p.atacado_min>0&&q>=+p.atacado_min)?+p.preco_atacado:+p.preco||0;
 const totCarr=()=>Object.values(carrinho).reduce((s,x)=>s+x.q*x.pu,0);
 function renderProds(){
   if(!produtos.length){$('aProds').innerHTML='<div class="empty" style="padding:14px">Nenhum produto no catálogo ainda. Cadastre os produtos no CRM. Por enquanto, digite só o valor da venda.</div>';$('aBusca').hidden=true;$('aProdTot').textContent='';return}
   $('aBusca').hidden=false;
   const q=$('aBusca').value.toLowerCase().trim();
   const l=produtos.filter(p=>!q||p.nome.toLowerCase().includes(q)).sort((a,b)=>((carrinho[b.id]?.q>0)-(carrinho[a.id]?.q>0))||((freqCli[b.id]||0)-(freqCli[a.id]||0))||a.nome.localeCompare(b.nome));
-  $('aProds').innerHTML=l.map(p=>{const it=carrinho[p.id]||{q:0,pu:+p.preco||0};return`<div class="pr${it.q>0?' on':''}"><div><div class="nm" style="font-size:15px">${esc(p.nome)}${freqCli[p.id]?' <span class="tag g">costuma levar</span>':''}</div><small>${brl(it.pu)}${p.unidade?' / '+esc(p.unidade):''}${it.q>0?' · '+brl(it.q*it.pu):''}</small></div><div class="qt"><button type="button" data-m="${esc(p.id)}" aria-label="Menos ${esc(p.nome)}">–</button><input type="number" inputmode="numeric" min="0" value="${it.q||''}" placeholder="0" data-q="${esc(p.id)}" aria-label="Quantidade de ${esc(p.nome)}"><button type="button" data-p="${esc(p.id)}" aria-label="Mais ${esc(p.nome)}">+</button></div></div>`}).join('')||'<div class="empty" style="padding:14px">Nenhum produto com esse nome.</div>';
+  $('aProds').innerHTML=l.map(p=>{const it=carrinho[p.id]||{q:0,pu:+p.preco||0};const est=p.estoque==null?null:+p.estoque;
+    return`<div class="pr${it.q>0?' on':''}"><div><div class="nm" style="font-size:15px">${esc(p.nome)}${freqCli[p.id]?' <span class="tag g">costuma levar</span>':''}</div><small>${brl(it.pu)}${p.unidade?' / '+esc(p.unidade):''}${it.q>0?' · '+brl(it.q*it.pu):''}${+p.preco_atacado>0&&+p.atacado_min>0?' · atacado '+brl(p.preco_atacado)+' a partir de '+(+p.atacado_min):''}</small>${est==null?'':`<small style="color:${est-it.q<0?'var(--bad)':est-it.q<=3?'var(--gold)':'var(--mute)'}">Estoque: ${est}${it.q?' → fica '+(est-it.q):''}${est-it.q<0?' (não tem tudo isso)':''}</small>`}</div><div class="qt"><button type="button" data-m="${esc(p.id)}" aria-label="Menos ${esc(p.nome)}">–</button><input type="number" inputmode="numeric" min="0" value="${it.q||''}" placeholder="0" data-q="${esc(p.id)}" aria-label="Quantidade de ${esc(p.nome)}"><button type="button" data-p="${esc(p.id)}" aria-label="Mais ${esc(p.nome)}">+</button></div></div>`}).join('')||'<div class="empty" style="padding:14px">Nenhum produto com esse nome.</div>';
   const t=totCarr(),n=Object.values(carrinho).filter(x=>x.q>0).length;
   $('aProdTot').textContent=n?`${n} produto(s) · total ${brl(t)}`:'';
 }
-function setQ(id,q){const p=produtos.find(x=>x.id===id);if(!p)return;const it=carrinho[id]||{q:0,pu:+p.preco||0};it.q=Math.max(0,Math.round(q||0));carrinho[id]=it;const t=totCarr();if(t>0)$('aValor').value=t.toFixed(2);renderProds()}
+function setQ(id,q){const p=produtos.find(x=>x.id===id);if(!p)return;const it=carrinho[id]||{q:0,pu:+p.preco||0};it.q=Math.max(0,Math.round(q||0));it.pu=precoPara(p,it.q);carrinho[id]=it;const t=totCarr();if(t>0)$('aValor').value=t.toFixed(2);renderProds()}
 $('aProds').addEventListener('click',e=>{const m=e.target.closest('[data-m]'),pl=e.target.closest('[data-p]');if(m)setQ(m.dataset.m,(carrinho[m.dataset.m]?.q||0)-1);if(pl)setQ(pl.dataset.p,(carrinho[pl.dataset.p]?.q||0)+1)});
 $('aProds').addEventListener('change',e=>{const i=e.target.closest('[data-q]');if(i)setQ(i.dataset.q,+i.value)});
 $('aBusca').addEventListener('input',renderProds);
@@ -527,7 +530,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 8';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 9';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
