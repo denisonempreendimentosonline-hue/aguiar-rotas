@@ -95,7 +95,7 @@ button,input,select,textarea{font:inherit}
   <div class="wrap">
     <div><i style="background:#E6F8EF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D6B3A" stroke-width="2" aria-hidden="true"><path d="M20 7 9 18l-5-5"/></svg></i><p style="margin:0"><b>Preço de atacado automático</b><br><span>a partir da quantidade de cada item</span></p></div>
     <div><i style="background:#FDF3DE"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A5D00" stroke-width="2" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></i><p style="margin:0"><b>Entrega na rota da semana</b><br><span>Aracaju e região metropolitana</span></p></div>
-    <div><i style="background:#E8F0FF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D4DB3" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3"/></svg></i><p style="margin:0"><b>Pix, boleto ou na entrega</b><br><span>você escolhe ao fechar o pedido</span></p></div>
+    <div><i style="background:#E8F0FF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D4DB3" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3"/></svg></i><p style="margin:0"><b>Pix ou cartão de crédito</b><br><span>pague pelo próprio site</span></p></div>
     <div><i style="background:#FDECEC"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B02A1C" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-12 7l-5 1 1-4.5A8 8 0 1 1 21 12z"/></svg></i><p style="margin:0"><b>Pedido pelo WhatsApp</b><br><span>a gente confirma em minutos</span></p></div>
   </div>
 </section>
@@ -186,7 +186,7 @@ button,input,select,textarea{font:inherit}
 .fim input,.fim select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
 .dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .erro{color:var(--bad);font-size:13px;margin:0;min-height:1em}
-.met{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.met legend{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.met{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.met legend{font-size:13px;font-weight:600;color:var(--mute);margin-bottom:6px}
 .met label{display:block;cursor:pointer}.met input{position:absolute;opacity:0}
 .met span{display:block;border:1.5px solid var(--line);border-radius:12px;padding:10px;font-size:12px;color:var(--mute);text-align:center;min-height:62px}
 .met b{display:block;font-size:15px;color:var(--ink)}.met input:checked+span{border-color:var(--blue);background:#EEF4FF}.met input:focus-visible+span{outline:3px solid var(--blue)}
@@ -212,8 +212,7 @@ button,input,select,textarea{font:inherit}
     <div class="dois"><div><label for="fBairro">Bairro</label><input id="fBairro" placeholder="Siqueira Campos"></div><div><label for="fEnd">Rua e número</label><input id="fEnd" autocomplete="street-address" placeholder="Rua Itabaiana, 210"></div></div>
     <fieldset class="met"><legend>Como vai pagar</legend>
       <label><input type="radio" name="met" value="pix" checked><span><b>Pix</b>aprovação na hora</span></label>
-      <label><input type="radio" name="met" value="credito"><span><b>Crédito</b>cartão de crédito</span></label>
-      <label><input type="radio" name="met" value="debito"><span><b>Débito</b>cartão de débito</span></label>
+      <label><input type="radio" name="met" value="credito"><span><b>Cartão de crédito</b>à vista ou parcelado</span></label>
     </fieldset>
     <p class="erro" id="erro"></p>
     <button class="btn blue" type="submit" id="bPagar">Ir para o pagamento</button>
