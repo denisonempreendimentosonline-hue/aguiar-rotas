@@ -368,7 +368,7 @@ function abrirNota(x){
   const it=x.crm_pedido_itens||[];
   $('nfItens').innerHTML=it.length?it.map(i=>`<div class="nfc" style="padding:8px 10px">${campo('Produto',i.descricao)}${campo('NCM',i.crm_produtos?.ncm||'')}${campo('Quantidade',String(+i.qtd))}${campo('Unidade',i.crm_produtos?.unidade||'')}${campo('Valor unitário',fmtNum(i.preco))}${campo('Valor total',fmtNum(i.qtd*i.preco))}</div>`).join('')+campo('Total da nota',fmtNum(x.total)):'<p class="warn">Esta venda foi registrada só com o valor ('+brl(x.total)+'). Informe os produtos no portal.</p>'+campo('Total',fmtNum(x.total));
   $('nfNum').value=x.nf_numero||'';$('nfPdf').value='';$('nfArq').textContent=x.nf_arquivo?'PDF da nota já guardado.':'';
-  $('nfEmit').hidden=x.nf_status!=='pendente';$('nfDisp').hidden=x.nf_status!=='pendente';
+  $('nfEmit').hidden=x.nf_status!=='pendente';$('nfDisp').hidden=x.nf_status!=='pendente';$('nfNunca').hidden=x.nf_status!=='pendente';
   $('dNf').showModal();
 }
 $('dNf').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.cp);toast('Copiado: '+esc(b.dataset.cp),1800)}catch(err){toast('Não consegui copiar. Segure o dedo no texto para copiar.')}});
@@ -381,6 +381,8 @@ async function subirPdf(x){
 async function atualizaNota(x,campos){const{error}=await sb.from('crm_pedidos').update(campos).eq('id',x.id);if(error)throw error;Object.assign(x,campos)}
 $('nfEmit').onclick=async()=>{const x=nfAberta;if(!x)return;$('nfEmit').disabled=true;
   try{const arq=await subirPdf(x);await atualizaNota(x,{nf_status:'emitida',nf_numero:$('nfNum').value.trim()||null,nf_em:hoje(),nf_arquivo:arq});toast('Nota marcada como emitida. Agora envie ao cliente.');abrirNota(x);renderNotas()}catch(e){falha(e)}finally{$('nfEmit').disabled=false}};
+$('nfNunca').onclick=async()=>{const x=nfAberta;if(!x)return;const c=clientes.find(k=>k.id===x.cliente_id);
+  try{if(c)await store.saveCliente({...c,semNota:true});const pend=notas.filter(n=>n.cliente_id===x.cliente_id&&n.nf_status==='pendente');for(const n of pend)await atualizaNota(n,{nf_status:'dispensada'});notas=notas.filter(n=>!pend.includes(n));$('dNf').close();renderNotas();toast((c?esc(c.nome):'Cliente')+' marcado como cliente que não emite nota. As próximas vendas dele já entram como "Sem nota".',6000)}catch(e){falha(e)}};
 $('nfDisp').onclick=async()=>{const x=nfAberta;if(!x)return;try{await atualizaNota(x,{nf_status:'dispensada'});notas=notas.filter(n=>n!==x);$('dNf').close();renderNotas();toast('Venda marcada como sem nota.')}catch(e){falha(e)}};
 $('nfEnv').onclick=async()=>{const x=nfAberta;if(!x)return;const c=clientes.find(k=>k.id===x.cliente_id)||{};$('nfEnv').disabled=true;
   try{
@@ -416,7 +418,7 @@ $('fDias').innerHTML=[1,2,3,4,5,6].map(d=>`<label><input type="checkbox" value="
 function abrir(c){
   editId=c?c.id:null;$('dTit').textContent=c?'Editar cliente':'Novo cliente';
   $('fCnpj').value=c?.cnpj||'';$('fIe').value=c?.ie||'';$('fEmail').value=c?.email||'';$('fNome').value=c?.nome||'';$('fEnd').value=c?.end||'';$('fBairro').value=c?.bairro||'';$('fCid').value=c?.cidade||'';$('fTel').value=c?.tel||'';
-  $('fLoc').value=hasLoc(c)&&!c.aprox?c.lat+', '+c.lng:'';$('fObs').value=c?.obs||'';$('fStatus').value=c?.status||'ativo';
+  $('fLoc').value=hasLoc(c)&&!c.aprox?c.lat+', '+c.lng:'';$('fObs').value=c?.obs||'';$('fStatus').value=c?.status||'ativo';$('fSemNota').checked=!!c?.semNota;
   $('fLocNote').textContent=c&&c.aprox?'Hoje este cliente está no centro do bairro. Salve o local exato quando estiver lá, ou cole as coordenadas do Google Maps.':'';
   $('fUlt').textContent=c&&c.ultVenda?fmtData(c.ultVenda)+(c.ultValor?' · '+brl(c.ultValor):'')+' ('+diasDesde(c.ultVenda)+' dias)':'Sem registro';
   $('fVer').href='https://www.google.com/maps/search/?api=1&query='+(c?dest(c):'Aracaju');
@@ -428,7 +430,7 @@ $('fCan').onclick=()=>$('dlg').close();
 $('fDel').onclick=()=>{if($('fDel').dataset.c!=='1'){$('fDel').dataset.c='1';$('fDel').textContent='Confirmar exclusão';return}store.delCliente(editId).then(render).catch(falha);$('dlg').close()};
 $('fCli').addEventListener('submit',e=>{e.preventDefault();
   const old=clientes.find(x=>x.id===editId)||{},loc=parseLoc($('fLoc').value);
-  const c={...old,id:editId||'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome:$('fNome').value.trim(),end:$('fEnd').value.trim(),bairro:$('fBairro').value.trim(),cidade:$('fCid').value.trim(),tel:$('fTel').value.trim(),cnpj:$('fCnpj').value.trim(),ie:$('fIe').value.trim(),email:$('fEmail').value.trim(),obs:$('fObs').value.trim(),status:$('fStatus').value,dias:[...document.querySelectorAll('#fDias input:checked')].map(i=>+i.value)};
+  const c={...old,id:editId||'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome:$('fNome').value.trim(),end:$('fEnd').value.trim(),bairro:$('fBairro').value.trim(),cidade:$('fCid').value.trim(),tel:$('fTel').value.trim(),cnpj:$('fCnpj').value.trim(),ie:$('fIe').value.trim(),email:$('fEmail').value.trim(),obs:$('fObs').value.trim(),status:$('fStatus').value,semNota:$('fSemNota').checked,dias:[...document.querySelectorAll('#fDias input:checked')].map(i=>+i.value)};
   if(loc){c.lat=loc.lat;c.lng=loc.lng;c.aprox=false}else if(!hasLoc(old)||old.aprox){const ap=window.AGUIAR_APROX?window.AGUIAR_APROX({nome:c.nome,bairro:c.bairro,cidade:c.cidade||'Aracaju'}):null;if(ap&&ap.lat!=null){c.lat=ap.lat;c.lng=ap.lng;c.aprox=true;if(!c.dias.length&&ap.dia)c.dias=[ap.dia]}else if(!old.id){c.lat=null;c.lng=null;c.aprox=false}}
   if(!c.nome)return;$('dlg').close();store.saveCliente(c).then(()=>{toast('Cliente salvo.');render()}).catch(falha)});
 $('bNovo').onclick=()=>abrir(null);
@@ -525,7 +527,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 7';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 8';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;

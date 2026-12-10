@@ -229,6 +229,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <p class="note" id="fLocNote"></p>
   <label>Dias de visita</label><div class="wd" id="fDias"></div>
   <div class="two"><div><label for="fStatus">Situação</label><select id="fStatus"><option value="ativo">Ativo</option><option value="inativo">Inativo (fora da rota)</option></select></div><div><label>Última compra</label><div id="fUlt" class="note" style="margin-top:12px"></div></div></div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="fSemNota" style="width:22px;height:22px"> Este cliente não emite nota fiscal</label>
   <label for="fObs">Observações</label><input id="fObs" placeholder="Ex.: recebe só de manhã">
   <div class="row sp" style="margin-top:16px"><button type="button" class="btn" id="fDel">Excluir</button><div class="row"><button type="button" class="btn" id="fCan">Cancelar</button><button class="btn pri">Salvar</button></div></div>
 </form></dialog>
@@ -270,7 +271,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <label for="nfPdf">PDF da nota (baixado do portal)</label><input id="nfPdf" type="file" accept="application/pdf,image/*">
   <p class="note" id="nfArq"></p>
   <div class="acts"><button class="btn pri" id="nfEmit">Marcar como emitida</button><button class="btn dark" id="nfEnv">Enviar ao cliente</button></div>
-  <div class="acts"><button class="btn" id="nfDisp">Não precisa de nota</button><button class="btn" id="nfFech">Fechar</button></div>
+  <div class="acts"><button class="btn" id="nfDisp">Não precisa de nota</button><button class="btn" id="nfNunca">Este cliente não emite nota</button><button class="btn" id="nfFech">Fechar</button></div>
 </div></dialog>
 
 <dialog id="dPv" class="arr"><div class="in">
@@ -308,10 +309,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="config.js?v=7"></script>
+<script src="config.js?v=8"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=7"></script>
-<script src="app.js?v=7"></script>
-<script src="importar.js?v=7"></script>
+<script src="geo.js?v=8"></script>
+<script src="app.js?v=8"></script>
+<script src="importar.js?v=8"></script>
 </body>
 </html>
