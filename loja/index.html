@@ -97,7 +97,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
       <span class="pill">Distribuidora em Aracaju e região</span>
       <h1>Sabores que o seu cliente procura, sempre na sua prateleira.</h1>
       <p>Biscoitos de goma, doces regionais, paçocas e temperos selecionados para mercadinhos, mercearias e bombonieres. Preço de atacado na hora e entrega na nossa rota semanal.</p>
-      <div class="acts"><a class="btn gold" href="#vitrine">Ver produtos</a><a class="btn ghost" id="heroZap" href="#contato">Falar no WhatsApp</a></div>
+      <div class="acts"><a class="btn gold" href="#vitrine">Ver produtos</a><a class="btn ghost" id="heroZap" href="#contato">Tirar dúvidas</a></div>
     </div>
     <div class="medal" id="capa" aria-hidden="true">
       <span class="aro"></span><span class="aro2"></span>
@@ -204,7 +204,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
     <div><b>Empresa</b><span id="cnpjTxt">CNPJ 43.684.591/0001-76</span><br>Aracaju · SE</div>
   </div>
 </footer>
-<a class="zapf" id="zapf" href="#contato" target="_blank" rel="noopener" aria-label="Falar no WhatsApp" hidden><svg viewBox="0 0 32 32" width="30" height="30" fill="#fff"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.3 14.3 0 0 0 5.5 4.8c2 .9 2.8.9 3.8.8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.2-.3-.3-.6-.4z"/></svg></a>
+<a class="zapf" id="zapf" href="#contato" target="_blank" rel="noopener" aria-label="Tirar dúvidas no WhatsApp" hidden><svg viewBox="0 0 32 32" width="30" height="30" fill="#fff"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.3 14.3 0 0 0 5.5 4.8c2 .9 2.8.9 3.8.8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.2-.3-.3-.6-.4z"/></svg></a>
 <style>.zapf{position:fixed;right:16px;bottom:88px;z-index:31;width:56px;height:56px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}@media(min-width:900px){.zapf{bottom:24px}}</style>
 
 <style>
@@ -337,7 +337,9 @@ const MET={pix:'Pix',credito:'cartão de crédito',debito:'cartão de débito'};
 let pedido=null,poll=null;
 try{pedido=JSON.parse(localStorage.getItem('aguiar-loja-pedido')||'null')}catch(e){}
 async function rpc(fn,args){const r=await fetch(CONF.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CONF.supabaseKey,Authorization:'Bearer '+CONF.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(args)});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||('Erro '+r.status));return j}
-function msgPedido(st){return `Olá! Fiz o pedido nº ${st.numero} pelo site e o pagamento foi aprovado (${MET[st.metodo]||st.metodo}).\n\n${(st.itens||[]).map(i=>`• ${+i.q}× ${i.d} — ${brl(i.q*i.u)}`).join('\n')}\n\nTotal pago: ${brl(st.total)}\nComércio: ${st.nome}\n\nAguardo a confirmação da entrega.`}
+const DNF=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+function entregaTxt(st){if(!st||!st.entrega)return 'a combinar (vamos confirmar o dia da rota no seu bairro)';const[y,m,d]=st.entrega.split('-');return DNF[st.entrega_dow]+', '+d+'/'+m+' (dia da nossa rota no seu bairro)'}
+function msgPedido(st){return `Olá! Fiz o pedido nº ${st.numero} pelo site e o pagamento foi aprovado (${MET[st.metodo]||st.metodo}).\n\nItens:\n${(st.itens||[]).map(i=>`• ${+i.q}× ${i.d} — ${brl(i.q*i.u)}`).join('\n')}\n\nTotal pago: ${brl(st.total)}\nPedido feito em: ${st.pedido_em||''}\nEntrega prevista: ${entregaTxt(st)}\nComércio: ${st.nome}`}
 function mostraPag(on){$('fim').hidden=on;$('pagView').hidden=!on;$('itens').style.display=on?'none':''}
 async function telaPagamento(){
   if(!pedido)return;mostraPag(true);
@@ -360,7 +362,7 @@ async function telaPagamento(){
 function pago(st){
   clearInterval(poll);carr={};salva();grade();carrinho();mostraPag(true);
   $('pvNum').textContent='Pedido nº '+st.numero;$('pvTot').textContent=brl(st.total);
-  $('pvBox').innerHTML=`<div class="pv ok"><h3>Pagamento aprovado</h3><span>Recebemos ${brl(st.total)} por ${esc(MET[st.metodo]||st.metodo)}. Toque abaixo para enviar o pedido no nosso WhatsApp.</span><a class="btn blue" id="pvZap" href="${zapNum()?zapUrl(msgPedido(st)):'#contato'}" target="_blank" rel="noopener">Compra efetivada: enviar no WhatsApp</a></div>`;
+  $('pvBox').innerHTML=`<div class="pv ok"><h3>Pagamento aprovado</h3><span>Recebemos ${brl(st.total)} por ${esc(MET[st.metodo]||st.metodo)}.<br><b>Entrega prevista:</b> ${esc(entregaTxt(st))}.<br>Toque abaixo para enviar o pedido no nosso WhatsApp.</span><a class="btn blue" id="pvZap" href="${zapNum()?zapUrl(msgPedido(st)):'#contato'}" target="_blank" rel="noopener">Compra efetivada: enviar no WhatsApp</a></div>`;
   $('pvZap').addEventListener('click',()=>{pedido=null;try{localStorage.removeItem('aguiar-loja-pedido')}catch(e){}});
 }
 $('pvVolta').onclick=()=>{clearInterval(poll);mostraPag(false)};
@@ -411,7 +413,7 @@ async function rest(path){const r=await fetch(CONF.supabaseUrl+'/rest/v1/'+path,
     const [p,i]=await Promise.all([rest('loja_produtos?select=*&order=categoria,nome'),rest('loja_info?select=*').catch(()=>[])]);
     prods=p;info=i[0]||{};
     const tel=String(info.whatsapp||'').replace(/\D/g,'');
-    if(tel){const u='https://wa.me/'+(tel.length<=11?'55'+tel:tel);$('heroZap').href=u;$('zapTxt').innerHTML=`<a href="${u}">WhatsApp: ${esc(info.whatsapp)}</a>`;$('zapf').href=u+'?text='+encodeURIComponent('Olá! Vim pelo site da Aguiar e gostaria de fazer um pedido.');$('zapf').hidden=false}
+    if(tel){const u='https://wa.me/'+(tel.length<=11?'55'+tel:tel);$('heroZap').href=u+'?text='+encodeURIComponent('Olá! Vim pelo site da Aguiar e tenho uma dúvida.');$('zapTxt').innerHTML=`<a href="${u}">WhatsApp: ${esc(info.whatsapp)}</a>`;$('zapf').href=u+'?text='+encodeURIComponent('Olá! Vim pelo site da Aguiar e tenho uma dúvida.');$('zapf').hidden=false}
     if(info.horario)$('horTxt').textContent=info.horario;
     chips();grade();carrinho();
     extras();
