@@ -200,10 +200,12 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 <footer class="rod" id="contato">
   <div class="wrap">
     <div><b style="font-family:Cinzel,serif;color:var(--gold);letter-spacing:.06em">AGUIAR REPRESENTAÇÕES</b>Doces e bomboniere no atacado para o comércio de Aracaju e região.</div>
-    <div><b>Atendimento</b><span id="zapTxt">WhatsApp: em breve</span><br>Segunda a sábado</div>
+    <div><b>Atendimento</b><span id="zapTxt">WhatsApp: em breve</span><br><span id="horTxt">Das 8h às 18h</span></div>
     <div><b>Empresa</b><span id="cnpjTxt">CNPJ 43.684.591/0001-76</span><br>Aracaju · SE</div>
   </div>
 </footer>
+<a class="zapf" id="zapf" href="#contato" target="_blank" rel="noopener" aria-label="Falar no WhatsApp" hidden><svg viewBox="0 0 32 32" width="30" height="30" fill="#fff"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.3 14.3 0 0 0 5.5 4.8c2 .9 2.8.9 3.8.8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.2-.3-.3-.6-.4z"/></svg></a>
+<style>.zapf{position:fixed;right:16px;bottom:88px;z-index:31;width:56px;height:56px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}@media(min-width:900px){.zapf{bottom:24px}}</style>
 
 <style>
 .ov{position:fixed;inset:0;background:rgba(4,16,43,.55);z-index:40;display:none}
@@ -409,7 +411,8 @@ async function rest(path){const r=await fetch(CONF.supabaseUrl+'/rest/v1/'+path,
     const [p,i]=await Promise.all([rest('loja_produtos?select=*&order=categoria,nome'),rest('loja_info?select=*').catch(()=>[])]);
     prods=p;info=i[0]||{};
     const tel=String(info.whatsapp||'').replace(/\D/g,'');
-    if(tel){const u='https://wa.me/'+(tel.length<=11?'55'+tel:tel);$('heroZap').href=u;$('zapTxt').innerHTML=`<a href="${u}">WhatsApp: ${esc(info.whatsapp)}</a>`}
+    if(tel){const u='https://wa.me/'+(tel.length<=11?'55'+tel:tel);$('heroZap').href=u;$('zapTxt').innerHTML=`<a href="${u}">WhatsApp: ${esc(info.whatsapp)}</a>`;$('zapf').href=u+'?text='+encodeURIComponent('Olá! Vim pelo site da Aguiar e gostaria de fazer um pedido.');$('zapf').hidden=false}
+    if(info.horario)$('horTxt').textContent=info.horario;
     chips();grade();carrinho();
     extras();
     if(pedido){abre(true);telaPagamento()}
