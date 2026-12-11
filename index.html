@@ -67,6 +67,7 @@ textarea{min-height:130px}
 .wd{display:flex;gap:6px;flex-wrap:wrap}.wd label{margin:0;font-weight:500;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;padding:0 10px;min-height:44px}
 .wd input{width:auto;min-height:0}
 .cl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.sent{border:1.5px solid var(--blue);background:light-dark(#eef4ff,#0d2150);border-radius:12px;padding:12px 14px;margin:10px 0}.sent .hd{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:700;color:light-dark(#1f5fd1,#8fb8ff)}.sent .it{font-size:14px;margin-top:6px}.sent.ent{opacity:.65;border-style:dashed}.carga{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;font-size:14px}
 .tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin:2px 4px 0 0;white-space:nowrap}
 .tag.no{border-color:var(--bad);color:var(--bad)}.tag.ok{border-color:var(--ok);color:var(--ok)}.tag.g{border-color:var(--gold);color:light-dark(#8a5d00,var(--gold))}
 dialog{border:0;padding:0;width:min(560px,96vw);max-height:92vh;background:var(--bg);color:var(--ink);border-radius:14px}
@@ -133,6 +134,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
     <div id="near"></div>
     <div id="gpsbox"></div>
     <div id="rwarn"></div>
+    <div id="siteEnt"></div>
     <div class="grid">
       <div><div class="fig" id="fig"><svg id="map" role="img" aria-label="Mapa esquemático da rota"></svg></div>
         <p class="note">Mapa esquemático. Clientes com local aproximado aparecem no centro do bairro até o local exato ser salvo.</p>
@@ -289,6 +291,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <label for="npLoc">Localização</label><input id="npLoc" placeholder="Coordenadas ou link do Google Maps"><button type="button" class="btn dark" id="npAqui" style="margin-top:8px">Estou aqui: usar minha localização</button>
   <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn" id="npCan">Cancelar</button><button class="btn pri">Salvar</button></div>
 </form></dialog>
+<dialog id="dRem"><div class="in">
+  <h2>Remarcar entrega</h2><p class="sub" id="remNome"></p><p class="note">Para qual dia fica a entrega?</p>
+  <div class="days" id="remDias" style="flex-wrap:wrap"></div>
+  <p class="row" style="gap:8px;align-items:center;margin-top:10px"><span class="note" style="margin:0">Outra data:</span><input type="date" id="remData" style="width:auto;min-height:40px"></p>
+  <label class="row" style="gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="remAvisa" checked style="width:auto"> Avisar o cliente no WhatsApp</label>
+  <p class="row" style="margin-top:14px;gap:8px"><button class="btn" id="remCan">Cancelar</button><button class="btn pri" id="remOk">Remarcar</button></p>
+</div></dialog>
 <dialog id="dInc"><div class="in">
   <h2>Incluir na rota</h2><p class="sub" id="incNome"></p><p class="note">Em qual dia ele vai passar lá para prospectar?</p>
   <div class="days" id="incDias" style="flex-wrap:wrap"></div>
@@ -309,10 +318,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="config.js?v=10"></script>
+<script src="config.js?v=11"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=10"></script>
-<script src="app.js?v=10"></script>
-<script src="importar.js?v=10"></script>
+<script src="geo.js?v=11"></script>
+<script src="app.js?v=11"></script>
+<script src="importar.js?v=11"></script>
 </body>
 </html>
