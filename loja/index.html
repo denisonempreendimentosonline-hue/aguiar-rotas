@@ -76,8 +76,8 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 .hero p{font-size:clamp(16px,1.6vw,18px);color:#D6E4FF;margin:18px 0 26px;max-width:34em}
 .hero .acts{display:flex;gap:12px;flex-wrap:wrap}
 .heroart{position:relative;height:360px;justify-self:center;width:min(100%,460px)}
-.heroart svg{position:absolute;filter:drop-shadow(0 18px 24px rgba(0,0,0,.28))}
-.heroart .h1{width:62%;left:19%;top:0;z-index:2}.heroart .h2{width:44%;left:-2%;top:34%;transform:rotate(-8deg)}.heroart .h3{width:40%;right:-2%;top:40%;transform:rotate(7deg)}
+.heroart img{position:absolute;aspect-ratio:1/1;object-fit:cover;border-radius:22px;border:4px solid rgba(255,255,255,.85);box-shadow:0 22px 40px rgba(0,0,0,.35)}
+.heroart .h1{width:58%;left:21%;top:0;z-index:2}.heroart .h2{width:42%;left:-2%;top:30%;transform:rotate(-8deg)}.heroart .h3{width:40%;right:-2%;top:36%;transform:rotate(7deg)}
 .heroart .selo{position:absolute;z-index:3;left:50%;bottom:-6px;transform:translateX(-50%);background:var(--gold);color:var(--navy);font-weight:800;font-size:13px;padding:8px 16px;border-radius:999px;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.25)}
 @media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.heroart{order:-1;height:250px;width:min(100%,340px)}}
 </style>
@@ -247,7 +247,7 @@ let prods=[],info={},cat='Todos',busca='',carr={};
 try{carr=JSON.parse(localStorage.getItem('aguiar-loja-carr')||'{}')}catch(e){carr={}}
 const salva=()=>{try{localStorage.setItem('aguiar-loja-carr',JSON.stringify(carr))}catch(e){}};
 
-if(window.ilustra){$('heroArt').innerHTML=`<span class="h2">${ilustra('Paçoca','',{semFundo:true})}</span>${'<span class="h1">'+ilustra('Biscoito de goma','',{semFundo:true})+'</span>'}<span class="h3">${ilustra('Tempero','',{semFundo:true})}</span><span class="selo">Carro-chefe: biscoito de goma</span>`;$('heroArt').querySelectorAll('span[class^=h]').forEach(sp=>{const sv=sp.firstElementChild;sv.setAttribute('class',sp.className);sp.replaceWith(sv)})}
+{const F='fotos/';$('heroArt').innerHTML=`<img class="h2" src="${F}pacoca-big-rolha.jpg" alt=""><img class="h1" src="${F}orig/biscoito-de-goma-artesanal.jpg" alt=""><img class="h3" src="${F}tempero-nordestino.jpg" alt=""><span class="selo">Carro-chefe: biscoito de goma</span>`}
 // doces no pote (desenho)
 
 
