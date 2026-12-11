@@ -48,9 +48,16 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
   - **Entregas do site:** cartão no dia da entrega com "Para carregar hoje", Entregue, Remarcar (com aviso ao cliente no WhatsApp) e aviso "levar pedido N do site (já pago)" na parada.
 - **Cores:** azul #3D8BFF, fundo #060F24 e #0E1E45, as mesmas do CRM.
 
-### Loja (`loja/index.html`, `ilustra.js`, `capas.js`)
+### Loja (`loja/index.html`, `ilustra.js`, `capas.js`, `titi.js`, `rota.js`)
 
 - **Tema e capa:** tema A, azul reluzente (`data-tema="a"`). A capa escolhida é o **emblema animado**: o logo num medalhão com aro dourado girando. As alternativas ficam em `?capa=rota` e `?capa=mascote`.
+- **Titi, o mascote entregador** (`titi.js`, escolhido pelo Denison em 11/12): águia de boné azul com o "A" e caixa da Aguiar. `titi(pose)` devolve o SVG; poses `oi` (acenando), `ideia` (lâmpada, curiosidades) e `festa` (comemorando). Fica num botão flutuante à esquerda, com balão de fala:
+  - dá oi ao abrir, avisa quanto falta para o pedido mínimo, comemora quando bate o mínimo;
+  - tocar nele mostra uma curiosidade;
+  - **compra efetivada:** aparece comemorando e agradecendo pelo nome do comércio, na tela de pagamento aprovado e no balão.
+- **Seções novas (11/12):** "Quando a gente passa no seu bairro?" na capa; "Escolha por categoria"; "Kits prontos" (ids dos produtos pelo começo do UUID, em `KITS`); "Você sabia?" (curiosidades e dicas em `CUR`); "Nossa rota atende a região toda".
+- **`rota.js`:** lista fixa de bairros e cidades (retrato do banco em 11/12). Serve para corrigir o bairro digitado antes de chamar `loja_entrega`, que ignora maiúsculas mas **não** acentos, e para as barras de cidades. Atualizar quando a carteira mudar.
+- **Prévia:** artifact "Aguiar · Prévia da nova loja" (https://claude.ai/artifact/Mt945EkGqyidSbvfKSBVZq), mesma página com dados copiados em `dados.js` e pagamento simulado (só quando existe `window.LOJA_DEMO`).
 - **Lê do Supabase** pela chave anon: views `loja_produtos` e `loja_info`, mais as funções `loja_*`.
 - **Cartão de produto:** foto, unidade, unidades por embalagem, peso, situação do estoque, preço de **varejo** e de **atacado** ("a partir de N").
 - **Recursos da vitrine:**
