@@ -1,0 +1,25 @@
+name: Fotos da loja
+on:
+  push:
+    paths:
+      - 'loja/fotos/lista.json'
+      - 'tools/fotos.py'
+permissions:
+  contents: write
+jobs:
+  fotos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install "rembg[cpu]==2.0.59" pillow
+      - run: python tools/fotos.py
+      - name: Salvar fotos
+        run: |
+          git config user.name "fotos-bot"
+          git config user.email "fotos-bot@users.noreply.github.com"
+          git add loja/fotos
+          git diff --cached --quiet || git commit -m "Fotos da loja tratadas"
+          git push
