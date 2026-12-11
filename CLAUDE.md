@@ -1,0 +1,130 @@
+# Aguiar Representações: sistema comercial
+
+Contexto para o Claude Code. Responda sempre em **português do Brasil**, em linguagem simples: o dono do projeto (Denison) não é programador.
+
+## O negócio
+
+- **Aguiar Representações**, do **Vlamir** (sogro do Denison).
+- MEI, CNPJ 43.684.591/0001-76. Fica em Aracaju-SE, bairro América, Rua Argentina 576. Esse endereço é o ponto de partida da rota.
+- Distribui para mercadinhos e comércios de Aracaju e região:
+  - biscoito de goma, que é o carro-chefe (Rio Real 35g e 70g);
+  - paçocas (Big Rolha e Molecão);
+  - doces regionais, temperos e similares.
+- O Vlamir usa mais o **celular**, porque roda a rota de carro. Faz cerca de 214 clientes em 57 bairros.
+- Emite a nota fiscal no portal da **Sefaz-SE**, e a decisão é não gastar com emissor por enquanto.
+- Contas: Dinheiro em mãos, Caixa (Econômica), SumUp, Mercado Pago e **Banco Inter PJ**.
+- **Nome e domínio:**
+  - continua como "Aguiar Representações", registrado como nome fantasia;
+  - a marca no INPI ficou para depois ("AGUIAR" já está registrada por outras empresas nas classes 30 e 35);
+  - domínio escolhido: **aguiardistribuicao.com.br** (registro.br, ainda **não comprado**).
+- **Atividades do CNPJ:** as atividades cadastradas no CNPJ não incluem comércio de doces; a principal é serviço de malote. Foi recomendado consultar Sebrae ou um contador antes de emitir NF-e.
+
+## As quatro partes (um banco só)
+
+| Parte | Onde está | Endereço |
+|---|---|---|
+| **Rota**: app de rua do Vlamir (PWA) | raiz deste repositório: `index.html`, `app.js`, `sw.js` | https://denisonempreendimentosonline-hue.github.io/aguiar-rotas/ |
+| **Loja**: site de pedidos | `loja/` | https://denisonempreendimentosonline-hue.github.io/aguiar-rotas/loja/ |
+| **CRM**: comercial e financeiro | cópia em `crm/`; publicado como artifact no claude.ai | https://claude.ai/artifact/AjpS6SCPoUdSe3Zd6B8c4L (slug 4edcb7ba-77fb-41e4-ad4f-2ce746151b85) |
+| **Banco**: Supabase | projeto `rnkbibcxpojvisygxqnp` (aguiar-rotas, sa-east-1) | ver `docs/banco.md` |
+
+Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push publica em 1 a 2 minutos.
+
+### Rota (`app.js`, `index.html`)
+
+- **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
+- **Login:** e-mail, conferido contra a tabela `usuarios`.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 11**. O service worker busca primeiro na rede.
+- **Funções principais:**
+  - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
+  - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
+  - escolha de produtos com preço de atacado automático e aviso de estoque;
+  - botão "Depositei na Caixa";
+  - aba **Notas**: fila de notas pendentes, emitidas e enviadas, com atalho para a Sefaz, botões de copiar campo a campo, envio do PDF para o storage e envio por WhatsApp;
+  - **início e fim automáticos da rota:**
+    - a rota liga sozinha no primeiro registro do dia;
+    - depois das 18h30, desliga sozinha após 20 minutos sem movimento;
+    - quando não há GPS, o km é estimado com o fator 1,35;
+  - **Entregas do site:** cartão no dia da entrega com "Para carregar hoje", Entregue, Remarcar (com aviso ao cliente no WhatsApp) e aviso "levar pedido N do site (já pago)" na parada.
+- **Cores:** azul #3D8BFF, fundo #060F24 e #0E1E45, as mesmas do CRM.
+
+### Loja (`loja/index.html`, `ilustra.js`, `capas.js`)
+
+- **Tema e capa:** tema A, azul reluzente (`data-tema="a"`). A capa escolhida é o **emblema animado**: o logo num medalhão com aro dourado girando. As alternativas ficam em `?capa=rota` e `?capa=mascote`.
+- **Lê do Supabase** pela chave anon: views `loja_produtos` e `loja_info`, mais as funções `loja_*`.
+- **Cartão de produto:** foto, unidade, unidades por embalagem, peso, situação do estoque, preço de **varejo** e de **atacado** ("a partir de N").
+- **Recursos da vitrine:**
+  - "Comprar de novo", guardado no `localStorage`;
+  - destaques e mais pedidos;
+  - dias de entrega do bairro;
+  - faixa de confiança;
+  - pedido mínimo de **R$ 100**, conferido também no servidor.
+- **Regra de negócio, decisão do Denison:** a compra acontece **no site**, e o WhatsApp **não** recebe pedidos. O WhatsApp do site serve só para dúvidas, como no botão flutuante.
+  - Depois do pagamento confirmado, aparece o botão "Compra efetivada: enviar no WhatsApp", com a mensagem pronta: itens, total, data do pedido e **entrega prevista** pelo dia da rota do bairro.
+- **Pagamento:** Pix e cartão de crédito; débito foi removido.
+  - O front chama `functions/v1/loja-pagamento`, uma **Edge Function que ainda não existe**.
+  - Enquanto ela não existe, a tela diz "Pedido registrado… pagamento online em ativação".
+  - A tela consulta `loja_status` a cada 5 segundos.
+- **Fotos:** `loja/fotos/` (1000×1000), tratadas pelo workflow `.github/workflows/fotos.yml` com `tools/fotos.py` (rembg, fundo azul de estúdio).
+
+### CRM (`crm/`)
+
+- **Onde roda:** é um artifact do claude.ai e acessa o banco pela capacidade MCP **Supabase `execute_sql`**, não pelo supabase-js.
+  - Fora do claude.ai, abre em **modo de exemplo**, com dados inventados.
+  - A cópia em `crm/` serve para versionar o código. Para publicar, é preciso republicar o artifact pelo claude.ai: editar aqui não muda o que o Vlamir vê.
+- **Abas:**
+  - **Vendas:** Visão geral, Pedidos, Clientes e Novos cadastros;
+  - **Dinheiro:** Financeiro e Cobranças;
+  - **Operação:** Produtos, Agenda e Distribuidores.
+- **Visão geral:**
+  - filtro de período (hoje, 7 dias, mês, mês passado, ano ou datas escolhidas), comparando com o período anterior;
+  - **meta mensal**, com anel de progresso, ritmo, projeção e os últimos 6 meses (fica em `config.metas`);
+  - números de vendido, lucro bruto, lucro líquido, pedidos, ticket médio, clientes, recebido e visitas com venda;
+  - dias da semana que mais vendem, maiores clientes, bairros, produtos e atividade;
+  - **relatório** em PDF (impressão) e planilha CSV que abre no Excel.
+- **Faturamento e lucro** (no Financeiro e no painel):
+  - custo da mercadoria = custo real do produto (`crm_produtos.custo`) ou, quando não há custo, a **margem média** de `config.financeiro.margem_media`;
+  - despesas = `crm_financeiro` do tipo pagar, **sem** "Compra de mercadoria", que já está no custo;
+  - "Pró-labore" e "Retirada pessoal" ficam separados como retiradas.
+  - Hoje **nenhum produto tem custo** e não há margem: o lucro aparece como "—" de propósito.
+
+## Pendências (em ordem de prioridade)
+
+1. **Gateway de cartão e Pix online** (InfinitePay foi a recomendação, em vez do Mercado Pago, com conta aberta no CNPJ):
+   - criar a Edge Function `loja-pagamento`;
+   - criar o webhook que chama `loja_confirmar_pagamento`;
+   - criar uma conta em `crm_contas` com `integracao='gateway'`.
+2. **Banco Inter (API):** Pix da loja e **boleto gerado pelo Rota** ("Gerar boleto" na venda a prazo).
+   - As credenciais vão **somente** nos Secrets das Edge Functions do Supabase: INTER_CLIENT_ID, INTER_CLIENT_SECRET, INTER_CERT, INTER_KEY e INTER_CONTA.
+3. **Domínio:** comprar aguiardistribuicao.com.br e apontar o DNS para o GitHub Pages (CNAME).
+4. **Dados que faltam do Vlamir:**
+   - preços de quase todos os produtos (só Rio Real 35g e 70g, Paçoca Big Rolha e Molecão têm preço);
+   - custos, estoque, peso e unidades por embalagem;
+   - fotos novas, principalmente do biscoito de goma;
+   - margem média e meta do mês.
+5. **Financeiro, combinado para depois:**
+   - botão "Lançar saída" com categorias (retirada, combustível, compra de mercadoria…);
+   - painel do dia, da semana e do mês por forma de pagamento;
+   - lembrete no fim do dia;
+   - alertas do extrato do Inter.
+6. **Sugestão ainda aberta:** consultar um contador sobre as atividades do CNPJ, antes da NF-e.
+
+## Regras que não podem ser quebradas
+
+- **Nunca** pedir, digitar, guardar ou commitar senhas ou credenciais: Sefaz, Inter, gateway, e-mail.
+  - Credencial vai só em Supabase Secrets ou em variável de ambiente.
+  - A única chave no código é a anon pública, em `config.js`.
+- O login e a senha da Sefaz que o Vlamir mandou no WhatsApp **não** devem ser usados. Foi recomendado apagar a mensagem e trocar a senha.
+- Compras e pagamentos (domínio, gateway, certificado) são feitos pelo Denison, nunca pelo agente.
+- Ao salvar em `config`, **mesclar** o JSON (`data = coalesce(config.data,'{}') || excluded.data`). Substituir apaga os outros campos.
+- `crm_pedido_itens.subtotal` é coluna gerada: não inserir nela.
+- Mudanças de estrutura no banco (DDL) pedem confirmação do Denison no Supabase. Teste dentro de bloco com `raise exception` para desfazer.
+- **Testar antes de publicar:**
+  - `python3 -m http.server`, mais Playwright simulando o supabase-js (Rota) ou as respostas REST (Loja);
+  - o CRM abre em modo de exemplo pelo botão `#gateDemo`.
+
+## Tarefa agendada
+
+"Aguiar · novas oportunidades (a cada 5 dias)": roda às 19h23 (horário de Brasília) a cada 5 dias e procura novos distribuidores e fornecedores para a tabela `crm_distribuidores`. Foi criada no claude.ai e não existe no Claude Code.
+
+Detalhes do banco: `docs/banco.md`.
