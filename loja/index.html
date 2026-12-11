@@ -83,6 +83,10 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 .medal i{position:absolute;left:var(--x);top:var(--y);width:7px;height:7px;border-radius:50%;background:#F3DDA6;box-shadow:0 0 12px 3px rgba(232,175,61,.8);animation:brilha 3.6s ease-in-out var(--d) infinite;opacity:0}
 .medal .marca{position:absolute;bottom:-4%;z-index:3;font-family:Cinzel,serif;font-weight:700;color:#E8AF3D;letter-spacing:.32em;font-size:22px;text-align:center;line-height:1.1}
 .medal .marca small{display:block;font-family:Inter,sans-serif;font-weight:500;font-size:10.5px;letter-spacing:.42em;color:#F3DDA6;margin-top:6px}
+.medal.alt::before,.medal.alt>*:not(svg){display:none}.medal.alt{aspect-ratio:auto;width:min(100%,440px)}.capa-svg{width:100%;height:auto;filter:drop-shadow(0 24px 40px rgba(0,0,0,.35))}
+.mc-asa{transform-origin:125px 170px;animation:bate 2.2s ease-in-out infinite}.mc-asa2{transform-origin:275px 170px;animation:bate2 2.2s ease-in-out infinite}
+.medal.alt.masc svg{animation:flutua 3.4s ease-in-out infinite}
+@keyframes bate{50%{transform:rotate(-10deg)}}@keyframes bate2{50%{transform:rotate(10deg)}}@keyframes flutua{50%{transform:translateY(-10px)}}
 @keyframes pulsa{50%{transform:scale(1.08);opacity:.7}}
 @keyframes brilha{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1.1)}}
 @media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.medal{order:-1;width:min(78%,280px)}.medal .marca{font-size:18px}}
@@ -95,7 +99,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
       <p>Biscoitos de goma, doces regionais, paçocas e temperos selecionados para mercadinhos, mercearias e bombonieres. Preço de atacado na hora e entrega na nossa rota semanal.</p>
       <div class="acts"><a class="btn gold" href="#vitrine">Ver produtos</a><a class="btn ghost" id="heroZap" href="#contato">Falar no WhatsApp</a></div>
     </div>
-    <div class="medal" aria-hidden="true">
+    <div class="medal" id="capa" aria-hidden="true">
       <span class="aro"></span><span class="aro2"></span>
       <img src="../logo.jpg" alt="">
       <i style="--x:8%;--y:20%;--d:0s"></i><i style="--x:88%;--y:14%;--d:1.2s"></i><i style="--x:94%;--y:70%;--d:2.1s"></i><i style="--x:4%;--y:78%;--d:.6s"></i><i style="--x:50%;--y:-2%;--d:1.7s"></i><i style="--x:70%;--y:96%;--d:2.6s"></i><i style="--x:22%;--y:96%;--d:3.1s"></i>
@@ -109,6 +113,8 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 .vant div{display:flex;gap:12px;align-items:center}.vant i{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none;font-style:normal}
 .vant span{color:var(--mute)}
 </style>
+<section class="conf" id="conf" hidden><div class="wrap"><div><b id="cfCli">—</b><span>comércios atendidos</span></div><div><b id="cfBai">—</b><span>bairros na nossa rota</span></div><div><b>Pix e cartão</b><span>pagamento seguro</span></div><div><b>CNPJ 43.684.591/0001-76</b><span>empresa registrada em Aracaju</span></div></div></section>
+<style>.conf{background:#061A5C;color:#fff}.conf .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;padding-block:16px;text-align:center}.conf b{display:block;font-size:20px;color:#F3DDA6}.conf span{font-size:13px;color:#BFD6FF}</style>
 <section class="vant">
   <div class="wrap">
     <div><i style="background:#E6F8EF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D6B3A" stroke-width="2" aria-hidden="true"><path d="M20 7 9 18l-5-5"/></svg></i><p style="margin:0"><b>Preço de atacado automático</b><br><span>a partir da quantidade de cada item</span></p></div>
@@ -149,12 +155,19 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 .add.wide{width:auto;padding:0 16px;font-size:15px;font-weight:600}.add{width:46px;height:46px;border-radius:12px;border:0;background:var(--navy);color:#fff;font-size:24px;cursor:pointer;flex:none}
 .qt{display:flex;align-items:center;background:var(--navy);color:#fff;border-radius:12px;flex:none}
 .qt button{width:36px;height:46px;border:0;background:none;color:#fff;font-size:20px;cursor:pointer}.qt span{min-width:22px;text-align:center;font-weight:700}
+.repete{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#FFF6E2;border:1px solid #F0D9A6;border-radius:14px;padding:14px 16px;margin-bottom:18px}
+.repete b{display:block}.repete span{color:var(--mute);font-size:14px}
+.dt{margin:0 0 10px;font-size:18px}
+.dest{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;margin-bottom:20px;scroll-snap-type:x mandatory}
+.dest .card{flex:0 0 220px;scroll-snap-align:start}
 .vazio{padding:40px;text-align:center;color:var(--mute);background:#fff;border:1px dashed var(--line);border-radius:16px}
 @media(max-width:600px){.precos{grid-template-columns:1fr}.precos b{font-size:15px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cb{padding:10px}.cb h3{font-size:14px}.pr{flex-direction:column;align-items:stretch}.pr b{font-size:17px}.add,.qt{width:100%;justify-content:space-between}.add{height:42px}.qt button{height:42px;width:44px}}
 </style>
 <section class="vit wrap" id="vitrine">
   <h2>Nossos produtos</h2>
   <p class="sub" id="vsub">Carregando a vitrine…</p>
+  <div class="repete" id="repete" hidden></div>
+  <div id="destWrap" hidden><h3 class="dt">Mais pedidos</h3><div class="dest" id="dest"></div></div>
   <div class="chips" id="chips" role="group" aria-label="Categorias"></div>
   <div class="grid" id="grid" aria-live="polite"></div>
 </section>
@@ -238,6 +251,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
       <label><input type="radio" name="met" value="pix" checked><span><b>Pix</b>aprovação na hora</span></label>
       <label><input type="radio" name="met" value="credito"><span><b>Cartão de crédito</b>à vista ou parcelado</span></label>
     </fieldset>
+    <p class="m" id="entrega" style="margin:0;font-size:13px;color:var(--navy2);font-weight:600"></p>
     <p class="erro" id="erro"></p>
     <button class="btn blue" type="submit" id="bPagar">Ir para o pagamento</button>
   </form>
@@ -251,9 +265,11 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 
 <script src="../config.js"></script>
 <script src="ilustra.js"></script>
+<script src="capas.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
+try{const c=new URLSearchParams(location.search).get('capa');if(window.CAPAS&&CAPAS[c]){const m=$('capa');m.innerHTML=CAPAS[c];m.classList.add('alt');if(c==='mascote')m.classList.add('masc')}}catch(e){}
 try{const t=new URLSearchParams(location.search).get('tema');if(/^[abc]$/.test(t))document.body.dataset.tema=t}catch(e){}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -291,6 +307,7 @@ function card(p){
   return `<article class="card"><div class="ph">${foto}${esg?'<span class="esg">Esgotado</span>':''}</div><div class="cb"><h3>${esc(nomeL)}</h3>${specs?`<span class="un">${esc(specs)}</span>`:''}${est}${pr}<div class="pr">${ctl}</div></div></article>`;
 }
 function grade(){
+  if(!$('destWrap').hidden){const ids=[...$('dest').querySelectorAll('[data-p],[data-m]')].map(b=>b.dataset.p||b.dataset.m);const u=[...new Set(ids)];if(u.length)$('dest').innerHTML=u.map(id=>prods.find(p=>p.id===id)).filter(Boolean).map(card).join('')}
   const t=busca.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
   const l=prods.filter(p=>(cat==='Todos'||p.categoria===cat)&&(!t||(p.nome+' '+(p.categoria||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(t)));
   $('grid').innerHTML=l.length?l.map(card).join(''):'<div class="vazio">Nenhum produto encontrado. Tente outro nome ou fale com a gente no WhatsApp.</div>';
@@ -351,16 +368,41 @@ $('fim').addEventListener('submit',async e=>{e.preventDefault();
   if($('fNome').value.trim().length<2){$('erro').textContent='Informe o nome do seu comércio.';$('fNome').focus();return}
   const tel=$('fTel').value.replace(/\D/g,'');if(tel.length<10||tel.length>13){$('erro').textContent='Informe seu WhatsApp com DDD.';$('fTel').focus();return}
   const met=(document.querySelector('[name=met]:checked')||{}).value;
+  const totAtual=ids.reduce((s,id)=>{const p=prods.find(x=>x.id===id);return s+preco(p,carr[id])*carr[id]},0);
+  if(minimo&&totAtual<minimo){$('erro').textContent='O pedido mínimo é de '+brl(minimo)+'. Faltam '+brl(minimo-totAtual)+'.';return}
   $('bPagar').disabled=true;$('bPagar').textContent='Registrando o pedido…';
   try{
     const r=await rpc('loja_criar_pedido',{p:{nome:$('fNome').value.trim(),tel,doc:$('fDoc').value,bairro:$('fBairro').value.trim(),end:$('fEnd').value.trim(),metodo:met,itens:ids.map(id=>({id,q:carr[id]}))}});
-    pedido={codigo:r.codigo,total:r.total,metodo:met};try{localStorage.setItem('aguiar-loja-pedido',JSON.stringify(pedido))}catch(e){}
+    pedido={codigo:r.codigo,total:r.total,metodo:met};
+    try{localStorage.setItem('aguiar-loja-ultimo',JSON.stringify({data:new Date().toLocaleDateString('pt-BR'),itens:ids.map(id=>({id,q:carr[id]})),nome:$('fNome').value.trim(),tel,bairro:$('fBairro').value.trim(),end:$('fEnd').value.trim()}))}catch(e){}try{localStorage.setItem('aguiar-loja-pedido',JSON.stringify(pedido))}catch(e){}
     telaPagamento();
   }catch(err){$('erro').textContent=err.message||'Não foi possível registrar o pedido agora.'}
   finally{$('bPagar').disabled=false;$('bPagar').textContent='Ir para o pagamento'}
 });
 ['fNome','fTel'].forEach(id=>$(id).addEventListener('input',()=>$('erro').textContent=''));
 
+const DN=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+let minimo=0;
+async function extras(){
+  try{const r=await rpc('loja_resumo',{});if(r&&r.clientes){$('cfCli').textContent=r.clientes;$('cfBai').textContent=r.bairros;$('conf').hidden=false}minimo=+(r&&r.pedido_minimo)||0;carrinho()}catch(e){}
+  try{let ids=await rpc('loja_mais_vendidos',{});ids=(ids||[]).filter(id=>prods.some(p=>p.id===id));
+    const reais=ids.length;if(ids.length<4)ids=[...ids,...prods.filter(p=>temPreco(p)&&!ids.includes(p.id)).map(p=>p.id)].slice(0,8);
+    if(ids.length){$('destWrap').querySelector('.dt').textContent=reais>=4?'Mais pedidos':'Destaques';$('dest').innerHTML=ids.map(id=>card(prods.find(p=>p.id===id))).join('');$('destWrap').hidden=false}}catch(e){}
+  repete();
+}
+function repete(){
+  let u=null;try{u=JSON.parse(localStorage.getItem('aguiar-loja-ultimo')||'null')}catch(e){}
+  if(!u||!u.itens||!u.itens.length){$('repete').hidden=true;return}
+  const ok=u.itens.filter(i=>prods.some(p=>p.id===i.id&&temPreco(p)&&p.disponivel!==false));
+  if(!ok.length){$('repete').hidden=true;return}
+  $('repete').innerHTML=`<div><b>Comprar de novo</b><span>Seu último pedido (${esc(u.data)}): ${ok.length} ${ok.length===1?'produto':'produtos'}</span></div><button class="btn blue" type="button" id="bRep">Repetir pedido</button>`;
+  $('repete').hidden=false;
+  $('bRep').onclick=()=>{ok.forEach(i=>carr[i.id]=(carr[i.id]||0)+i.q);salva();grade();carrinho();abre(true)};
+  if(u.nome&&!$('fNome').value){$('fNome').value=u.nome;$('fTel').value=u.tel||'';$('fBairro').value=u.bairro||'';$('fEnd').value=u.end||''}
+}
+let tEnt=null;
+$('fBairro').addEventListener('input',()=>{clearTimeout(tEnt);tEnt=setTimeout(async()=>{const b=$('fBairro').value.trim();if(b.length<3){$('entrega').textContent='';return}
+  try{const r=await rpc('loja_entrega',{bairro:b});const d=(r&&r.dias)||[];$('entrega').textContent=d.length?'Entregamos no seu bairro: '+d.map(x=>DN[x]).join(', ').replace(/, ([^,]*)$/,' e $1')+'.':'A gente confirma o dia de entrega no seu bairro pelo WhatsApp.'}catch(e){}},500)});
 async function rest(path){const r=await fetch(CONF.supabaseUrl+'/rest/v1/'+path,{headers:{apikey:CONF.supabaseKey,Authorization:'Bearer '+CONF.supabaseKey}});if(!r.ok)throw new Error(r.status);return r.json()}
 (async()=>{
   try{
@@ -369,6 +411,7 @@ async function rest(path){const r=await fetch(CONF.supabaseUrl+'/rest/v1/'+path,
     const tel=String(info.whatsapp||'').replace(/\D/g,'');
     if(tel){const u='https://wa.me/'+(tel.length<=11?'55'+tel:tel);$('heroZap').href=u;$('zapTxt').innerHTML=`<a href="${u}">WhatsApp: ${esc(info.whatsapp)}</a>`}
     chips();grade();carrinho();
+    extras();
     if(pedido){abre(true);telaPagamento()}
   }catch(err){$('vsub').textContent='Não foi possível carregar os produtos agora. Atualize a página em instantes.'}
 })();
