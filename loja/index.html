@@ -75,21 +75,31 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 .hero h1{margin:0;font-size:clamp(32px,4.6vw,52px);line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
 .hero p{font-size:clamp(16px,1.6vw,18px);color:#D6E4FF;margin:18px 0 26px;max-width:34em}
 .hero .acts{display:flex;gap:12px;flex-wrap:wrap}
-.heroart{position:relative;height:360px;justify-self:center;width:min(100%,460px)}
-.heroart img{position:absolute;aspect-ratio:1/1;object-fit:cover;border-radius:22px;border:4px solid rgba(255,255,255,.85);box-shadow:0 22px 40px rgba(0,0,0,.35)}
-.heroart .h1{width:58%;left:21%;top:0;z-index:2}.heroart .h2{width:42%;left:-2%;top:30%;transform:rotate(-8deg)}.heroart .h3{width:40%;right:-2%;top:36%;transform:rotate(7deg)}
-.heroart .selo{position:absolute;z-index:3;left:50%;bottom:-6px;transform:translateX(-50%);background:var(--gold);color:var(--navy);font-weight:800;font-size:13px;padding:8px 16px;border-radius:999px;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.25)}
-@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.heroart{order:-1;height:250px;width:min(100%,340px)}}
+.medal{position:relative;width:min(100%,380px);aspect-ratio:1/1;justify-self:center;display:grid;place-items:center}
+.medal img{width:64%;aspect-ratio:1/1;object-fit:cover;border-radius:50%;box-shadow:0 0 0 6px #081A3C,0 0 0 9px #E8AF3D,0 30px 60px rgba(0,0,0,.45);position:relative;z-index:2}
+.medal .aro{position:absolute;inset:6%;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 20%,#E8AF3D 32%,#F3DDA6 36%,transparent 48%,transparent 70%,#E8AF3D 82%,transparent 94%);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%,#000 66%,transparent 67%);mask:radial-gradient(circle,transparent 62%,#000 63%,#000 66%,transparent 67%);animation:gira 14s linear infinite}
+.medal .aro2{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(243,221,166,.35);box-shadow:inset 0 0 80px rgba(61,123,255,.35)}
+.medal::before{content:"";position:absolute;inset:16%;border-radius:50%;background:radial-gradient(circle,rgba(232,175,61,.45),transparent 65%);filter:blur(10px);animation:pulsa 4s ease-in-out infinite}
+.medal i{position:absolute;left:var(--x);top:var(--y);width:7px;height:7px;border-radius:50%;background:#F3DDA6;box-shadow:0 0 12px 3px rgba(232,175,61,.8);animation:brilha 3.6s ease-in-out var(--d) infinite;opacity:0}
+.medal .marca{position:absolute;bottom:-4%;z-index:3;font-family:Cinzel,serif;font-weight:700;color:#E8AF3D;letter-spacing:.32em;font-size:22px;text-align:center;line-height:1.1}
+.medal .marca small{display:block;font-family:Inter,sans-serif;font-weight:500;font-size:10.5px;letter-spacing:.42em;color:#F3DDA6;margin-top:6px}
+@keyframes pulsa{50%{transform:scale(1.08);opacity:.7}}
+@keyframes brilha{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1.1)}}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.medal{order:-1;width:min(78%,280px)}.medal .marca{font-size:18px}}
 </style>
 <section class="hero" id="inicio">
   <div class="wrap">
     <div>
-      <span class="pill">Atacado de doces, biscoitos e temperos · Aracaju e região</span>
-      <h1>Biscoito de goma, doces e temperos que giram rápido na sua prateleira.</h1>
-      <p>O nosso carro-chefe é o biscoito de goma, e ainda tem paçocas, bananadas, geleias, temperos e muito mais. Monte o pedido aqui, veja o preço de atacado na hora e receba na próxima passada da nossa rota.</p>
+      <span class="pill">Distribuidora em Aracaju e região</span>
+      <h1>Sabores que o seu cliente procura, sempre na sua prateleira.</h1>
+      <p>Biscoitos de goma, doces regionais, paçocas e temperos selecionados para mercadinhos, mercearias e bombonieres. Preço de atacado na hora e entrega na nossa rota semanal.</p>
       <div class="acts"><a class="btn gold" href="#vitrine">Ver produtos</a><a class="btn ghost" id="heroZap" href="#contato">Falar no WhatsApp</a></div>
     </div>
-    <div class="heroart" id="heroArt" aria-hidden="true"></div>
+    <div class="medal" aria-hidden="true">
+      <span class="aro"></span><span class="aro2"></span>
+      <img src="../logo.jpg" alt="">
+      <i style="--x:8%;--y:20%;--d:0s"></i><i style="--x:88%;--y:14%;--d:1.2s"></i><i style="--x:94%;--y:70%;--d:2.1s"></i><i style="--x:4%;--y:78%;--d:.6s"></i><i style="--x:50%;--y:-2%;--d:1.7s"></i><i style="--x:70%;--y:96%;--d:2.6s"></i><i style="--x:22%;--y:96%;--d:3.1s"></i>
+    </div>
   </div>
 </section>
 
@@ -128,14 +138,19 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 .cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
 .cb h3{margin:0;font-size:15.5px;line-height:1.3}
 .cb .un{font-size:13px;color:var(--mute)}
-.pr{margin-top:auto;padding-top:10px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.pr{margin-top:auto;padding-top:10px;display:flex;justify-content:flex-end}
+.est{font-size:12.5px;color:var(--mute);margin-top:2px}.est.tem{color:var(--ok);font-weight:600}.est.no{color:var(--bad);font-weight:600}
+.precos{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.precos>div{background:#F3F6FF;border-radius:10px;padding:6px 8px;display:flex;flex-direction:column}
+.precos span{font-size:11px;color:var(--mute);font-weight:600;text-transform:none}.precos b{font-size:16px;white-space:nowrap}
+.precos .at{background:#E8F7EE}.precos .at b{color:var(--ok)}.precos em{font-style:normal;font-size:11px;color:var(--mute)}
 .pr b{font-size:19px;white-space:nowrap}.pr small{display:block;font-size:12.5px;color:var(--ok);font-weight:600;white-space:nowrap}
 .pr .cons{font-size:14px;color:var(--mute);font-weight:600}
-.add{width:46px;height:46px;border-radius:12px;border:0;background:var(--navy);color:#fff;font-size:24px;cursor:pointer;flex:none}
+.add.wide{width:auto;padding:0 16px;font-size:15px;font-weight:600}.add{width:46px;height:46px;border-radius:12px;border:0;background:var(--navy);color:#fff;font-size:24px;cursor:pointer;flex:none}
 .qt{display:flex;align-items:center;background:var(--navy);color:#fff;border-radius:12px;flex:none}
 .qt button{width:36px;height:46px;border:0;background:none;color:#fff;font-size:20px;cursor:pointer}.qt span{min-width:22px;text-align:center;font-weight:700}
 .vazio{padding:40px;text-align:center;color:var(--mute);background:#fff;border:1px dashed var(--line);border-radius:16px}
-@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cb{padding:10px}.cb h3{font-size:14px}.pr{flex-direction:column;align-items:stretch}.pr b{font-size:17px}.add,.qt{width:100%;justify-content:space-between}.add{height:42px}.qt button{height:42px;width:44px}}
+@media(max-width:600px){.precos{grid-template-columns:1fr}.precos b{font-size:15px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cb{padding:10px}.cb h3{font-size:14px}.pr{flex-direction:column;align-items:stretch}.pr b{font-size:17px}.add,.qt{width:100%;justify-content:space-between}.add{height:42px}.qt button{height:42px;width:44px}}
 </style>
 <section class="vit wrap" id="vitrine">
   <h2>Nossos produtos</h2>
@@ -247,7 +262,7 @@ let prods=[],info={},cat='Todos',busca='',carr={};
 try{carr=JSON.parse(localStorage.getItem('aguiar-loja-carr')||'{}')}catch(e){carr={}}
 const salva=()=>{try{localStorage.setItem('aguiar-loja-carr',JSON.stringify(carr))}catch(e){}};
 
-{const F='fotos/';$('heroArt').innerHTML=`<img class="h2" src="${F}pacoca-big-rolha.jpg" alt=""><img class="h1" src="${F}orig/biscoito-de-goma-artesanal.jpg" alt=""><img class="h3" src="${F}tempero-nordestino.jpg" alt=""><span class="selo">Carro-chefe: biscoito de goma</span>`}
+
 // doces no pote (desenho)
 
 
@@ -262,13 +277,18 @@ function chips(){
   const cs=['Todos',...[...new Set(prods.map(p=>p.categoria).filter(Boolean))].sort()];
   $('chips').innerHTML=cs.map(c=>`<button class="chip" data-c="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}</button>`).join('');
 }
+const UN={pote:['pote','potes'],pacote:['pacote','pacotes'],caixa:['caixa','caixas'],un:['unidade','unidades'],display:['display','displays']};
+const unid=(p,n)=>{const u=UN[String(p.unidade||'').toLowerCase()]||[p.unidade||'un.',p.unidade||'un.'];return n===1?u[0]:u[1]};
 function card(p){
   const q=carr[p.id]||0,esg=p.disponivel===false;
+  const nomeL=String(p.nome).replace(/\s*\([^)]*\)\s*$/,'');
+  const specs=[p.unidade?unid(p,1).replace(/^./,c=>c.toUpperCase()):'',+p.un_por_emb?(+p.un_por_emb)+' unidades':'',p.peso||''].filter(Boolean).join(' · ');
+  const est=p.estoque==null?'<span class="est">Estoque: consultar</span>':+p.estoque>0?`<span class="est tem">Estoque: ${+p.estoque} ${unid(p,+p.estoque)}</span>`:'<span class="est no">Esgotado</span>';
   const art=window.ilustra?ilustra(p.nome,p.categoria):pote(p);
   const foto=p.foto_url?`<img src="${esc(p.foto_url)}" alt="${esc(p.nome)}" loading="lazy" onerror="this.outerHTML=window.ilustra?ilustra(this.alt,''):''">`:art;
-  const pr=temPreco(p)?`<div><b>${brl(p.preco)}</b>${+p.preco_atacado>0&&+p.atacado_min>0?`<small>${brl(p.preco_atacado)} a partir de ${+p.atacado_min}</small>`:''}</div>`:'<span class="cons">Consulte o preço</span>';
-  const ctl=esg?'':!temPreco(p)?`<a class="add" style="display:grid;place-items:center;font-size:12px;width:auto;padding:0 10px;text-decoration:none" href="${zapUrl('Olá! Quero saber o preço de: '+p.nome)}" target="_blank" rel="noopener">Consultar</a>`:q?`<div class="qt"><button data-m="${esc(p.id)}" aria-label="Menos ${esc(p.nome)}">−</button><span>${q}</span><button data-p="${esc(p.id)}" aria-label="Mais ${esc(p.nome)}">+</button></div>`:`<button class="add" data-p="${esc(p.id)}" aria-label="Adicionar ${esc(p.nome)}">+</button>`;
-  return `<article class="card"><div class="ph">${foto}${esg?'<span class="esg">Esgotado</span>':''}${p.disponivel===true?'<span class="sel">EM ESTOQUE</span>':''}</div><div class="cb"><h3>${esc(p.nome)}</h3><span class="un">${esc(p.unidade||'')}${p.descricao?' · '+esc(p.descricao):''}</span><div class="pr">${pr}${ctl}</div></div></article>`;
+  const pr=temPreco(p)?`<div class="precos"><div><span>Varejo</span><b>${brl(p.preco)}</b></div>${+p.preco_atacado>0&&+p.atacado_min>0?`<div class="at"><span>Atacado</span><b>${brl(p.preco_atacado)}</b><em>a partir de ${+p.atacado_min} ${unid(p,+p.atacado_min)}</em></div>`:''}</div>`:'<span class="cons">Consulte o preço</span>';
+  const ctl=esg?'':!temPreco(p)?`<a class="add" style="display:grid;place-items:center;font-size:12px;width:auto;padding:0 10px;text-decoration:none" href="${zapUrl('Olá! Quero saber o preço de: '+p.nome)}" target="_blank" rel="noopener">Consultar</a>`:q?`<div class="qt"><button data-m="${esc(p.id)}" aria-label="Menos ${esc(p.nome)}">−</button><span>${q}</span><button data-p="${esc(p.id)}" aria-label="Mais ${esc(p.nome)}">+</button></div>`:`<button class="add wide" data-p="${esc(p.id)}" aria-label="Adicionar ${esc(p.nome)}">+ Adicionar</button>`;
+  return `<article class="card"><div class="ph">${foto}${esg?'<span class="esg">Esgotado</span>':''}</div><div class="cb"><h3>${esc(nomeL)}</h3>${specs?`<span class="un">${esc(specs)}</span>`:''}${est}${pr}<div class="pr">${ctl}</div></div></article>`;
 }
 function grade(){
   const t=busca.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
