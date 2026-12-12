@@ -34,7 +34,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 13**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 14**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -149,3 +149,11 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 "Aguiar · novas oportunidades (a cada 5 dias)": roda às 19h23 (horário de Brasília) a cada 5 dias e procura novos distribuidores e fornecedores para a tabela `crm_distribuidores`. Foi criada no claude.ai e não existe no Claude Code.
 
 Detalhes do banco: `docs/banco.md`.
+
+## Rota por regiões (versão 14 da Rota, 12/12)
+- As regiões ficam em `config geral.regioes` (lista com `id`, `nome`, `tipo` semana|interior, `dia` 1–5, `bairros`, `cidades`, `cada` 15). Semana: Seg América e vizinhos (r1), Ter Centro (r2), Qua Zona Norte e Socorro (r3), Qui Luzia/Ponto Novo/Jabotiana (r4), Sex Farolândia e Zona Sul (r5). Interior de 15 em 15 dias: Sul (i1), Oeste/Lagarto (i2), Norte/Propriá (i3).
+- A região do cliente sai primeiro da cidade (fora de Aracaju), depois do bairro (Aracaju ou sem cidade), e por último de `data.regiao`. Ao salvar, a Rota grava `regiao` e `dias`.
+- Na Rota, "Trocar região" troca a região só daquela data (`rotas[data].regiao`). O interior avisa quando a última visita passou de 15 dias.
+- No CRM, a aba Clientes tem o quadro "Roteiro da semana" e mostra a região de cada cliente.
+- **Zerado em 12/12:** visitas, dias, pedidos, itens, financeiro e transferências, além de `ultVenda`/`ultValor` dos clientes. A cópia de segurança fica em `config` id `backup-2026-12-12`.
+- Clientes excluídos na Rota somem do CRM, porque a tabela `clientes` é a mesma.

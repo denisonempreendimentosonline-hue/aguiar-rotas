@@ -92,6 +92,7 @@ const Q={
   vis:"select coalesce(json_agg(v),'[]') x from (select * from crm_visitas order by data desc, hora desc limit 3000) v",
   itens:"select coalesce(json_agg(json_build_object('p',pedido_id,'pr',produto_id,'d',descricao,'q',qtd,'v',subtotal)),'[]') x from crm_pedido_itens",
   fincfg:"select coalesce((select data from config where id='financeiro'),'{}'::jsonb) x",
+  geral:"select coalesce((select data from config where id='geral'),'{}'::jsonb) x",
   meta:"select coalesce((select data from config where id='metas'),'{}'::jsonb) x"
 };
 async function lerComRetry(q){
@@ -561,6 +562,24 @@ function bindComuns(root){
 
 // ================= CLIENTES =================
 let fCli='ativos',bCli='';
+const DNC=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const regs=()=>(S.geral&&Array.isArray(S.geral.regioes))?S.geral.regioes:[];
+const normN=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+function regiaoCli(c){const rs=regs(),ci=normN(c.cidade),b=normN(c.bairro);
+  for(const r of rs){if(ci.length>=4&&ci!=='aracaju'&&(r.cidades||[]).some(x=>normN(x).startsWith(ci)))return r}
+  if(b&&(!ci||ci==='aracaju'))for(const r of rs){if((r.bairros||[]).some(x=>normN(x)===b))return r}
+  return c.regiao?rs.find(x=>x.id===c.regiao)||null:null}
+function boxRoteiro(){
+  const rs=regs();if(!rs.length)return'';
+  const at=S.cli.filter(c=>c.status!=='inativo'),por={};at.forEach(c=>{const r=regiaoCli(c);const k=r?r.id:'_';(por[k]=por[k]||[]).push(c)});
+  const sem=por['_']||[];
+  const lin=r=>{const l=por[r.id]||[],bs={};l.forEach(c=>{const k=r.tipo==='interior'?(c.cidade||'?'):(c.bairro||'?');bs[k]=(bs[k]||0)+1});
+    return`<tr><td style="white-space:nowrap"><b>${r.tipo==='semana'?DNC[r.dia]:'15 em 15 dias'}</b></td><td><b>${esc(r.nome)}</b><div class="sub">${Object.entries(bs).sort((a,b)=>b[1]-a[1]).map(([k,n])=>esc(k)+' ('+n+')').join(' · ')||'nenhum cliente ainda'}</div></td><td class="n">${l.length}</td></tr>`};
+  return`<details class="box" style="margin:10px 0" open><summary style="cursor:pointer;font-weight:600">Roteiro da semana · ${at.length-sem.length} clientes em ${(n=>n+(n===1?' região':' regiões'))(rs.filter(r=>(por[r.id]||[]).length).length)}</summary>
+  <p class="sub" style="margin:6px 0 0">Segunda começa pelo América e a semana segue pelos bairros mais próximos até sexta. As rotas do interior são feitas de 15 em 15 dias. No app da Rota, o Vlamir pode trocar a região de qualquer dia ("Trocar região"), e a rota do dia é refeita com os clientes daquela região. Cliente novo entra na região pelo bairro ou pela cidade.</p>
+  <div class="scroll"><table style="margin-top:8px"><thead><tr><th>Dia</th><th>Região e bairros</th><th class="n">Clientes</th></tr></thead><tbody>${rs.filter(r=>r.tipo==='semana').sort((a,b)=>a.dia-b.dia).map(lin).join('')}${rs.filter(r=>r.tipo!=='semana').map(lin).join('')}</tbody></table></div>
+  ${sem.length?`<p class="warn" style="margin-bottom:0"><b>${sem.length} cliente(s) ativos sem região</b> (sem bairro, ou bairro e cidade fora das regiões). Complete o endereço para entrarem na rota: ${sem.map(c=>`<button class="lnk" data-cli="${esc(c.id)}">${esc(c.nome)}</button>`).join(', ')}.</p>`:''}</details>`;
+}
 function vClientes(){
   const h=hoje();
   const aRec={};S.fin.filter(f=>f.tipo==='receber'&&aberto(f)&&f.cliente_id).forEach(f=>aRec[f.cliente_id]=(aRec[f.cliente_id]||0)+(+f.valor||0));
@@ -572,15 +591,16 @@ function vClientes(){
   $('v-clientes').innerHTML=`
   <div class="row sp"><h2>Carteira de clientes</h2><button class="btn pri" id="cNovo">Novo cliente</button></div>
   <p class="note">Mesma base do app Rota: o que muda aqui aparece lá, e as visitas de lá aparecem na ficha de cada cliente.</p>
+  ${boxRoteiro()}
   ${chips('cF',[['ativos','Ativos ('+cont('ativos')+')'],['risco','Em risco ('+cont('risco')+')'],['devendo','Com conta aberta ('+cont('devendo')+')'],['inativos','Inativos ('+cont('inativos')+')'],['todos','Todos ('+S.cli.length+')']],fCli)}
   <input id="cBusca" placeholder="Buscar por nome, bairro, código, CNPJ ou contato" aria-label="Buscar cliente" value="${esc(bCli)}">
-  <div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Cliente</th><th>Bairro</th><th>Última compra</th><th class="n">Vendas no mês</th><th class="n">A receber</th></tr></thead><tbody>
-  ${l.slice(0,400).map(c=>{const d=diasSem(c),fx=faixa(c);return`<tr class="click" data-cli="${esc(c.id)}"><td><button class="lnk">${esc(c.nome)}</button><div class="sub">${esc([c.cod?'Cód. '+c.cod:'',c.segmento||c.obs||''].filter(Boolean).join(' · '))}</div></td><td>${esc(c.bairro||'')}</td><td>${c.ultVenda?fd(c.ultVenda)+' <span class="tag '+(fx==='risco'?'bad':fx==='ok'?'ok':'')+'">'+nd(d)+'</span>':'<span class="sub">sem registro</span>'}${c.status==='inativo'?' <span class="tag">inativo</span>':''}</td><td class="n">${vMes[c.id]?brl(vMes[c.id]):''}</td><td class="n">${aRec[c.id]?brl(aRec[c.id]):''}</td></tr>`}).join('')}
+  <div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Cliente</th><th>Bairro e rota</th><th>Última compra</th><th class="n">Vendas no mês</th><th class="n">A receber</th></tr></thead><tbody>
+  ${l.slice(0,400).map(c=>{const d=diasSem(c),fx=faixa(c);return`<tr class="click" data-cli="${esc(c.id)}"><td><button class="lnk">${esc(c.nome)}</button><div class="sub">${esc([c.cod?'Cód. '+c.cod:'',c.segmento||c.obs||''].filter(Boolean).join(' · '))}</div></td><td>${esc(c.bairro||'')}${(()=>{const r=regiaoCli(c);return r?`<div class="sub">${r.tipo==='semana'?DNC[r.dia]:'15 em 15 dias'} · ${esc(r.nome)}</div>`:''})()}</td><td>${c.ultVenda?fd(c.ultVenda)+' <span class="tag '+(fx==='risco'?'bad':fx==='ok'?'ok':'')+'">'+nd(d)+'</span>':'<span class="sub">sem registro</span>'}${c.status==='inativo'?' <span class="tag">inativo</span>':''}</td><td class="n">${vMes[c.id]?brl(vMes[c.id]):''}</td><td class="n">${aRec[c.id]?brl(aRec[c.id]):''}</td></tr>`}).join('')}
   </tbody></table></div>${l.length>400?`<p class="note">Mostrando 400 de ${l.length}. Use a busca para achar os demais.</p>`:''}${!l.length?'<div class="empty">Nenhum cliente neste filtro.</div>':''}`;
   onChips('cF',v=>{fCli=v;vClientes()});
   const bi=$('cBusca');bi.oninput=()=>{bCli=bi.value;const p=bi.selectionStart;vClientes();const n=$('cBusca');n.focus();n.setSelectionRange(p,p)};
   $('cNovo').onclick=()=>dlgCliente(null);
-  $('v-clientes').querySelectorAll('tr[data-cli]').forEach(tr=>tr.onclick=()=>fichaCliente(tr.dataset.cli));
+  $('v-clientes').querySelectorAll('[data-cli]').forEach(tr=>tr.onclick=()=>fichaCliente(tr.dataset.cli));
 }
 function abrirDlg(html,wide){const d=$('dlg');$('dlgBody').innerHTML=html;d.style.width=wide?'min(980px,96vw)':'';if(!d.open)d.showModal();d.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>d.close())}
 const fechar=()=>$('dlg').close();
