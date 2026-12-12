@@ -34,11 +34,14 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 11**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 12**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
   - escolha de produtos com preço de atacado automático e aviso de estoque;
+  - **venda (versão 12, 12/12):** os produtos e a quantidade são **obrigatórios** quando há catálogo. O valor vem da soma dos produtos e fica travado. Produto sem preço no cadastro pede o preço por unidade na hora;
+  - pergunta obrigatória **"Esse cliente emite nota fiscal?"**. A resposta fica gravada no cliente (`semNota`, `nfOk`), vem marcada nas próximas vendas e decide se o pedido entra em Notas como `pendente` ou `dispensada`. O cliente é salvo **antes** do dia, porque o `crm_sync_dia` lê o `semNota` do cliente;
+  - **baixa de estoque:** é feita no banco (gatilho `crm_estoque_itens`) quando o pedido está `confirmado` ou `entregue`. Venda da Rota já entra como `entregue`. Só baixa produto com `estoque` preenchido, e hoje **nenhum** tem;
   - botão "Depositei na Caixa";
   - aba **Notas**: fila de notas pendentes, emitidas e enviadas, com atalho para a Sefaz, botões de copiar campo a campo, envio do PDF para o storage e envio por WhatsApp;
   - **início e fim automáticos da rota:**

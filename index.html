@@ -86,7 +86,7 @@ dialog form,dialog .in{padding:18px}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n{text-align:right;white-space:nowrap}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.fig{min-height:280px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:no-preference){.route{stroke-dasharray:6 5;animation:dash 1.2s linear infinite}@keyframes dash{to{stroke-dashoffset:-11}}}
-.pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pg .btn{padding:0 6px}.pg .btn[aria-checked=true],.pg .btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pg.nf2{grid-template-columns:1fr 1fr}.pr .pu{width:86px;min-height:34px;padding:4px 6px;margin-top:4px}.pg .btn{padding:0 6px}.pg .btn[aria-checked=true],.pg .btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .prods{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:9px;margin-top:6px}
 .pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}.pr:last-child{border-bottom:0}.pr.on{background:light-dark(#eaf2ff,#12285a)}
 .pr small{display:block;color:var(--mute);font-size:12px}.qt{display:flex;align-items:center;gap:4px}.qt button{width:40px;height:40px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 20px Inter;cursor:pointer}
@@ -248,7 +248,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   </div>
   <div id="aVenda" hidden>
     <div id="aProdW"><label for="aBusca">O que ele comprou?</label><input id="aBusca" placeholder="Buscar produto" autocomplete="off"><div id="aProds" class="prods"></div><p class="note" id="aProdTot"></p></div>
-    <label for="aValor">Valor da venda (R$)</label><input id="aValor" type="number" step="0.01" inputmode="decimal">
+    <label for="aValor">Valor da venda (R$)</label><input id="aValor" type="number" step="0.01" inputmode="decimal"><p class="note" id="aValNote"></p>
+    <label>Esse cliente emite nota fiscal?</label>
+    <div class="pg nf2" id="aNf" role="radiogroup" aria-label="Cliente emite nota fiscal"><button type="button" class="btn" data-nf="1" role="radio" aria-checked="false">Sim, emite</button><button type="button" class="btn" data-nf="0" role="radio" aria-checked="false">Não emite</button></div>
+    <p class="note" id="aNfNote"></p>
     <label>Como pagou?</label>
     <div class="pg" id="aPag" role="radiogroup" aria-label="Forma de pagamento">
       <button type="button" class="btn" data-f="dinheiro" role="radio" aria-checked="false">Dinheiro</button>
@@ -318,10 +321,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="config.js?v=11"></script>
+<script src="config.js?v=12"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=11"></script>
-<script src="app.js?v=11"></script>
-<script src="importar.js?v=11"></script>
+<script src="geo.js?v=12"></script>
+<script src="app.js?v=12"></script>
+<script src="importar.js?v=12"></script>
 </body>
 </html>
