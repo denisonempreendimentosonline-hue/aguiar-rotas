@@ -471,7 +471,9 @@ const DN=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
 let minimo=0;
 async function extras(){
   try{const r=await rpc('loja_resumo',{});if(r&&r.clientes){$('cfCli').textContent=r.clientes;$('cfBai').textContent=r.bairros;$('conf').hidden=false}minimo=+(r&&r.pedido_minimo)||0;carrinho()}catch(e){}
-  try{let ids=await rpc('loja_mais_vendidos',{});ids=(ids||[]).filter(id=>prods.some(p=>p.id===id));
+  try{let ids=await rpc('loja_mais_vendidos',{}).catch(()=>[]);ids=(ids||[]).filter(id=>prods.some(p=>p.id===id));
+    const fix=DESTAQUES.map(acha).filter(Boolean).map(p=>p.id);
+    if(fix.length){ids=[...fix,...ids.filter(id=>!fix.includes(id))].slice(0,8);$('dest').innerHTML=ids.map(id=>card(prods.find(p=>p.id===id))).join('');$('destWrap').querySelector('.dt').textContent='Os campeões de venda da Aguiar';$('destWrap').hidden=false;repete();return}
     const reais=ids.length;if(ids.length<4)ids=[...ids,...prods.filter(p=>p.foto_url&&(p.estoque==null||+p.estoque>0)&&!ids.includes(p.id)).sort((a,b)=>(+b.estoque||0)-(+a.estoque||0)).map(p=>p.id)].slice(0,6);
     if(ids.length){$('destWrap').querySelector('.dt').textContent=reais>=4?'Os mais pedidos pelos nossos clientes':'Os favoritos da semana';$('dest').innerHTML=ids.map(id=>card(prods.find(p=>p.id===id))).join('');$('destWrap').hidden=false}}catch(e){}
   repete();
@@ -516,6 +518,8 @@ function cats(){const cs=[...new Set(prods.map(p=>p.categoria).filter(Boolean))]
   $('cats').innerHTML=cs.map(c=>{const n=prods.filter(p=>p.categoria===c).length;return `<button class="cat" data-cat="${esc(c)}">${window.ilustra?ilustra(REP[c]||c,c):''}${esc(c)}<small>${n} ${n===1?'produto':'produtos'}</small></button>`}).join('')}
 document.addEventListener('click',e=>{const c=e.target.closest('[data-cat]');if(!c)return;cat=c.dataset.cat;chips();grade();$('chips').scrollIntoView({behavior:'smooth',block:'start'})});
 // ---------- kits ----------
+// Destaques escolhidos pelo Denison (12/12), pelo começo do id. Vêm antes dos mais vendidos.
+const DESTAQUES=['9e93','ff6c','d089','7406','d661','5e13'];
 const KITS=[
  {n:'Caixa do mercadinho',t:'Para conhecer',d:'Um de cada campeão de venda: os dois biscoitos de goma e as duas paçocas.',i:[['9e93',1],['ff6c',1],['a9a7',1],['d661',1]]},
  {n:'Biscoito de goma',t:'O carro-chefe',d:'Os dois tamanhos do Rio Real, a bolachinha de 35g e o biscoito de 70g.',i:[['9e93',3],['ff6c',2]]},
