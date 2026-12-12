@@ -581,6 +581,26 @@ async function caixa(){
   if(!sb){$('depMsg').textContent='Disponível quando o app estiver conectado.';return}
   if(!contasCRM){try{const{data,error}=await sb.rpc('crm_saldos');if(error)throw error;contasCRM=data||[];caixa()}catch(e){$('depMsg').textContent='Não consegui ler as contas do CRM agora.'}}
 }
+let retMot='Contas fixas da casa';
+$('retMot').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;retMot=b.dataset.m;document.querySelectorAll('#retMot [data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+async function retiradas(){
+  if(!sb){$('retInfo').textContent='Disponível quando o app estiver conectado.';return}
+  try{const ini=hoje().slice(0,8)+'01';
+    const[a,b]=await Promise.all([sb.from('config').select('data').eq('id','financeiro').maybeSingle(),sb.from('crm_financeiro').select('valor,valor_pago').eq('tipo','pagar').in('categoria',['Pró-labore','Retirada pessoal']).gte('pago_em',ini)]);
+    const lim=+((a.data&&a.data.data&&a.data.data.prolabore&&a.data.data.prolabore.valor)||0),usado=(b.data||[]).reduce((s,f)=>s+(+(f.valor_pago??f.valor)||0),0);
+    $('retInfo').innerHTML=lim>0?(lim-usado>=0?`Este mês: <b>${brl(usado)}</b> de ${brl(lim)}. Ainda pode retirar <b>${brl(lim-usado)}</b>.`:`Este mês: <b>${brl(usado)}</b>, <b style="color:var(--bad)">${brl(usado-lim)} acima</b> do limite de ${brl(lim)}.`):`Retirado este mês: <b>${brl(usado)}</b>. O limite mensal é definido no CRM.`}
+  catch(e){$('retInfo').textContent=''}
+}
+$('bRet').onclick=async()=>{
+  const v=+$('retVal').value||0;if(v<=0){$('retMsg').textContent='Digite o valor retirado.';return}
+  if(!sb){$('retMsg').textContent='Sem conexão com o CRM.';return}
+  if(!contasCRM){try{const{data}=await sb.rpc('crm_saldos');contasCRM=data||[]}catch(e){}}
+  const de=$('retDe').value==='maos'?(contasCRM||[]).find(c=>/m[ãa]os/i.test(c.nome)):(contasCRM||[]).find(c=>/inter/i.test(c.nome));
+  $('bRet').disabled=true;
+  try{const{error}=await sb.from('crm_financeiro').insert({tipo:'pagar',descricao:'Retirada para casa · '+retMot,categoria:'Pró-labore',valor:v,vencimento:hoje(),pago_em:hoje(),valor_pago:v,conta_id:de?de.id:null,obs:'Registrado no Rota'});if(error)throw error;
+    $('retVal').value='';contasCRM=null;toast('Retirada de '+brl(v)+' registrada ('+esc(retMot)+').');$('retMsg').textContent='Registrado. Já aparece no Financeiro do CRM.';await retiradas();await caixa()}
+  catch(e){falha(e)}finally{$('bRet').disabled=false}
+};
 $('bDep').onclick=async()=>{
   const v=+$('depVal').value||0;if(v<=0){$('depMsg').textContent='Digite o valor depositado.';return}
   if(!sb){$('depMsg').textContent='Sem conexão com o CRM.';return}
@@ -593,7 +613,7 @@ $('bDep').onclick=async()=>{
   catch(e){falha(e)}finally{$('bDep').disabled=false}
 };
 function renderResumo(){
-  caixa();renderDiasResumo();
+  caixa();retiradas();renderDiasResumo();
   const r=textoResumo();$('rTit').textContent=passado()?'Resumo da '+rotuloData():'Resumo de hoje, '+fmtData(hoje());
   $('rk').innerHTML=`<div><b>${r.cs.length}</b><span>visitas</span></div><div><b>${r.v.length}</b><span>com venda</span></div><div><b>${brl(r.tot)}</b><span>vendido</span></div><div><b>${r.kr?num(r.kr.km)+' km':'–'}</b><span>${r.kr?brl(r.l*cfg.preco)+' de gasolina':'km rodados'}</span></div>`;
   if(document.activeElement!==$('kmIni'))$('kmIni').value=dia.kmIni??'';if(document.activeElement!==$('kmFim'))$('kmFim').value=dia.kmFim??'';
@@ -639,7 +659,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 12';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 13';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;

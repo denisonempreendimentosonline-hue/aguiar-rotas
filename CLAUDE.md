@@ -34,7 +34,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 12**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 13**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -97,10 +97,16 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
   - despesas = `crm_financeiro` do tipo pagar, **sem** "Compra de mercadoria", que já está no custo;
   - "Pró-labore" e "Retirada pessoal" ficam separados como retiradas.
   - Hoje **nenhum produto tem custo** e não há margem: o lucro aparece como "—" de propósito.
-- **Contas fixas e retirada** (Financeiro, 12/12): ficam em `config.financeiro.fixas` (lista com id, nome, cat, dia, valor) e `config.financeiro.prolabore` (valor, dia).
+- **Contas fixas da empresa** (Financeiro, 12/12): ficam em `config.financeiro.fixas` (lista com id, nome, cat, dia, valor).
   - Ao abrir o Financeiro, o CRM lança em `crm_financeiro` (tipo pagar, conta Inter) as do mês corrente que têm valor e ainda não foram lançadas. A marca é `obs = 'fixa:<id>:<AAAA-MM>'`.
-  - Editar uma conta fixa atualiza o lançamento do mês, se ainda não foi pago. A retirada usa a categoria Pró-labore, então fica fora das despesas.
-  - Começa com valores em branco ("falta o valor"): Gasolina, DAS do MEI, Celular e internet, Manutenção do carro e a retirada no dia 5.
+  - Editar uma conta fixa atualiza o lançamento do mês, se ainda não foi pago.
+  - Começa com valores em branco: Gasolina, DAS do MEI, Celular e internet, Manutenção do carro.
+- **Retiradas para a casa (pró-labore):** **não** têm vencimento. É um **limite mensal** (`config.financeiro.prolabore.valor`), e cada retirada é registrada quando acontece:
+  - pelo botão "Registrar retirada" no Financeiro do CRM ou pelo cartão "Retirada para a casa" na aba Resumo da Rota (versão 13);
+  - grava em `crm_financeiro` como tipo pagar, categoria `Pró-labore`, já paga, com descrição `Retirada para casa · <motivo>`;
+  - motivos: Contas fixas da casa, Mercado e compras, Imprevisto, Outro;
+  - o quadro mostra quanto ainda pode sair no mês e avisa quando a retirada passa do lucro;
+  - as contas fixas **da casa** (água, luz) são pagas pela conta pessoal: provisoriamente um **Nubank**, que fica **fora** do CRM.
 - **Contas:** Inter PJ é o caixa da empresa. A Caixa (depósitos) é conta de passagem: o dinheiro é depositado e transferido ao Inter. Depósito e transferência entram em `crm_transferencias` e não contam como venda, despesa ou retirada.
 
 ## Pendências (em ordem de prioridade)

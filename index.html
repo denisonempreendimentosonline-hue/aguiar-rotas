@@ -177,6 +177,16 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
       <div style="align-self:end"><button class="btn dark big" id="bDep">Depositei na Caixa</button></div></div>
       <p class="note" id="depMsg">Ao confirmar, o valor sai de "Dinheiro em mãos" e entra na conta Caixa do CRM.</p>
     </div>
+    <div class="box" id="retBox">
+      <h3 style="margin-top:0">Retirada para a casa</h3>
+      <p class="note" id="retInfo" style="margin-top:0"></p>
+      <div class="two"><div><label for="retVal">Valor retirado (R$)</label><input id="retVal" type="number" step="0.01" inputmode="decimal"></div>
+      <div><label for="retDe">Saiu de</label><select id="retDe"><option value="inter">Banco Inter</option><option value="maos">Dinheiro em mãos</option></select></div></div>
+      <label>Para quê?</label>
+      <div class="days" id="retMot" style="flex-wrap:wrap"><button type="button" class="chip" data-m="Contas fixas da casa" aria-pressed="true">Contas da casa</button><button type="button" class="chip" data-m="Mercado e compras" aria-pressed="false">Mercado</button><button type="button" class="chip" data-m="Imprevisto" aria-pressed="false">Imprevisto</button><button type="button" class="chip" data-m="Outro" aria-pressed="false">Outro</button></div>
+      <p><button class="btn dark big" id="bRet">Registrar retirada</button></p>
+      <p class="note" id="retMsg">Não é despesa da empresa: sai do lucro e desconta do limite do mês. Aparece no Financeiro do CRM.</p>
+    </div>
     <div id="rList"></div>
     <div class="acts"><button class="btn pri" id="bCopy">Copiar resumo</button><a class="btn" id="bWpp" target="_blank" rel="noopener">Enviar no WhatsApp</a></div>
   </section>
@@ -321,10 +331,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="config.js?v=12"></script>
+<script src="config.js?v=13"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=12"></script>
-<script src="app.js?v=12"></script>
-<script src="importar.js?v=12"></script>
+<script src="geo.js?v=13"></script>
+<script src="app.js?v=13"></script>
+<script src="importar.js?v=13"></script>
 </body>
 </html>
