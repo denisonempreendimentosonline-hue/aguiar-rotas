@@ -76,6 +76,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
   - Enquanto ela não existe, a tela diz "Pedido registrado… pagamento online em ativação".
   - A tela consulta `loja_status` a cada 5 segundos.
 - **Fotos:** `loja/fotos/` (1000×1000), tratadas pelo workflow `.github/workflows/fotos.yml` com `tools/fotos.py` (rembg, fundo azul de estúdio).
+  - **Fotos já editadas pelo Denison (12/12):** entram com `python3 tools/fotos_prontas.py foto.jpg slug` (quadrado 1000×1000, foto inteira e bordas com a própria foto desfocada). O `foto_url` leva `?v=2` para furar o cache.
 
 ### CRM (`crm/`)
 
