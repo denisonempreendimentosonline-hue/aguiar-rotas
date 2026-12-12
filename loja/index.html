@@ -368,7 +368,7 @@ function chips(){
   const cs=['Todos',...[...new Set(prods.map(p=>p.categoria).filter(Boolean))].sort()];
   $('chips').innerHTML=cs.map(c=>`<button class="chip" data-c="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}</button>`).join('');
 }
-const UN={pote:['pote','potes'],pacote:['pacote','pacotes'],caixa:['caixa','caixas'],un:['unidade','unidades'],display:['display','displays']};
+const UN={pote:['pote','potes'],fardo:['fardo','fardos'],pacote:['pacote','pacotes'],caixa:['caixa','caixas'],un:['unidade','unidades'],display:['display','displays']};
 const unid=(p,n)=>{const u=UN[String(p.unidade||'').toLowerCase()]||[p.unidade||'un.',p.unidade||'un.'];return n===1?u[0]:u[1]};
 function card(p){
   const q=carr[p.id]||0,esg=p.disponivel===false;
