@@ -34,7 +34,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 16**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 17**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -162,3 +162,7 @@ Detalhes do banco: `docs/banco.md`.
 - Às 18h, se o dia teve pelo menos uma marcação real, os clientes da rota do dia ainda sem marcação viram `r:'nao_vis'` ("Não visitado", `auto:true`, hora 18:00) e o dia fica com `fechado:true`. Se o app não estava aberto, o fechamento acontece na próxima abertura, usando `dia.plano` (ids da rota, salvo a cada `saveDia`).
 - Dia sem nenhuma marcação (folga, feriado) não é fechado.
 - `nao_vis` não conta como visita: fica fora da contagem e do resumo da Rota, da "última visita" e do CRM (a consulta `vis` exclui esses registros). "Desfazer" em cada parada permite corrigir.
+
+## Quilometragem do dia (versão 17 da Rota)
+- Na aba Rota, o quadro "Quilometragem do dia" (`#kmBox`, `renderKm()`) mostra o km do GPS ou do painel e tem os campos de km do painel na saída e na volta (os mesmos `dia.kmIni`/`dia.kmFim` da aba Resumo).
+- No fim do expediente (18h ou `dia.fim`), se o dia teve atividade e o km não foi confirmado, o quadro abre sozinho: com GPS pergunta "Está certo?" (`dia.kmOk`), sem GPS pede o km do painel. O painel tem prioridade sobre o GPS em `kmReal()`.

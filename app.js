@@ -142,6 +142,7 @@ function render(){
   const km=kmPlano(start),litros=km/(+cfg.consumo||10),custo=litros*(+cfg.preco||0);
   const min=Math.round(km/(+cfg.vel||25)*60+ordem.length*(+cfg.par||10));
   const nf=ordem.filter(c=>dia.res[c.id]&&dia.res[c.id].r!=='nao_vis').length,vendas=ordem.filter(c=>dia.res[c.id]&&dia.res[c.id].r==='venda');
+  renderKm();
   $('kpis').innerHTML=`<div><b>${ordem.length}</b><span>paradas na ${DN[diaSem].toLowerCase()}</span></div><div><b>${num(km)} km</b><span>${Math.floor(min/60)}h${pad(min%60)} estimados (${ordem.length} paradas × ${+cfg.par||10} min + trânsito)</span></div><div><b>${brl(custo)}</b><span>gasolina: ${num(km)} km ÷ ${num(+cfg.consumo||10)} km/l = ${num(litros)} litros</span></div><div><b>${nf}/${ordem.length}</b><span>${isHojeSel()?vendas.length+' com venda hoje':'visitadas'}</span></div>`;
   let w='';
   if(!start)w+=`<div class="warn">Cadastre o ponto de partida em Ajustes para a rota começar dele.</div>`;
@@ -366,6 +367,35 @@ async function fechaDiasAnteriores(){
   for(const iso of Object.keys(recentes)){const d=recentes[iso];if(d.fechado||!reais(d)||!Array.isArray(d.plano))continue;
     marcaNaoVis(d,d.plano);try{await sb.from('dias').upsert({id:iso,data:d})}catch(e){}}
 }
+function fimExp(){const n=new Date();return !passado()&&(n.getHours()*60+n.getMinutes()>=FIM_EXP||!!dia.fim)}
+function renderKm(){
+  const bx=$('kmBox');if(!bx)return;
+  if(bx.contains(document.activeElement))return;
+  if(passado()||!isHojeSel()){bx.innerHTML='';return}
+  const kr=kmReal(),fim=fimExp(),teve=reais(dia)>0||!!dia.inicio;
+  const precisa=fim&&teve&&!dia.kmOk&&!(+dia.kmIni&&+dia.kmFim);
+  const gps=dia.gpsKm>0.1;
+  let info;
+  if(+dia.kmIni&&+dia.kmFim&&+dia.kmFim>+dia.kmIni)info=`Km pelo painel: <b>${num(dia.kmFim-dia.kmIni)} km</b>.`;
+  else if(gps)info=`O GPS marcou <b>${num(dia.gpsKm)} km</b> até agora.`;
+  else info='O GPS ainda não marcou a quilometragem de hoje.';
+  let topo='';
+  if(precisa)topo=gps?`<div class="row sp" style="gap:8px;margin-bottom:8px"><span><b>Fim do expediente.</b> O GPS marcou ${num(dia.gpsKm)} km hoje. Está certo?</span><button class="btn pri" id="kmOkB">Está certo</button></div><p class="note" style="margin:0 0 6px">Se não estiver, digite o km do painel abaixo.</p>`
+    :`<p style="margin:0 0 8px"><b>Fim do expediente.</b> Não consegui medir a quilometragem de hoje. Digite o km do painel do carro na saída e na volta.</p>`;
+  bx.innerHTML=`<details class="box" id="kmD" ${precisa?'open':''} ${precisa?'style="border-left:4px solid #E8AF3D"':''}><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:700">Quilometragem do dia${kr?' · '+num(kr.km)+' km ('+kr.fonte+')':''}</summary>
+    ${topo}${precisa?'':`<p class="note" style="margin:0 0 8px">${info} Se o GPS falhar, você pode anotar o km do painel aqui, na saída e na volta.</p>`}
+    <div class="two"><div><label for="kmIni2">Km do painel na saída</label><input id="kmIni2" type="number" inputmode="numeric" placeholder="Ex.: 85230" value="${dia.kmIni??''}"></div>
+    <div><label for="kmFim2">Km do painel na volta</label><input id="kmFim2" type="number" inputmode="numeric" placeholder="Ex.: 85312" value="${dia.kmFim??''}"></div></div>
+    <p class="note" id="kmMsg2" style="margin:6px 0 0"></p></details>`;
+  const ok=$('kmOkB');if(ok)ok.onclick=()=>{dia.kmOk=true;store.saveDia().catch(falha);bx.innerHTML='';renderKm();toast('Quilometragem confirmada: '+num(dia.gpsKm)+' km.')};
+  ['kmIni2','kmFim2'].forEach(id=>{const el=$(id);el.oninput=()=>{const k=id==='kmIni2'?'kmIni':'kmFim';dia[k]=el.value?+el.value:null;clearTimeout(kmT2);kmT2=setTimeout(()=>{
+    const a=+dia.kmIni,b=+dia.kmFim,m=$('kmMsg2');
+    if(a&&b&&b<=a){if(m)m.textContent='O km da volta precisa ser maior que o da saída.';return}
+    if(a&&b){dia.kmOk=true;if(m)m.textContent='Salvo: '+num(b-a)+' km rodados.'}else if(m)m.textContent='Salvo.';
+    store.saveDia().catch(falha);
+  },900)};el.onblur=()=>setTimeout(()=>{if(!$('kmBox').contains(document.activeElement))render()},1200)});
+}
+let kmT2;
 function checaFimDia(){
   fechaExpediente();
   if(passado()||!isHojeSel()||!dia.inicio||dia.fim)return;
@@ -703,7 +733,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 16';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 17';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
