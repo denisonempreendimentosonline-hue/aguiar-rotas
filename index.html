@@ -86,7 +86,7 @@ dialog form,dialog .in{padding:18px}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n{text-align:right;white-space:nowrap}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.fig{min-height:280px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:no-preference){.route{stroke-dasharray:6 5;animation:dash 1.2s linear infinite}@keyframes dash{to{stroke-dashoffset:-11}}}
-.pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pg.nf2{grid-template-columns:1fr 1fr}.pr .pu{width:86px;min-height:34px;padding:4px 6px;margin-top:4px}.pg .btn{padding:0 6px}.pg .btn[aria-checked=true],.pg .btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.btn.reg{display:flex;flex-direction:column;align-items:flex-start;text-align:left;height:auto;padding:10px 12px;white-space:normal}.btn.reg small{font-weight:400;opacity:.8;font-size:13px}.btn.reg.on{border-color:var(--blue);background:light-dark(#eaf2ff,#12285a)}.pg.nf2{grid-template-columns:1fr 1fr}.pr .pu{width:86px;min-height:34px;padding:4px 6px;margin-top:4px}.pg .btn{padding:0 6px}.pg .btn[aria-checked=true],.pg .btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .prods{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:9px;margin-top:6px}
 .pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}.pr:last-child{border-bottom:0}.pr.on{background:light-dark(#eaf2ff,#12285a)}
 .pr small{display:block;color:var(--mute);font-size:12px}.qt{display:flex;align-items:center;gap:4px}.qt button{width:40px;height:40px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 20px Inter;cursor:pointer}
@@ -239,7 +239,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <label for="fLoc">Localização exata (coordenadas ou link do Google Maps)</label><input id="fLoc" placeholder="-10.9111, -37.0717">
   <div class="acts"><button type="button" class="btn dark" id="fAqui">Estou no cliente: usar minha localização</button><a class="btn" id="fVer" target="_blank" rel="noopener">Ver no Google Maps</a></div>
   <p class="note" id="fLocNote"></p>
-  <label>Dias de visita</label><div class="wd" id="fDias"></div>
+  <p class="note" id="fReg"></p><label>Dias de visita <small style="font-weight:400">(só para cliente fora das regiões)</small></label><div class="wd" id="fDias"></div>
   <div class="two"><div><label for="fStatus">Situação</label><select id="fStatus"><option value="ativo">Ativo</option><option value="inativo">Inativo (fora da rota)</option></select></div><div><label>Última compra</label><div id="fUlt" class="note" style="margin-top:12px"></div></div></div>
   <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="fSemNota" style="width:22px;height:22px"> Este cliente não emite nota fiscal</label>
   <label for="fObs">Observações</label><input id="fObs" placeholder="Ex.: recebe só de manhã">
@@ -331,10 +331,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="config.js?v=13"></script>
+<script src="config.js?v=14"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=13"></script>
-<script src="app.js?v=13"></script>
-<script src="importar.js?v=13"></script>
+<script src="geo.js?v=14"></script>
+<script src="app.js?v=14"></script>
+<script src="importar.js?v=14"></script>
 </body>
 </html>

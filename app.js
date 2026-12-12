@@ -13,7 +13,7 @@ const diasDesde=iso=>{if(!iso)return null;const[y,m,d]=iso.split('-').map(Number
 const fmtData=iso=>iso?iso.split('-').reverse().join('/'):'';
 const DNL=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
 const dowISO=iso=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).getDay()};
-let dataReg=hoje(),recentes={};const passado=()=>dataReg!==hoje();
+let dataReg=hoje(),recentes={},trocaReg=false;const passado=()=>dataReg!==hoje();
 const rotuloData=()=>'rota de '+DNL[dowISO(dataReg)]+', '+fmtData(dataReg);
 
 let produtos=[],carrinho={},freqCli={},notas=[],nfFiltro='pendente',nfAberta=null;
@@ -79,12 +79,29 @@ const falha=e=>toast('Não foi possível salvar agora. Confira a internet e tent
 // ---------- toast
 let tt;function toast(html,ms=3500){const t=$('toast');t.innerHTML=html;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',ms)}
 
+// ---------- regiões (config geral.regioes)
+const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+const regioes=()=>Array.isArray(cfg.regioes)?cfg.regioes:[];
+function regiaoDe(c){
+  const rs=regioes(),ci=nrm(c.cidade),b=nrm(c.bairro);
+  for(const r of rs){if(ci.length>=4&&ci!=='aracaju'&&(r.cidades||[]).some(x=>nrm(x).startsWith(ci)))return r}
+  if(b&&(!ci||ci==='aracaju'))for(const r of rs){if((r.bairros||[]).some(x=>nrm(x)===b))return r}
+  return c.regiao?rs.find(x=>x.id===c.regiao)||null:null;
+}
+const noDia=(c,d)=>{const r=regiaoDe(c);return r?(r.tipo==='semana'&&+r.dia===d):(c.dias||[]).includes(d)};
+const regDoDia=d=>regioes().find(r=>r.tipo==='semana'&&+r.dia===d)||null;
+const rotRegiao=r=>r?(r.tipo==='semana'?DN[r.dia]:'a cada '+(r.cada||15)+' dias'):'';
+let ultVis={};
+async function carregarUltVis(){if(!sb)return;try{const o=new Date();o.setDate(o.getDate()-90);const{data}=await sb.from('crm_visitas').select('cliente_id,data').gte('data',o.getFullYear()+'-'+pad(o.getMonth()+1)+'-'+pad(o.getDate()));const m={};(data||[]).forEach(v=>{if(!m[v.cliente_id]||v.data>m[v.cliente_id])m[v.cliente_id]=v.data});ultVis=m;render()}catch(e){}}
+function ultRegiao(r){let u=null;clientes.forEach(c=>{if(ativo(c)&&regiaoDe(c)===r){const d=ultVis[c.id]||(dia.res[c.id]&&isHojeSel()?hoje():null);if(d&&(!u||d>u))u=d}});return u}
+const diasAte=iso=>iso?Math.round((new Date(hoje()+'T12:00')-new Date(iso+'T12:00'))/864e5):null;
+
 // ---------- rota
 function dataSel(){if(passado())return dataReg;const d=new Date();d.setDate(d.getDate()+((diaSem-d.getDay()+7)%7));return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 const custom=()=>rotas[dataSel()]||{};
 function rotaDoDia(){
-  const cu=custom(),fora=new Set(cu.fora||[]),extra=new Set(cu.extra||[]);
-  const doDia=clientes.filter(c=>!fora.has(c.id)&&((ativo(c)&&(c.dias||[]).includes(diaSem))||extra.has(c.id))).sort((a,b)=>String(a.nome).localeCompare(b.nome));
+  const cu=custom(),fora=new Set(cu.fora||[]),extra=new Set(cu.extra||[]),rTroca=cu.regiao&&regioes().find(r=>r.id===cu.regiao);
+  const doDia=clientes.filter(c=>!fora.has(c.id)&&((ativo(c)&&(rTroca?regiaoDe(c)===rTroca:noDia(c,diaSem)))||extra.has(c.id))).sort((a,b)=>String(a.nome).localeCompare(b.nome));
   const pp=(cu.prosp||[]).map(id=>prospects.find(p=>p.id===id)).filter(Boolean).map(p=>({...p,_p:true}));doDia.push(...pp);
   const start=hasLoc(cfg)?cfg:null;
   const feitos=doDia.filter(c=>dia.res[c.id]&&isHojeSel()),pend=doDia.filter(c=>!(dia.res[c.id]&&isHojeSel()));
@@ -102,7 +119,7 @@ const proxima=()=>ordem.find(c=>!dia.res[c.id]);
 function kmPlano(start){let km=0;const s=ordem.filter(hasLoc);const seq=start?[start,...s]:s.slice();if(start&&cfg.volta&&s.length)seq.push(start);for(let i=1;i<seq.length;i++)km+=hav(seq[i-1],seq[i]);return km}
 
 function renderDias(){
-  $('days').innerHTML=[1,2,3,4,5,6].map(d=>{const n=clientes.filter(c=>ativo(c)&&(c.dias||[]).includes(d)).length;return `<button class="chip" data-d="${d}" aria-pressed="${d===diaSem}">${DN[d]}${d===new Date().getDay()?' (hoje)':''}<small>${n}</small></button>`}).join('');
+  $('days').innerHTML=[1,2,3,4,5,6].map(d=>{const n=clientes.filter(c=>ativo(c)&&noDia(c,d)).length;return `<button class="chip" data-d="${d}" aria-pressed="${d===diaSem}">${DN[d]}${d===new Date().getDay()?' (hoje)':''}<small>${n}</small></button>`}).join('');
 }
 
 function ctlData(){
@@ -130,6 +147,7 @@ function render(){
   if(!start)w+=`<div class="warn">Cadastre o ponto de partida em Ajustes para a rota começar dele.</div>`;
   if(sem.length&&!editRota)w+=`<div class="warn">${sem.length} cliente(s) sem endereço nem bairro ficaram no fim: ${sem.map(c=>esc(c.nome)).join(', ')}. Toque em Editar para completar.</div>`;
   if(!passado()&&new Date().getDay()!==diaSem)w+=`<div class="warn">Você está vendo o roteiro de ${DN[diaSem].toLowerCase()}. Os resultados das visitas ficam registrados na data de hoje. Para preencher um dia que já passou, escolha a data em "Faltou preencher algum dia?".</div>`;
+  if(!passado())regioes().filter(r=>r.tipo==='interior').forEach(r=>{const u=ultRegiao(r),du=diasAte(u);if(u&&du>=(+r.cada||15)&&clientes.some(c=>ativo(c)&&regiaoDe(c)===r))w+=`<div class="warn">Rota <b>${esc(r.nome)}</b>: última visita há ${du} dias. Para fazer hoje, toque em "Trocar região".</div>`});
   $('rwarn').innerHTML=w;
   renderGps();
   const nx=proxima();
@@ -228,7 +246,9 @@ const ro=new ResizeObserver(draw);ro.observe($('fig'));
 // ---------- personalizar a rota do dia
 function renderCtl(fora){
   const cu=custom(),tem=!!(cu.ordem||(cu.fora||[]).length||(cu.extra||[]).length),dn=DN[diaSem].toLowerCase(),dt=dataSel().split('-').reverse().slice(0,2).join('/');
-  if(!editRota){$('rctl').innerHTML=`<div class="row" style="margin:8px 0"><button class="btn" id="bEdit">Personalizar rota de ${dn} (${dt})</button>${tem?`<span class="tag g">rota personalizada</span><button class="btn" id="bReset">Voltar à sugestão do app</button>`:''}</div>`;return}
+  const rD=regDoDia(diaSem),rT=cu.regiao&&regioes().find(r=>r.id===cu.regiao),rA=rT||rD;
+  const linhaReg=regioes().length?`<div class="box" style="margin:8px 0;padding:12px 14px"><div class="row sp" style="gap:8px;flex-wrap:wrap"><span>Região de ${dn}: <b>${rA?esc(rA.nome):'nenhuma'}</b>${rT?' <span class="tag g">trocada só neste dia</span>':''}</span><span class="row" style="gap:6px">${rT?`<button class="btn" id="bRegVolta">Voltar para ${rD?esc(rD.nome):'a do dia'}</button>`:''}<button class="btn pri" id="bReg">Trocar região</button></span></div>${trocaReg?`<div class="regs" style="margin-top:10px">${regioes().map(r=>{const n=clientes.filter(c=>ativo(c)&&regiaoDe(c)===r).length,u=ultRegiao(r),du=diasAte(u);return`<button class="btn reg${r===rA?' on':''}" data-reg="${esc(r.id)}"><b>${esc(r.nome)}</b><small>${rotRegiao(r)} · ${n} cliente(s)${r.tipo==='interior'?' · '+(u?'última visita há '+du+' dia(s)':'sem visita registrada'):''}</small></button>`}).join('')}</div><p class="note">A troca vale só para ${dn}, ${dt}. A rota do dia é refeita com os clientes da região escolhida, organizados pelo mais perto.</p>`:''}</div>`:'';
+  if(!editRota){$('rctl').innerHTML=linhaReg+`<div class="row" style="margin:8px 0"><button class="btn" id="bEdit">Personalizar rota de ${dn} (${dt})</button>${tem?`<span class="tag g">rota personalizada</span><button class="btn" id="bReset">Voltar à sugestão do app</button>`:''}</div>`;return}
   const nos=new Set(ordem.map(c=>c.id));
   $('rctl').innerHTML=`<div class="box"><b>Personalizando a rota de ${dn}, ${dt}.</b> Suba, desça ou tire paradas. Para mudar de vez os dias de um cliente, use Editar na ficha dele.
   <label for="addCli">Adicionar cliente nesta rota</label><div class="row"><input id="addCli" list="dlCli" placeholder="Digite o nome do cliente" style="flex:1"><button class="btn pri" id="bAdd">Adicionar</button></div>
@@ -240,6 +260,9 @@ async function mudaRota(fn){const dt=dataSel(),cu={...(rotas[dt]||{})};fn(cu);ro
 const pendIds=()=>ordem.filter(c=>!(dia.res[c.id]&&isHojeSel())).map(c=>c.id);
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
+  if(t.id==='bReg'){trocaReg=!trocaReg;render();return}
+  if(t.dataset.reg){const id=t.dataset.reg,r=regioes().find(x=>x.id===id),rD=regDoDia(diaSem);trocaReg=false;mudaRota(cu=>{delete cu.ordem;cu.fora=[];cu.extra=[];if(rD&&rD.id===id)delete cu.regiao;else cu.regiao=id});if(r)toast('Rota de '+DN[diaSem].toLowerCase()+' trocada para <b>'+esc(r.nome)+'</b>.');return}
+  if(t.id==='bRegVolta'){mudaRota(cu=>{delete cu.regiao;delete cu.ordem;cu.fora=[];cu.extra=[]});return}
   if(t.id==='bEdit'){editRota=true;render();return}
   if(t.id==='bFim'){editRota=false;render();toast('Rota salva.');return}
   if(t.id==='bReset'){mudaRota(cu=>{delete cu.ordem;cu.fora=[];cu.extra=[]});return}
@@ -516,21 +539,23 @@ function filtrados(){
   const q=$('busca').value.toLowerCase().trim();
   return clientes.filter(c=>{
     if(filtro==='ativos'&&!ativo(c))return false;if(filtro==='inativos'&&ativo(c))return false;
-    if(filtro==='semlocal'&&!(c.aprox||!hasLoc(c)))return false;if(filtro==='semdia'&&(c.dias||[]).length)return false;
+    if(filtro==='semlocal'&&!(c.aprox||!hasLoc(c)))return false;if(filtro==='semdia'&&(regiaoDe(c)||(c.dias||[]).length))return false;
     return !q||(c.nome+' '+(c.bairro||'')+' '+(c.cidade||'')+' '+(c.cod||'')+' '+(c.end||'')).toLowerCase().includes(q)}).sort((a,b)=>String(a.nome).localeCompare(b.nome));
 }
 function renderLista(){
-  const n={ativos:clientes.filter(ativo).length,inativos:clientes.filter(c=>!ativo(c)).length,semlocal:clientes.filter(c=>c.aprox||!hasLoc(c)).length,semdia:clientes.filter(c=>!(c.dias||[]).length).length,todos:clientes.length};
-  const lb={ativos:'Ativos',inativos:'Inativos',semlocal:'Sem local exato',semdia:'Sem dia',todos:'Todos'};
+  const n={ativos:clientes.filter(ativo).length,inativos:clientes.filter(c=>!ativo(c)).length,semlocal:clientes.filter(c=>c.aprox||!hasLoc(c)).length,semdia:clientes.filter(c=>ativo(c)&&!regiaoDe(c)&&!(c.dias||[]).length).length,todos:clientes.length};
+  const lb={ativos:'Ativos',inativos:'Inativos',semlocal:'Sem local exato',semdia:'Sem região',todos:'Todos'};
   $('filtros').innerHTML=Object.keys(lb).map(k=>`<button class="chip" data-f="${k}" aria-pressed="${filtro===k}">${lb[k]}<small>${n[k]}</small></button>`).join('');
   const l=filtrados();
-  $('lista').innerHTML=l.length?l.slice(0,400).map(c=>{const dsc=diasDesde(c.ultVenda);return `<div class="cl"><div><div class="nm">${esc(c.nome)}</div><div class="sub">${c.cod?'Cód. '+esc(c.cod)+' · ':''}${esc([c.end,c.bairro,c.cidade].filter(Boolean).join(' · '))}</div><div>${(c.dias||[]).map(d=>`<span class="tag">${DN[d]}</span>`).join('')}${ativo(c)?'':'<span class="tag no">inativo</span>'}${dsc!=null?`<span class="tag ${dsc>=60?'g':''}">última compra há ${dsc} dias</span>`:''}${c.aprox?'<span class="tag">local aproximado</span>':''}${!hasLoc(c)?'<span class="tag no">sem localização</span>':''}${(c.dias||[]).length?'':'<span class="tag no">sem dia</span>'}</div></div><button class="btn" data-ed="${esc(c.id)}">Editar</button></div>`}).join(''):`<div class="empty" style="margin-top:12px">${clientes.length?'Nenhum cliente neste filtro.':'Nenhum cliente cadastrado ainda.'}</div>`;
+  $('lista').innerHTML=l.length?l.slice(0,400).map(c=>{const dsc=diasDesde(c.ultVenda);return `<div class="cl"><div><div class="nm">${esc(c.nome)}</div><div class="sub">${c.cod?'Cód. '+esc(c.cod)+' · ':''}${esc([c.end,c.bairro,c.cidade].filter(Boolean).join(' · '))}</div><div>${regiaoDe(c)?`<span class="tag">${rotRegiao(regiaoDe(c))} · ${esc(regiaoDe(c).nome)}</span>`:(c.dias||[]).map(d=>`<span class="tag">${DN[d]}</span>`).join('')}${ativo(c)?'':'<span class="tag no">inativo</span>'}${dsc!=null?`<span class="tag ${dsc>=60?'g':''}">última compra há ${dsc} dias</span>`:''}${c.aprox?'<span class="tag">local aproximado</span>':''}${!hasLoc(c)?'<span class="tag no">sem localização</span>':''}${regiaoDe(c)||(c.dias||[]).length?'':'<span class="tag no">sem região</span>'}</div></div><button class="btn" data-ed="${esc(c.id)}">Editar</button></div>`}).join(''):`<div class="empty" style="margin-top:12px">${clientes.length?'Nenhum cliente neste filtro.':'Nenhum cliente cadastrado ainda.'}</div>`;
 }
 $('fDias').innerHTML=[1,2,3,4,5,6].map(d=>`<label><input type="checkbox" value="${d}">${DN[d]}</label>`).join('');
+function mostraReg(){const r=regiaoDe({bairro:$('fBairro').value,cidade:$('fCid').value});$('fReg').innerHTML=r?`Região: <b>${esc(r.nome)}</b> (${rotRegiao(r)}). O dia de visita vem da região.`:'Bairro fora das regiões cadastradas: marque os dias de visita abaixo.'}
+$('fBairro').addEventListener('input',mostraReg);$('fCid').addEventListener('input',mostraReg);
 function abrir(c){
   editId=c?c.id:null;$('dTit').textContent=c?'Editar cliente':'Novo cliente';
   $('fCnpj').value=c?.cnpj||'';$('fIe').value=c?.ie||'';$('fEmail').value=c?.email||'';$('fNome').value=c?.nome||'';$('fEnd').value=c?.end||'';$('fBairro').value=c?.bairro||'';$('fCid').value=c?.cidade||'';$('fTel').value=c?.tel||'';
-  $('fLoc').value=hasLoc(c)&&!c.aprox?c.lat+', '+c.lng:'';$('fObs').value=c?.obs||'';$('fStatus').value=c?.status||'ativo';$('fSemNota').checked=!!c?.semNota;
+  mostraReg();$('fLoc').value=hasLoc(c)&&!c.aprox?c.lat+', '+c.lng:'';$('fObs').value=c?.obs||'';$('fStatus').value=c?.status||'ativo';$('fSemNota').checked=!!c?.semNota;
   $('fLocNote').textContent=c&&c.aprox?'Hoje este cliente está no centro do bairro. Salve o local exato quando estiver lá, ou cole as coordenadas do Google Maps.':'';
   $('fUlt').textContent=c&&c.ultVenda?fmtData(c.ultVenda)+(c.ultValor?' · '+brl(c.ultValor):'')+' ('+diasDesde(c.ultVenda)+' dias)':'Sem registro';
   $('fVer').href='https://www.google.com/maps/search/?api=1&query='+(c?dest(c):'Aracaju');
@@ -544,6 +569,7 @@ $('fCli').addEventListener('submit',e=>{e.preventDefault();
   const old=clientes.find(x=>x.id===editId)||{},loc=parseLoc($('fLoc').value);
   const c={...old,id:editId||'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome:$('fNome').value.trim(),end:$('fEnd').value.trim(),bairro:$('fBairro').value.trim(),cidade:$('fCid').value.trim(),tel:$('fTel').value.trim(),cnpj:$('fCnpj').value.trim(),ie:$('fIe').value.trim(),email:$('fEmail').value.trim(),obs:$('fObs').value.trim(),status:$('fStatus').value,semNota:$('fSemNota').checked,dias:[...document.querySelectorAll('#fDias input:checked')].map(i=>+i.value)};
   if(loc){c.lat=loc.lat;c.lng=loc.lng;c.aprox=false}else if(!hasLoc(old)||old.aprox){const ap=window.AGUIAR_APROX?window.AGUIAR_APROX({nome:c.nome,bairro:c.bairro,cidade:c.cidade||'Aracaju'}):null;if(ap&&ap.lat!=null){c.lat=ap.lat;c.lng=ap.lng;c.aprox=true;if(!c.dias.length&&ap.dia)c.dias=[ap.dia]}else if(!old.id){c.lat=null;c.lng=null;c.aprox=false}}
+  {const r=regiaoDe({...c,regiao:null});if(r){c.regiao=r.id;c.dias=r.tipo==='semana'?[+r.dia]:[]}else delete c.regiao}
   if(!c.nome)return;$('dlg').close();store.saveCliente(c).then(()=>{toast('Cliente salvo.');render()}).catch(falha)});
 $('bNovo').onclick=()=>abrir(null);
 $('busca').addEventListener('input',renderLista);
@@ -651,7 +677,7 @@ async function entrar(){
   $('v-login').hidden=true;$('app').hidden=false;$('status').textContent='Carregando…';
   cacheLoad();fillCfg();render();
   try{await store.load();$('status').textContent=sb?'Sincronizado':'Prévia: dados só neste aparelho'}catch(e){$('status').textContent='Sem internet: mostrando a última cópia'}
-  carregarNotas();
+  carregarNotas();carregarUltVis();
   try{await store.loadRecentes()}catch(e){}
   fillCfg();render();
 }
@@ -659,7 +685,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 13';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 14';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
