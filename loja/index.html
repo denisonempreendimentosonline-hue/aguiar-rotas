@@ -517,7 +517,7 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-cat]');if(
 // ---------- kits ----------
 const KITS=[
  {n:'Caixa do mercadinho',t:'Para conhecer',d:'Um de cada campeão de venda: os dois biscoitos de goma e as duas paçocas.',i:[['9e93',1],['ff6c',1],['a9a7',1],['d661',1]]},
- {n:'Biscoito de goma',t:'O carro-chefe',d:'Os dois tamanhos do Rio Real, a bolachinha de 350g e o biscoito de 70g.',i:[['9e93',3],['ff6c',2]]},
+ {n:'Biscoito de goma',t:'O carro-chefe',d:'Os dois tamanhos do Rio Real, a bolachinha de 35g e o biscoito de 70g.',i:[['9e93',3],['ff6c',2]]},
  {n:'Paçoqueiro',t:'Maior economia',d:'Seis potes de cada paçoca, com o preço de atacado nas duas.',i:[['a9a7',6],['d661',6]]}];
 const acha=id=>prods.find(p=>String(p.id).startsWith(id));
 function kits(){$('kgrid').innerHTML=KITS.map((k,ix)=>{const it=k.i.map(([id,q])=>[acha(id),q]).filter(x=>x[0]&&temPreco(x[0]));if(!it.length)return'';

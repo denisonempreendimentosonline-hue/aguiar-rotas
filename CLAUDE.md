@@ -7,7 +7,7 @@ Contexto para o Claude Code. Responda sempre em **português do Brasil**, em lin
 - **Aguiar Representações**, do **Vlamir** (sogro do Denison).
 - MEI, CNPJ 43.684.591/0001-76. Fica em Aracaju-SE, bairro América, Rua Argentina 576. Esse endereço é o ponto de partida da rota.
 - Distribui para mercadinhos e comércios de Aracaju e região:
-  - biscoito de goma, que é o carro-chefe (Rio Real: bolachinha 350g e biscoito 70g, vendidos por fardo; o antigo "Rio Real 35g" era engano e virou a bolachinha 350g em 12/12);
+  - biscoito de goma, que é o carro-chefe (Rio Real: bolachinha 35g e biscoito 70g, vendidos por fardo. A foto da bolachinha veio de outra IA com "350g" no rótulo; foi corrigida para "35g" em 12/12);
   - paçocas (Big Rolha e Molecão);
   - doces regionais, temperos e similares.
 - O Vlamir usa mais o **celular**, porque roda a rota de carro. Faz cerca de 214 clientes em 57 bairros.
@@ -120,7 +120,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - As credenciais vão **somente** nos Secrets das Edge Functions do Supabase: INTER_CLIENT_ID, INTER_CLIENT_SECRET, INTER_CERT, INTER_KEY e INTER_CONTA.
 3. **Domínio:** comprar aguiardistribuicao.com.br e apontar o DNS para o GitHub Pages (CNAME).
 4. **Dados que faltam do Vlamir:**
-   - preços de quase todos os produtos (só Rio Real 350g e 70g, Paçoca Big Rolha e Molecão têm preço; o Denison vai fechar os valores com o Vlamir);
+   - preços de quase todos os produtos (só Rio Real 35g e 70g, Paçoca Big Rolha e Molecão têm preço; o Denison vai fechar os valores com o Vlamir);
    - custos, estoque, peso e unidades por embalagem;
    - fotos novas, principalmente do biscoito de goma;
    - margem média e meta do mês.
