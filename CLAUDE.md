@@ -34,7 +34,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 17**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 18**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -166,3 +166,7 @@ Detalhes do banco: `docs/banco.md`.
 ## Quilometragem do dia (versão 17 da Rota)
 - Na aba Rota, o quadro "Quilometragem do dia" (`#kmBox`, `renderKm()`) mostra o km do GPS ou do painel e tem os campos de km do painel na saída e na volta (os mesmos `dia.kmIni`/`dia.kmFim` da aba Resumo).
 - No fim do expediente (18h ou `dia.fim`), se o dia teve atividade e o km não foi confirmado, o quadro abre sozinho: com GPS pergunta "Está certo?" (`dia.kmOk`), sem GPS pede o km do painel. O painel tem prioridade sobre o GPS em `kmReal()`.
+
+## Desconto/acréscimo e impressão do pedido (versão 18 da Rota)
+- Na venda, a pergunta obrigatória "Houve desconto ou acréscimo no preço?" (`ajR`). Com "Sim", cada produto marcado ganha o campo "Preço cobrado" (`it.pc`). O preço de tabela fica em `it.pt` e vai no item salvo (`pt`) só quando muda. A diferença total vai em `res.aj` e no `obs` ("Desconto de R$ X sobre a tabela"), que o gatilho leva para o pedido no CRM.
+- Depois de confirmar a venda, abre o diálogo "Imprimir o pedido" (`#dImp`, cupom de 58 mm com 32 colunas, sem acentos). Três formas: Web Bluetooth BLE com ESC/POS (serviços comuns em `BLE_SV`, o aparelho é lembrado em `localStorage aguiar-imp`); o app RawBT (`intent:base64,...;scheme=rawbt`) para impressoras de Bluetooth comum; ou compartilhar/copiar. Cada parada com venda tem o botão "Imprimir pedido" para reimprimir.

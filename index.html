@@ -86,6 +86,8 @@ dialog form,dialog .in{padding:18px}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n{text-align:right;white-space:nowrap}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.fig{min-height:280px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:no-preference){.route{stroke-dasharray:6 5;animation:dash 1.2s linear infinite}@keyframes dash{to{stroke-dashoffset:-11}}}
+.cupom{font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;background:#fff;color:#111;border:1px dashed var(--line);border-radius:8px;padding:10px;white-space:pre;overflow-x:auto;max-height:46vh;width:max-content;max-width:100%;margin:8px auto}
+.pr .pc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}.pr .pc input{width:110px;min-height:38px}
 .pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.btn.reg{display:flex;flex-direction:column;align-items:flex-start;text-align:left;height:auto;padding:10px 12px;white-space:normal}.btn.reg small{font-weight:400;opacity:.8;font-size:13px}.btn.reg.on{border-color:var(--blue);background:light-dark(#eaf2ff,#12285a)}.pg.nf2{grid-template-columns:1fr 1fr}.pr .pu{width:86px;min-height:34px;padding:4px 6px;margin-top:4px}.pg .btn{padding:0 6px}.pg .btn[aria-checked=true],.pg .btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .prods{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:9px;margin-top:6px}
 .pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}.pr:last-child{border-bottom:0}.pr.on{background:light-dark(#eaf2ff,#12285a)}
@@ -259,7 +261,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
     <button class="btn" data-r="pulou">Pular hoje</button>
   </div>
   <div id="aVenda" hidden>
-    <div id="aProdW"><label for="aBusca">O que ele comprou?</label><input id="aBusca" placeholder="Buscar produto" autocomplete="off"><div id="aProds" class="prods"></div><p class="note" id="aProdTot"></p></div>
+    <div id="aProdW"><label for="aBusca">O que ele comprou?</label><input id="aBusca" placeholder="Buscar produto" autocomplete="off"><div id="aProds" class="prods"></div><p class="note" id="aProdTot"></p>
+      <label>Houve desconto ou acréscimo no preço?</label>
+      <div class="pg nf2" id="aAj" role="radiogroup" aria-label="Desconto ou acréscimo"><button type="button" class="btn" data-aj="0" role="radio" aria-checked="false">Não, preço da tabela</button><button type="button" class="btn" data-aj="1" role="radio" aria-checked="false">Sim, mudou o preço</button></div>
+      <p class="note" id="aAjNote"></p></div>
     <label for="aValor">Valor da venda (R$)</label><input id="aValor" type="number" step="0.01" inputmode="decimal"><p class="note" id="aValNote"></p>
     <label>Esse cliente emite nota fiscal?</label>
     <div class="pg nf2" id="aNf" role="radiogroup" aria-label="Cliente emite nota fiscal"><button type="button" class="btn" data-nf="1" role="radio" aria-checked="false">Sim, emite</button><button type="button" class="btn" data-nf="0" role="radio" aria-checked="false">Não emite</button></div>
@@ -277,6 +282,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <label for="aObs">Observação (opcional)</label><input id="aObs" placeholder="Ex.: voltar quinta">
   <div class="wd" style="margin-top:10px" id="aSaveW"><label><input type="checkbox" id="aSave"> Salvar este lugar como localização exata do cliente</label></div>
   <p style="margin-top:12px"><button class="btn" id="aCan">Fechar</button></p>
+</div></dialog>
+
+<dialog id="dImp"><div class="in">
+  <p class="note" style="margin:0">Venda registrada</p><h2>Imprimir o pedido</h2>
+  <pre id="impPre" class="cupom"></pre>
+  <p class="note" id="impMsg"></p>
+  <p><button class="btn pri big" id="impBt">Imprimir na maquininha (Bluetooth)</button></p>
+  <div class="acts"><button class="btn" id="impRaw">Imprimir pelo app RawBT</button><button class="btn" id="impShare">Compartilhar / copiar</button><button class="btn" id="impFech">Agora não</button></div>
+  <p class="note">Na primeira vez, o celular mostra a lista de aparelhos Bluetooth: escolha a impressora. Se ela não aparecer na lista, ela usa o Bluetooth comum: instale o app gratuito <b>RawBT</b> na Play Store, pareie a impressora nele e use o botão "Imprimir pelo app RawBT".</p>
 </div></dialog>
 
 <dialog id="dNf"><div class="in">
@@ -333,10 +347,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="config.js?v=17"></script>
+<script src="config.js?v=18"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=17"></script>
-<script src="app.js?v=17"></script>
-<script src="importar.js?v=17"></script>
+<script src="geo.js?v=18"></script>
+<script src="app.js?v=18"></script>
+<script src="importar.js?v=18"></script>
 </body>
 </html>
