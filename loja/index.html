@@ -162,7 +162,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 .qt button{width:36px;height:46px;border:0;background:none;color:#fff;font-size:20px;cursor:pointer}.qt span{min-width:22px;text-align:center;font-weight:700}
 .repete{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#FFF6E2;border:1px solid #F0D9A6;border-radius:14px;padding:14px 16px;margin-bottom:18px}
 .repete b{display:block}.repete span{color:var(--mute);font-size:14px}
-.dt{margin:0 0 10px;font-size:18px}
+.destq{background:radial-gradient(120% 140% at 0% 0%,var(--navy2),var(--navy) 60%);border-radius:22px;padding:20px 18px 10px;margin-bottom:26px;color:#fff;box-shadow:0 14px 34px -18px rgba(6,26,92,.6)}.dhd p{margin:0 0 14px;color:#C9D6F5;font-size:14px;max-width:60ch}.dtag{display:inline-block;background:var(--gold);color:var(--navy);font-weight:700;font-size:12px;padding:4px 12px;border-radius:999px}.dt{margin:8px 0 4px;font-size:22px;color:#fff}.tl{margin:0 0 10px;font-size:18px}.destq .card{border:2px solid var(--gold);position:relative;color:var(--ink);box-shadow:0 10px 24px -14px rgba(0,0,0,.6)}.destq .card::before{content:"★ Destaque";position:absolute;top:10px;right:10px;z-index:2;background:var(--gold);color:var(--navy);font-weight:700;font-size:11px;padding:4px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .dest{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;margin-bottom:20px;scroll-snap-type:x mandatory}
 .dest .card{flex:0 0 220px;scroll-snap-align:start}
 .vazio{padding:40px;text-align:center;color:var(--mute);background:#fff;border:1px dashed var(--line);border-radius:16px}
@@ -196,7 +196,8 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
   <h2>Nossos produtos</h2>
   <p class="sub" id="vsub">Carregando a vitrine…</p>
   <div class="repete" id="repete" hidden></div>
-  <div id="destWrap" hidden><h3 class="dt">Mais pedidos</h3><div class="dest" id="dest"></div></div>
+  <div id="destWrap" class="destq" hidden><div class="dhd"><span class="dtag">★ Destaques</span><h3 class="dt">Os favoritos da semana</h3><p>Uma seleção especial. Estes e todos os outros produtos estão na lista completa logo abaixo.</p></div><div class="dest" id="dest"></div></div>
+  <h3 class="tl" id="tlTodos">Todos os produtos</h3>
   <div class="chips" id="chips" role="group" aria-label="Categorias"></div>
   <div class="grid" id="grid" aria-live="polite"></div>
 </section>
@@ -386,7 +387,7 @@ function grade(){
   const t=busca.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
   const l=prods.filter(p=>(cat==='Todos'||p.categoria===cat)&&(!t||(p.nome+' '+(p.categoria||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(t)));
   $('grid').innerHTML=l.length?l.map(card).join(''):'<div class="vazio">Nenhum produto encontrado. Tente outro nome ou fale com a gente no WhatsApp.</div>';
-  $('vsub').textContent=prods.length?`${prods.length} produtos para o seu comércio. Preço de atacado aplicado automaticamente.`:'';
+  $('vsub').textContent=prods.length?`${prods.length} produtos para o seu comércio. `+(prods.some(temPreco)?'Preço de atacado aplicado automaticamente.':'Preços em atualização: toque em Consultar para saber o valor.'):'';
 }
 function carrinho(){
   const ids=Object.keys(carr).filter(id=>carr[id]>0&&prods.some(p=>p.id===id));
@@ -471,8 +472,8 @@ let minimo=0;
 async function extras(){
   try{const r=await rpc('loja_resumo',{});if(r&&r.clientes){$('cfCli').textContent=r.clientes;$('cfBai').textContent=r.bairros;$('conf').hidden=false}minimo=+(r&&r.pedido_minimo)||0;carrinho()}catch(e){}
   try{let ids=await rpc('loja_mais_vendidos',{});ids=(ids||[]).filter(id=>prods.some(p=>p.id===id));
-    const reais=ids.length;if(ids.length<4)ids=[...ids,...prods.filter(p=>temPreco(p)&&!ids.includes(p.id)).map(p=>p.id)].slice(0,8);
-    if(ids.length){$('destWrap').querySelector('.dt').textContent=reais>=4?'Mais pedidos':'Destaques';$('dest').innerHTML=ids.map(id=>card(prods.find(p=>p.id===id))).join('');$('destWrap').hidden=false}}catch(e){}
+    const reais=ids.length;if(ids.length<4)ids=[...ids,...prods.filter(p=>p.foto_url&&(p.estoque==null||+p.estoque>0)&&!ids.includes(p.id)).sort((a,b)=>(+b.estoque||0)-(+a.estoque||0)).map(p=>p.id)].slice(0,6);
+    if(ids.length){$('destWrap').querySelector('.dt').textContent=reais>=4?'Os mais pedidos pelos nossos clientes':'Os favoritos da semana';$('dest').innerHTML=ids.map(id=>card(prods.find(p=>p.id===id))).join('');$('destWrap').hidden=false}}catch(e){}
   repete();
 }
 function repete(){
@@ -520,9 +521,9 @@ const KITS=[
  {n:'Biscoito de goma',t:'O carro-chefe',d:'Os dois tamanhos do Rio Real, a bolachinha de 35g e o biscoito de 70g.',i:[['9e93',3],['ff6c',2]]},
  {n:'Paçoqueiro',t:'Maior economia',d:'Seis potes de cada paçoca, com o preço de atacado nas duas.',i:[['a9a7',6],['d661',6]]}];
 const acha=id=>prods.find(p=>String(p.id).startsWith(id));
-function kits(){$('kgrid').innerHTML=KITS.map((k,ix)=>{const it=k.i.map(([id,q])=>[acha(id),q]).filter(x=>x[0]&&temPreco(x[0]));if(!it.length)return'';
+function kits(){const h=$('kgrid').innerHTML=KITS.map((k,ix)=>{const it=k.i.map(([id,q])=>[acha(id),q]).filter(x=>x[0]&&temPreco(x[0]));if(!it.length)return'';
   const tot=it.reduce((s,[p,q])=>s+preco(p,q)*q,0),cheio=it.reduce((s,[p,q])=>s+(+p.preco)*q,0);
-  return `<article class="kit"><span class="tag">${esc(k.t)}</span><h3>Kit ${esc(k.n)}</h3><p>${esc(k.d)}</p><ul>${it.map(([p,q])=>`<li>${q}× ${esc(p.nome.replace(/\s*\(.*\)$/,''))}</li>`).join('')}</ul><div class="vk"><b>${brl(tot)}</b>${cheio>tot?`<s>${brl(cheio)}</s><em>economia de ${brl(cheio-tot)}</em>`:''}</div><button class="btn blue" type="button" data-kit="${ix}">Colocar kit no pedido</button></article>`}).join('')}
+  return `<article class="kit"><span class="tag">${esc(k.t)}</span><h3>Kit ${esc(k.n)}</h3><p>${esc(k.d)}</p><ul>${it.map(([p,q])=>`<li>${q}× ${esc(p.nome.replace(/\s*\(.*\)$/,''))}</li>`).join('')}</ul><div class="vk"><b>${brl(tot)}</b>${cheio>tot?`<s>${brl(cheio)}</s><em>economia de ${brl(cheio-tot)}</em>`:''}</div><button class="btn blue" type="button" data-kit="${ix}">Colocar kit no pedido</button></article>`}).join('');$('kits').hidden=!h.trim();document.querySelectorAll('a[href="#kits"]').forEach(a=>a.style.display=h.trim()?'':'none')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-kit]');if(!b)return;KITS[+b.dataset.kit].i.forEach(([id,q])=>{const p=acha(id);if(p&&temPreco(p))carr[p.id]=(carr[p.id]||0)+q});salva();grade();carrinho();abre(true)});
 // ---------- você sabia ----------
 const CUR=[

@@ -75,6 +75,8 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
   - O front chama `functions/v1/loja-pagamento`, uma **Edge Function que ainda não existe**.
   - Enquanto ela não existe, a tela diz "Pedido registrado… pagamento online em ativação".
   - A tela consulta `loja_status` a cada 5 segundos.
+- **Destaques (12/12):** faixa azul com selo dourado "★ Destaque" em cada cartão e título "Todos os produtos" antes da grade, para não parecer produto repetido. Sem mais pedidos reais, mostra os 6 com foto e mais estoque. A seção de kits some quando nenhum kit tem preço.
+- **Preços zerados em 12/12** a pedido do Denison, até ele fechar os valores com o Vlamir. Os antigos estão em `config` id `backup-precos-2026-12-12`.
 - **Fotos:** `loja/fotos/` (1000×1000), tratadas pelo workflow `.github/workflows/fotos.yml` com `tools/fotos.py` (rembg, fundo azul de estúdio).
   - **Fotos já editadas pelo Denison (12/12):** entram com `python3 tools/fotos_prontas.py foto.jpg slug` (quadrado 1000×1000, foto inteira e bordas com a própria foto desfocada). O `foto_url` leva `?v=2` para furar o cache.
 
