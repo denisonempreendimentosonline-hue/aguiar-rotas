@@ -34,7 +34,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 14**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 16**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -157,3 +157,8 @@ Detalhes do banco: `docs/banco.md`.
 - No CRM, a aba Clientes tem o quadro "Roteiro da semana" e mostra a região de cada cliente.
 - **Zerado em 12/12:** visitas, dias, pedidos, itens, financeiro e transferências, além de `ultVenda`/`ultValor` dos clientes. A cópia de segurança fica em `config` id `backup-2026-12-12`.
 - Clientes excluídos na Rota somem do CRM, porque a tabela `clientes` é a mesma.
+
+## Fechamento do expediente (versão 16 da Rota)
+- Às 18h, se o dia teve pelo menos uma marcação real, os clientes da rota do dia ainda sem marcação viram `r:'nao_vis'` ("Não visitado", `auto:true`, hora 18:00) e o dia fica com `fechado:true`. Se o app não estava aberto, o fechamento acontece na próxima abertura, usando `dia.plano` (ids da rota, salvo a cada `saveDia`).
+- Dia sem nenhuma marcação (folga, feriado) não é fechado.
+- `nao_vis` não conta como visita: fica fora da contagem e do resumo da Rota, da "última visita" e do CRM (a consulta `vis` exclui esses registros). "Desfazer" em cada parada permite corrigir.

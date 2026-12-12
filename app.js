@@ -1,7 +1,7 @@
 {
 'use strict';
 const DN=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
-const RES={prosp:'Prospecção registrada',venda:'Houve venda',sem_venda:'Sem venda',fechado:'Fechado / ausente',pulou:'Pulou hoje'};
+const RES={prosp:'Prospecção registrada',venda:'Houve venda',sem_venda:'Sem venda',fechado:'Fechado / ausente',pulou:'Pulou hoje',nao_vis:'Não visitado'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -70,7 +70,7 @@ const store={
   async saveCfg(){cacheSave();if(sb){const{error}=await sb.from('config').upsert({id:'geral',data:cfg});if(error)throw error}},
   async saveProspect(p){const i=prospects.findIndex(x=>x.id===p.id);if(i<0)prospects.push(p);else prospects[i]=p;cacheSave();if(sb){const{error}=await sb.from('prospects').upsert({id:p.id,data:p});if(error)throw error}},
   async saveRota(dt){cacheSave();if(sb){const{error}=await sb.from('dias').upsert({id:'rota-'+dt,data:rotas[dt]||{}});if(error)throw error}},
-  async saveDia(){cacheSave();if(passado())recentes[dataReg]=dia;if(sb){const{error}=await sb.from('dias').upsert({id:dataReg,data:dia});if(error)throw error}},
+  async saveDia(){if(!passado()&&isHojeSel()&&ordem.length)dia.plano=planoIds();cacheSave();if(passado())recentes[dataReg]=dia;if(sb){const{error}=await sb.from('dias').upsert({id:dataReg,data:dia});if(error)throw error}},
   async loadRecentes(){if(!sb)return;const o=new Date();o.setDate(o.getDate()-14);const ini=o.getFullYear()+'-'+pad(o.getMonth()+1)+'-'+pad(o.getDate());const{data,error}=await sb.from('dias').select('id,data').gte('id',ini).lt('id',hoje());if(error)throw error;recentes={};(data||[]).forEach(x=>{if(x.data&&x.data.res&&Object.keys(x.data.res).length)recentes[x.id]=x.data})},
   async loadDia(){let d={};if(sb){const{data,error}=await sb.from('dias').select('data').eq('id',dataReg).maybeSingle();if(error)throw error;d=data?data.data:{}}else if(!passado()){try{d=(JSON.parse(localStorage.getItem(LS)||'{}').dias||{})[hoje()]||{}}catch(e){}}dia={kmIni:null,kmFim:null,gpsKm:0,res:{},...d}}
 };
@@ -92,7 +92,7 @@ const noDia=(c,d)=>{const r=regiaoDe(c);return r?(r.tipo==='semana'&&+r.dia===d)
 const regDoDia=d=>regioes().find(r=>r.tipo==='semana'&&+r.dia===d)||null;
 const rotRegiao=r=>r?(r.tipo==='semana'?DN[r.dia]:'a cada '+(r.cada||15)+' dias'):'';
 let ultVis={};
-async function carregarUltVis(){if(!sb)return;try{const o=new Date();o.setDate(o.getDate()-90);const{data}=await sb.from('crm_visitas').select('cliente_id,data').gte('data',o.getFullYear()+'-'+pad(o.getMonth()+1)+'-'+pad(o.getDate()));const m={};(data||[]).forEach(v=>{if(!m[v.cliente_id]||v.data>m[v.cliente_id])m[v.cliente_id]=v.data});ultVis=m;render()}catch(e){}}
+async function carregarUltVis(){if(!sb)return;try{const o=new Date();o.setDate(o.getDate()-90);const{data}=await sb.from('crm_visitas').select('cliente_id,data').neq('resultado','nao_vis').gte('data',o.getFullYear()+'-'+pad(o.getMonth()+1)+'-'+pad(o.getDate()));const m={};(data||[]).forEach(v=>{if(!m[v.cliente_id]||v.data>m[v.cliente_id])m[v.cliente_id]=v.data});ultVis=m;render()}catch(e){}}
 function ultRegiao(r){let u=null;clientes.forEach(c=>{if(ativo(c)&&regiaoDe(c)===r){const d=ultVis[c.id]||(dia.res[c.id]&&isHojeSel()?hoje():null);if(d&&(!u||d>u))u=d}});return u}
 const diasAte=iso=>iso?Math.round((new Date(hoje()+'T12:00')-new Date(iso+'T12:00'))/864e5):null;
 
@@ -141,7 +141,7 @@ function render(){
   const{sem,start,fora}=rotaDoDia();renderCtl(fora);
   const km=kmPlano(start),litros=km/(+cfg.consumo||10),custo=litros*(+cfg.preco||0);
   const min=Math.round(km/(+cfg.vel||25)*60+ordem.length*(+cfg.par||10));
-  const nf=ordem.filter(c=>dia.res[c.id]).length,vendas=ordem.filter(c=>dia.res[c.id]&&dia.res[c.id].r==='venda');
+  const nf=ordem.filter(c=>dia.res[c.id]&&dia.res[c.id].r!=='nao_vis').length,vendas=ordem.filter(c=>dia.res[c.id]&&dia.res[c.id].r==='venda');
   $('kpis').innerHTML=`<div><b>${ordem.length}</b><span>paradas na ${DN[diaSem].toLowerCase()}</span></div><div><b>${num(km)} km</b><span>${Math.floor(min/60)}h${pad(min%60)} estimados (${ordem.length} paradas × ${+cfg.par||10} min + trânsito)</span></div><div><b>${brl(custo)}</b><span>gasolina: ${num(km)} km ÷ ${num(+cfg.consumo||10)} km/l = ${num(litros)} litros</span></div><div><b>${nf}/${ordem.length}</b><span>${isHojeSel()?vendas.length+' com venda hoje':'visitadas'}</span></div>`;
   let w='';
   if(!start)w+=`<div class="warn">Cadastre o ponto de partida em Ajustes para a rota começar dele.</div>`;
@@ -350,7 +350,24 @@ function autoInicio(c){
   startGps();
   toast('Você esqueceu de iniciar a rota, então eu iniciei agora. Contei '+num(dia.kmEstim||0)+' km de casa até aqui.',7000);
 }
+const FIM_EXP=18*60;
+const reais=d=>Object.values((d&&d.res)||{}).filter(x=>x.r!=='nao_vis').length;
+function planoIds(){return ordem.filter(c=>clientes.some(k=>k.id===c.id)).map(c=>c.id)}
+function marcaNaoVis(d,ids){let n=0;d.res=d.res||{};(ids||[]).forEach(id=>{if(!d.res[id]&&clientes.some(c=>c.id===id)){d.res[id]={r:'nao_vis',h:'18:00',auto:true};n++}});d.fechado=true;return n}
+function fechaExpediente(){
+  if(passado()||!isHojeSel()||dia.fechado||!reais(dia))return;
+  const n=new Date();if(n.getHours()*60+n.getMinutes()<FIM_EXP)return;
+  const q=marcaNaoVis(dia,planoIds());
+  store.saveDia().catch(()=>{});render();
+  if(q)toast('Expediente encerrado às 18h: '+q+' cliente(s) sem marcação ficaram como <b>Não visitado</b>. Se visitou algum, toque em Desfazer nele e registre.',9000);
+}
+async function fechaDiasAnteriores(){
+  if(!sb)return;
+  for(const iso of Object.keys(recentes)){const d=recentes[iso];if(d.fechado||!reais(d)||!Array.isArray(d.plano))continue;
+    marcaNaoVis(d,d.plano);try{await sb.from('dias').upsert({id:iso,data:d})}catch(e){}}
+}
 function checaFimDia(){
+  fechaExpediente();
   if(passado()||!isHojeSel()||!dia.inicio||dia.fim)return;
   const n=new Date(),min=n.getHours()*60+n.getMinutes();if(min<18*60+30)return;
   const parado=Date.now()-lastMove>20*60*1000&&Date.now()-lastReg>20*60*1000;
@@ -582,7 +599,7 @@ $('fImp').addEventListener('submit',async e=>{e.preventDefault();const ls=$('tIm
 
 // ---------- resumo do dia
 function kmReal(){const a=+dia.kmIni,b=+dia.kmFim;if(a&&b&&b>a)return{km:b-a,fonte:'painel do carro'};if(dia.gpsKm>0.1)return{km:dia.gpsKm,fonte:'GPS'};return null}
-const totDia=d=>{const cs=Object.entries(d.res||{}).filter(([id])=>clientes.some(c=>c.id===id));const v=cs.filter(([,x])=>x.r==='venda');return{n:cs.length,nv:v.length,tot:v.reduce((s,[,x])=>s+(+x.v||0),0)}};
+const totDia=d=>{const cs=Object.entries(d.res||{}).filter(([id,x])=>x.r!=='nao_vis'&&clientes.some(c=>c.id===id));const v=cs.filter(([,x])=>x.r==='venda');return{n:cs.length,nv:v.length,tot:v.reduce((s,[,x])=>s+(+x.v||0),0)}};
 const rotDia=iso=>'rota de '+DNL[dowISO(iso)]+', '+fmtData(iso);
 function lancadosHoje(){return Object.keys(recentes).sort().map(iso=>{const its=Object.entries(recentes[iso].res||{}).filter(([id,x])=>x.pd===hoje()&&clientes.some(c=>c.id===id));return{iso,its}}).filter(x=>x.its.length)}
 function textoLancados(){const l=lancadosHoje();if(!l.length)return'';return'\n\n*Lançado hoje de dias anteriores*\n'+l.map(({iso,its})=>{const v=its.filter(([,x])=>x.r==='venda');return`_${rotDia(iso).replace(/^r/,'R')}_ · ${its.length} visita(s), ${v.length} venda(s) (${brl(v.reduce((s,[,x])=>s+(+x.v||0),0))})\n`+its.map(([id,x])=>`${clientes.find(c=>c.id===id).nome}: ${RES[x.r]}${x.v?' '+brl(x.v):''}`).join('\n')}).join('\n\n')}
@@ -594,10 +611,10 @@ function renderDiasResumo(){
   $('rdias').innerHTML=h;
 }
 function textoResumo(){
-  const ids=Object.keys(dia.res),cs=ids.map(id=>[clientes.find(c=>c.id===id),dia.res[id]]).filter(x=>x[0]).sort((a,b)=>a[1].h.localeCompare(b[1].h));
+  const ids=Object.keys(dia.res),todos=ids.map(id=>[clientes.find(c=>c.id===id),dia.res[id]]).filter(x=>x[0]).sort((a,b)=>a[1].h.localeCompare(b[1].h)),cs=todos.filter(x=>x[1].r!=='nao_vis'),nv=todos.filter(x=>x[1].r==='nao_vis');
   const v=cs.filter(x=>x[1].r==='venda'),tot=v.reduce((s,x)=>s+(+x[1].v||0),0),kr=kmReal();
   const l=kr?kr.km/(+cfg.consumo||10):0;
-  return{cs,v,tot,kr,l,txt:`*Aguiar · Resumo da ${rotuloData()}*\n`+(passado()?`(preenchido em ${fmtData(hoje())})\n`:'')+`Visitas: ${cs.length}\nCom venda: ${v.length} (${brl(tot)})\nSem venda/fechado: ${cs.length-v.length}\n`+(kr?`Km rodados: ${num(kr.km)} (${kr.fonte})\nGasolina: ${num(l)} L · ${brl(l*cfg.preco)}\n`:'')+'\n'+cs.map(x=>`${x[1].h} ${x[0].nome}: ${RES[x[1].r]}${x[1].v?' '+brl(x[1].v):''}${x[1].f?' ('+(FNOME[x[1].f]||x[1].f)+')':''}`).join('\n')+(passado()?'':textoLancados())};
+  return{cs,v,tot,kr,l,nv,txt:`*Aguiar · Resumo da ${rotuloData()}*\n`+(passado()?`(preenchido em ${fmtData(hoje())})\n`:'')+`Visitas: ${cs.length}\nCom venda: ${v.length} (${brl(tot)})\nSem venda/fechado: ${cs.length-v.length}\n`+(nv.length?`Não visitados: ${nv.length} (sem marcação até as 18h)\n`:'')+(kr?`Km rodados: ${num(kr.km)} (${kr.fonte})\nGasolina: ${num(l)} L · ${brl(l*cfg.preco)}\n`:'')+'\n'+cs.map(x=>`${x[1].h} ${x[0].nome}: ${RES[x[1].r]}${x[1].v?' '+brl(x[1].v):''}${x[1].f?' ('+(FNOME[x[1].f]||x[1].f)+')':''}`).join('\n')+(passado()?'':textoLancados())};
 }
 let contasCRM=null;
 async function caixa(){
@@ -645,6 +662,7 @@ function renderResumo(){
   if(document.activeElement!==$('kmIni'))$('kmIni').value=dia.kmIni??'';if(document.activeElement!==$('kmFim'))$('kmFim').value=dia.kmFim??'';
   $('kmNote').textContent=(dia.gpsKm>0.1?'GPS marcou '+num(dia.gpsKm)+' km '+(passado()?'nesse dia':'hoje')+(dia.kmEstim?' (inclui '+num(dia.kmEstim)+' km estimados: '+(dia.estimNotas||[]).join('; ')+')':'')+'. ':'')+(dia.autoIni?'Rota iniciada automaticamente às '+dia.inicio+'. ':'')+(dia.autoFim?'Pausada automaticamente às '+dia.fim+'. ':'')+'O km do painel é o número mais exato. Se ficar em branco, o app usa o do GPS.';
   $('rList').innerHTML=r.cs.length?`<table><thead><tr><th>Hora</th><th>Cliente</th><th>Resultado</th><th class="n">Valor</th></tr></thead><tbody>${r.cs.map(x=>`<tr><td>${esc(x[1].h)}</td><td>${esc(x[0].nome)}${x[1].obs?'<br><span class="sub">'+esc(x[1].obs)+'</span>':''}</td><td>${esc(RES[x[1].r])}${x[1].f?'<br><span class="sub">'+esc(FNOME[x[1].f]||x[1].f)+'</span>':''}</td><td class="n">${x[1].v?brl(x[1].v):''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma visita registrada '+(passado()?'nesse dia':'hoje')+'.</div>';
+  if(r.nv.length)$('rList').insertAdjacentHTML('beforeend',`<p class="note" style="margin-top:10px"><b>Não visitados (${r.nv.length}):</b> ${r.nv.map(x=>esc(x[0].nome)).join(', ')}. Ficaram sem marcação até as 18h e não contam como visita.</p>`);
   $('bWpp').href='https://wa.me/?text='+encodeURIComponent(r.txt);
 }
 let kmT;['kmIni','kmFim'].forEach(id=>$(id).addEventListener('input',()=>{dia[id]=$(id).value?+$(id).value:null;clearTimeout(kmT);kmT=setTimeout(()=>{store.saveDia().catch(falha);renderResumo()},800)}));
@@ -678,14 +696,14 @@ async function entrar(){
   cacheLoad();fillCfg();render();
   try{await store.load();$('status').textContent=sb?'Sincronizado':'Prévia: dados só neste aparelho'}catch(e){$('status').textContent='Sem internet: mostrando a última cópia'}
   carregarNotas();carregarUltVis();
-  try{await store.loadRecentes()}catch(e){}
-  fillCfg();render();
+  try{await store.loadRecentes();await fechaDiasAnteriores()}catch(e){}
+  fillCfg();render();fechaExpediente();
 }
 async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 15';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 16';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;

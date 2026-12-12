@@ -89,7 +89,7 @@ const Q={
   int:"select coalesce(json_agg(i),'[]') x from (select * from crm_interacoes order by quando desc limit 800) i",
   contas:"select coalesce(json_agg(c order by ordem),'[]') x from crm_contas c",
   transf:"select coalesce(json_agg(t order by data desc, criado_em desc),'[]') x from crm_transferencias t",
-  vis:"select coalesce(json_agg(v),'[]') x from (select * from crm_visitas order by data desc, hora desc limit 3000) v",
+  vis:"select coalesce(json_agg(v),'[]') x from (select * from crm_visitas where resultado is distinct from 'nao_vis' order by data desc, hora desc limit 3000) v",
   itens:"select coalesce(json_agg(json_build_object('p',pedido_id,'pr',produto_id,'d',descricao,'q',qtd,'v',subtotal)),'[]') x from crm_pedido_itens",
   fincfg:"select coalesce((select data from config where id='financeiro'),'{}'::jsonb) x",
   geral:"select coalesce((select data from config where id='geral'),'{}'::jsonb) x",
@@ -138,7 +138,7 @@ const statusRota=e=>e==='cliente'?'cliente':e==='sem_interesse'?'sem_interesse':
 const SIT=[['parceiro','Parceiro ativo'],['oportunidade','Oportunidade'],['contato','Em contato'],['negociando','Negociando'],['descartado','Descartado']];
 const STP={orcamento:'Orçamento',confirmado:'Confirmado',entregue:'Entregue',cancelado:'Cancelado'};
 const ORI={crm:'CRM',rota:'App Rota',site:'Site'};
-const RES={venda:'Venda',sem_venda:'Sem venda',fechado:'Fechado/ausente',pulou:'Pulou',prosp:'Prospecção'};
+const RES={venda:'Venda',sem_venda:'Sem venda',fechado:'Fechado/ausente',pulou:'Pulou',prosp:'Prospecção',nao_vis:'Não visitado'};
 const FORMAS=['Pix','Dinheiro','Boleto','Cartão','Transferência','A prazo (fiado)'];
 const CAT_PAGAR=['Combustível','Manutenção do carro','Compra de mercadoria','Taxas da maquininha','Aluguel','Telefone/internet','Impostos','Pró-labore','Retirada pessoal','Outros'];
 
