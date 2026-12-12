@@ -41,7 +41,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
   - escolha de produtos com preço de atacado automático e aviso de estoque;
   - **venda (versão 12, 12/12):** os produtos e a quantidade são **obrigatórios** quando há catálogo. O valor vem da soma dos produtos e fica travado. Produto sem preço no cadastro pede o preço por unidade na hora;
   - pergunta obrigatória **"Esse cliente emite nota fiscal?"**. A resposta fica gravada no cliente (`semNota`, `nfOk`), vem marcada nas próximas vendas e decide se o pedido entra em Notas como `pendente` ou `dispensada`. O cliente é salvo **antes** do dia, porque o `crm_sync_dia` lê o `semNota` do cliente;
-  - **baixa de estoque:** é feita no banco (gatilho `crm_estoque_itens`) quando o pedido está `confirmado` ou `entregue`. Venda da Rota já entra como `entregue`. Só baixa produto com `estoque` preenchido, e hoje **nenhum** tem;
+  - **baixa de estoque:** é feita no banco (gatilho `crm_estoque_itens`) quando o pedido está `confirmado` ou `entregue`. Venda da Rota já entra como `entregue`. Só baixa produto com `estoque` preenchido. **Estoque lançado em 12/12** em potes/pacotes (caixa da Amendolândia = 6 potes): 14 produtos têm estoque, os outros seguem sem controle (`null`);
   - botão "Depositei na Caixa";
   - aba **Notas**: fila de notas pendentes, emitidas e enviadas, com atalho para a Sefaz, botões de copiar campo a campo, envio do PDF para o storage e envio por WhatsApp;
   - **início e fim automáticos da rota:**
