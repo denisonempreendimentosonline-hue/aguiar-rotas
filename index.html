@@ -212,9 +212,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
       <div><label for="cPreco">Preço da gasolina (R$/litro)</label><input id="cPreco" type="number" step="0.01" min="1" max="20"></div></div>
       <p class="note">Kia Cerato com gasolina faz em média 9 a 11 km/l na cidade. Gasolina em Aracaju: R$ 6,84 na média da ANP (29/11 a 05/12/2026).</p>
       <h2 style="margin-top:24px">Rota</h2>
-      <div class="two"><div><label for="cVel">Velocidade média (km/h)</label><input id="cVel" type="number" min="5" max="80"></div>
+      <div class="two"><div><label for="cVel">Velocidade média no trânsito (km/h)</label><input id="cVel" type="number" min="5" max="80"></div>
       <div><label for="cPar">Minutos por parada</label><input id="cPar" type="number" min="1" max="120"></div>
       <div><label for="cRaio">Aviso de chegada (metros)</label><input id="cRaio" type="number" min="30" max="500"></div></div>
+      <p class="note">A velocidade e os minutos por parada só servem para calcular o <b>tempo</b> do dia. A gasolina sai dos <b>quilômetros da rota</b> (calculados pelo mapa, da base até o último cliente e de volta) divididos pelo consumo do carro, vezes o preço do litro.</p>
       <h2 style="margin-top:24px">Notas fiscais</h2>
       <label for="cNfUrl">Link do emissor de notas (portal da Sefaz)</label><input id="cNfUrl" type="url" placeholder="https://www.sefaz.se.gov.br">
       <p class="note">Cole aqui o endereço da página onde você emite as notas. O botão "Abrir emissor de notas" vai direto para ela.</p>
@@ -331,10 +332,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="config.js?v=14"></script>
+<script src="config.js?v=15"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=14"></script>
-<script src="app.js?v=14"></script>
-<script src="importar.js?v=14"></script>
+<script src="geo.js?v=15"></script>
+<script src="app.js?v=15"></script>
+<script src="importar.js?v=15"></script>
 </body>
 </html>

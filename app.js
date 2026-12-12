@@ -142,7 +142,7 @@ function render(){
   const km=kmPlano(start),litros=km/(+cfg.consumo||10),custo=litros*(+cfg.preco||0);
   const min=Math.round(km/(+cfg.vel||25)*60+ordem.length*(+cfg.par||10));
   const nf=ordem.filter(c=>dia.res[c.id]).length,vendas=ordem.filter(c=>dia.res[c.id]&&dia.res[c.id].r==='venda');
-  $('kpis').innerHTML=`<div><b>${ordem.length}</b><span>paradas na ${DN[diaSem].toLowerCase()}</span></div><div><b>${num(km)} km</b><span>${Math.floor(min/60)}h${pad(min%60)} estimados</span></div><div><b>${brl(custo)}</b><span>gasolina, ${num(litros)} litros</span></div><div><b>${nf}/${ordem.length}</b><span>${isHojeSel()?vendas.length+' com venda hoje':'visitadas'}</span></div>`;
+  $('kpis').innerHTML=`<div><b>${ordem.length}</b><span>paradas na ${DN[diaSem].toLowerCase()}</span></div><div><b>${num(km)} km</b><span>${Math.floor(min/60)}h${pad(min%60)} estimados (${ordem.length} paradas × ${+cfg.par||10} min + trânsito)</span></div><div><b>${brl(custo)}</b><span>gasolina: ${num(km)} km ÷ ${num(+cfg.consumo||10)} km/l = ${num(litros)} litros</span></div><div><b>${nf}/${ordem.length}</b><span>${isHojeSel()?vendas.length+' com venda hoje':'visitadas'}</span></div>`;
   let w='';
   if(!start)w+=`<div class="warn">Cadastre o ponto de partida em Ajustes para a rota começar dele.</div>`;
   if(sem.length&&!editRota)w+=`<div class="warn">${sem.length} cliente(s) sem endereço nem bairro ficaram no fim: ${sem.map(c=>esc(c.nome)).join(', ')}. Toque em Editar para completar.</div>`;
@@ -685,7 +685,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 14';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 15';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
