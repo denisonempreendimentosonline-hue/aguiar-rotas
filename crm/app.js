@@ -368,6 +368,64 @@ function dlgMargem(){
   $('fMg').onsubmit=e=>{e.preventDefault();const v=numIn(val('mgVal'));if(v==null||v<=0||v>=100){toast('Digite a margem em %, entre 1 e 99.');return}grava(v)};
   if($('mgDel'))$('mgDel').onclick=()=>grava(null);
 }
+
+// ---------- contas fixas e retirada (config.financeiro.fixas / .prolabore)
+const FIXAS_PADRAO=[{id:'gas',nome:'Gasolina do mês',cat:'Combustível',dia:28,valor:null},{id:'das',nome:'DAS do MEI',cat:'Impostos',dia:20,valor:null},{id:'tel',nome:'Celular e internet',cat:'Telefone/internet',dia:10,valor:null},{id:'car',nome:'Manutenção do carro (reserva)',cat:'Manutenção do carro',dia:28,valor:null}];
+const finCfg=()=>(S.fincfg&&!Array.isArray(S.fincfg))?S.fincfg:{};
+const fixas=()=>Array.isArray(finCfg().fixas)?finCfg().fixas:FIXAS_PADRAO;
+const prolab=()=>({valor:null,dia:5,...(finCfg().prolabore||{})});
+const diaMes=(ym,d)=>{const[y,m]=ym.split('-').map(Number);const ult=new Date(y,m,0).getDate();return ym+'-'+pad(Math.min(Math.max(1,+d||1),ult))};
+const itensFixos=()=>[...fixas().map(f=>({...f,ret:false})),{id:'prolabore',nome:'Retirada para a casa (pró-labore)',cat:'Pró-labore',...prolab(),ret:true}];
+const lancFixa=(id,ym)=>S.fin.find(f=>f.tipo==='pagar'&&f.obs==='fixa:'+id+':'+ym);
+let fixasGeradas='';
+async function gerarFixas(){
+  const ym=hoje().slice(0,7);if(DEMO||fixasGeradas===ym)return;fixasGeradas=ym;
+  const inter=(S.contas.find(c=>c.ativo&&c.integracao==='inter')||{}).id||null;
+  const q=itensFixos().filter(f=>+f.valor>0&&!lancFixa(f.id,ym)).map(f=>ins('crm_financeiro',{tipo:'pagar',descricao:f.nome,categoria:f.cat,valor:+f.valor,vencimento:diaMes(ym,f.dia),conta_id:inter,obs:'fixa:'+f.id+':'+ym}).replace(/ returning id$/,''));
+  if(q.length)try{await salvar(q.join(';\n'),['fin'],'Contas fixas de '+MES[+ym.slice(5)-1]+' lançadas no Financeiro')}catch(x){}
+}
+function boxFixas(){
+  const h=hoje(),ym=h.slice(0,7),its=itensFixos();
+  const r=resultado(ym+'-01',diaMes(ym,31));
+  const lin=its.map(f=>{const l=lancFixa(f.id,ym),v=l?+l.valor:+f.valor||0,ven=diaMes(ym,f.dia);
+    const st=!(+f.valor>0)&&!l?'<span class="tag g">falta o valor</span>':l&&l.pago_em?'<span class="tag ok">paga</span>':ven<h?'<span class="tag bad">vencida</span>':'<span class="tag">em aberto</span>';
+    return`<tr${f.ret?' class="res"':''}><td>Dia ${pad(+f.dia||1)}</td><td>${esc(f.nome)}<div class="sub">${esc(f.cat)}</div></td><td class="n">${v>0?brl(v):'—'}</td><td>${st}${l&&!l.pago_em?` <button class="btn sm" data-fb="${esc(l.id)}">Paguei</button>`:''}</td></tr>`}).join('');
+  const totF=its.filter(f=>!f.ret).reduce((s,f)=>{const l=lancFixa(f.id,ym);return s+(l?+l.valor:+f.valor||0)},0);
+  const pl=+prolab().valor||0;
+  let cobre='';
+  if(pl>0&&r.ok){const sobra=r.ll-pl;cobre=sobra>=0?`<p style="margin:10px 0 0;color:var(--ok)">O lucro de ${MES[+ym.slice(5)-1]} até agora (${brl(r.ll)}) já cobre a retirada de ${brl(pl)}. Sobram ${brl(sobra)} na empresa.</p>`:`<p class="down" style="margin:10px 0 0">O lucro de ${MES[+ym.slice(5)-1]} até agora (${brl(r.ll)}) ainda não cobre a retirada de ${brl(pl)}: faltam ${brl(-sobra)}.</p>`}
+  else if(pl>0)cobre=`<p class="sub" style="margin:10px 0 0">Para saber se o lucro cobre a retirada, cadastre o custo dos produtos ou a margem média.</p>`;
+  return`<div class="box" style="margin-top:18px"><div class="row sp"><h3 style="margin:0">Contas fixas e retirada · ${MES[+ym.slice(5)-1]}</h3><button class="btn sm" id="fnFx">Editar contas fixas</button></div>
+  <p class="sub" style="margin:6px 0 0">Cadastre cada conta uma vez, com valor e dia. Todo mês o CRM lança sozinho em "Contas a pagar", saindo do Inter. A retirada entra como Pró-labore: fica fora das despesas e não mexe no lucro.</p>
+  <div class="scroll"><table class="stack" style="margin-top:8px"><thead><tr><th>Vence</th><th>Conta</th><th class="n">Valor</th><th>Situação</th></tr></thead><tbody>${lin}</tbody></table></div>
+  <p style="margin:10px 0 0"><b>${brl(totF)}</b> <span class="sub">de contas fixas no mês</span>${pl>0?` · <b>${brl(pl)}</b> <span class="sub">de retirada no dia ${pad(+prolab().dia||5)}</span>`:' · <span class="sub">retirada ainda sem valor</span>'}</p>${cobre}</div>`;
+}
+function dlgFixas(){
+  const l=fixas().map(f=>({...f})),pl=prolab();
+  const cats=CAT_PAGAR.filter(c=>c!=='Compra de mercadoria'&&!RETIR.includes(c));
+  const linha=(f,i)=>`<tr><td><input data-fn="${i}" value="${esc(f.nome)}" aria-label="Nome da conta"></td><td><select data-fc="${i}" aria-label="Categoria">${cats.map(c=>`<option ${c===f.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></td><td><input data-fd="${i}" inputmode="numeric" value="${esc(f.dia)}" style="width:64px" aria-label="Dia do vencimento"></td><td><input data-fv="${i}" inputmode="decimal" value="${f.valor!=null?String(f.valor).replace('.',','):''}" placeholder="a preencher" style="width:110px" aria-label="Valor"></td><td><button type="button" class="btn sm" data-fr="${i}" aria-label="Tirar conta">×</button></td></tr>`;
+  abrirDlg(`${cab('Contas fixas e retirada','O que a empresa paga todo mês e quanto vai para a casa')}<div class="in">
+    <div class="scroll"><table><thead><tr><th>Conta</th><th>Categoria</th><th>Dia</th><th>Valor (R$)</th><th></th></tr></thead><tbody id="fxL">${l.map(linha).join('')}</tbody></table></div>
+    <p><button type="button" class="btn sm" id="fxAdd">+ Adicionar conta</button></p>
+    <h3>Retirada para a casa (pró-labore)</h3>
+    <div class="f2"><div><label for="plV">Valor por mês (R$)</label><input id="plV" inputmode="decimal" value="${pl.valor!=null?String(pl.valor).replace('.',','):''}" placeholder="a preencher"></div><div><label for="plD">Dia da retirada</label><input id="plD" inputmode="numeric" value="${esc(pl.dia)}"></div></div>
+    <p class="note">A retirada sai do Inter para a conta pessoal. Deixe o valor em branco enquanto não estiver definido: o CRM só lança o que tem valor.</p>
+    <div class="row sp" style="margin-top:14px"><span></span><div class="row"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri" id="fxOk">Salvar</button></div></div></div>`,true);
+  const ler=()=>l.map((f,i)=>({id:f.id,nome:(document.querySelector(`[data-fn="${i}"]`)||{}).value?.trim()||f.nome,cat:(document.querySelector(`[data-fc="${i}"]`)||{}).value||f.cat,dia:Math.min(31,Math.max(1,parseInt((document.querySelector(`[data-fd="${i}"]`)||{}).value)||1)),valor:numIn((document.querySelector(`[data-fv="${i}"]`)||{}).value),fora:f.fora}));
+  const redraw=()=>{const cur=ler();cur.forEach((x,i)=>Object.assign(l[i],x));$('fxL').innerHTML=l.map((f,i)=>f.fora?'':linha(f,i)).join('');bind()};
+  const bind=()=>$('fxL').querySelectorAll('[data-fr]').forEach(b=>b.onclick=()=>{l[+b.dataset.fr].fora=true;redraw()});
+  bind();
+  $('fxAdd').onclick=()=>{const cur=ler();cur.forEach((x,i)=>Object.assign(l[i],x));l.push({id:'f'+Date.now().toString(36),nome:'Nova conta',cat:'Outros',dia:10,valor:null});$('fxL').innerHTML=l.map((f,i)=>f.fora?'':linha(f,i)).join('');bind()};
+  $('fxOk').onclick=async()=>{
+    const novas=ler().filter(f=>!f.fora).map(({fora,...f})=>f);
+    const o={fixas:novas,prolabore:{valor:numIn(val('plV')),dia:Math.min(31,Math.max(1,parseInt(val('plD'))||5))}};
+    const ym=hoje().slice(0,7),q=[`insert into config(id,data) values ('financeiro',${J(o)}) on conflict (id) do update set data=coalesce(config.data,'{}'::jsonb)||excluded.data`];
+    const todas=[...novas,{id:'prolabore',nome:'Retirada para a casa (pró-labore)',cat:'Pró-labore',...o.prolabore}];
+    todas.forEach(f=>{const lf=lancFixa(f.id,ym);if(lf&&!lf.pago_em){if(+f.valor>0)q.push(upd('crm_financeiro',lf.id,{descricao:f.nome,categoria:f.cat,valor:+f.valor,vencimento:diaMes(ym,f.dia)}));else q.push(`delete from crm_financeiro where id=${L(lf.id)}`)}});
+    S.fin.filter(f=>f.tipo==='pagar'&&!f.pago_em&&String(f.obs||'').startsWith('fixa:')&&f.obs.endsWith(':'+ym)&&!todas.some(t=>f.obs==='fixa:'+t.id+':'+ym)).forEach(f=>q.push(`delete from crm_financeiro where id=${L(f.id)}`));
+    try{await salvar(q.join(';\n'),['fincfg','fin'],'Contas fixas salvas');fixasGeradas='';fechar();gerarFixas()}catch(x){}
+  };
+}
 function caixaLucro(P,ctx){
   const r=resultado(P.a,P.b);
   const linha=(t,v,p,cls,sub)=>`<tr class="${cls||''}"><td>${t}${sub?`<div class="sub">${sub}</div>`:''}</td><td class="n">${v}</td><td class="n sub">${p||''}</td></tr>`;
@@ -846,6 +904,7 @@ function vFin(){
       <p class="note">O número à direita é o saldo previsto no fim de cada semana, partindo do total disponível de hoje. A primeira semana inclui o que já venceu.</p></div>
     <div class="box"><h3>Cobranças</h3><p style="margin:0 0 6px"><b style="font-size:22px">${brl(devT)}</b> <span class="sub">em aberto com clientes</span></p>${devA?`<p class="down" style="margin:0 0 10px">${brl(devA)} em atraso, ${dev.filter(d=>d.atrasado>0).length} cliente(s)</p>`:'<p class="sub" style="margin:0 0 10px">Nada em atraso.</p>'}<button class="btn sm" id="fnCob">Abrir cobranças</button></div>
   </div>
+  ${boxFixas()}
   <div class="kpis" style="margin-top:18px"><div><span>Recebido em ${MES[+ym.slice(5)-1]}</span><b class="up">${brlK(recMes)}</b></div><div><span>Pago em ${MES[+ym.slice(5)-1]}</span><b>${brlK(pagMes)}</b></div><div><span>Resultado do mês</span><b class="${recMes-pagMes<0?'down':''}">${brlK(recMes-pagMes)}</b><em>entradas menos saídas realizadas</em></div><div><span>${emMaos?'Dinheiro em mãos':'Em aberto'}</span><b>${emMaos?brl(sd[emMaos.id]||0):brlK(devT)}</b><em>${emMaos?'ainda não depositado':''}</em></div></div>
   <h3>Lançamentos</h3>
   ${chips('fnT',[['receber','Contas a receber'],['pagar','Contas a pagar']],fFinT)}
@@ -858,7 +917,8 @@ function vFin(){
   onChips('fnT',v=>{fFinT=v;vFin()});onChips('fnS',v=>{fFinS=v;vFin()});
   if($('fnMes'))$('fnMes').onchange=e=>{fFinM=e.target.value;vFin()};
   $('v-fin').querySelectorAll('#fnPer [data-p]').forEach(b=>b.onclick=()=>{dP=b.dataset.p;vFin()});$('v-fin').querySelectorAll('[data-mg]').forEach(b=>b.onclick=dlgMargem);$('v-fin').querySelectorAll('[data-irp]').forEach(b=>b.onclick=()=>irPara('produtos'));
-  $('fnPag').onclick=()=>dlgFin(null,'pagar');$('fnRec').onclick=()=>dlgFin(null,'receber');$('fnTr').onclick=()=>dlgTransf();$('fnContas').onclick=()=>dlgContas();$('fnCob').onclick=()=>irPara('cobr');
+  $('fnPag').onclick=()=>dlgFin(null,'pagar');$('fnRec').onclick=()=>dlgFin(null,'receber');$('fnTr').onclick=()=>dlgTransf();$('fnContas').onclick=()=>dlgContas();$('fnCob').onclick=()=>irPara('cobr');$('fnFx').onclick=dlgFixas;
+  $('v-fin').querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>dlgBaixa(S.fin.find(f=>f.id===b.dataset.fb)));gerarFixas();
   $('v-fin').querySelectorAll('[data-fe]').forEach(b=>b.onclick=()=>dlgFin(S.fin.find(f=>f.id===b.dataset.fe)));
   $('v-fin').querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>dlgSaldo(contaPor(b.dataset.cs)));
   $('v-fin').querySelectorAll('[data-tx]').forEach(b=>b.onclick=async()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Excluir?';return}try{await salvar(`delete from crm_transferencias where id=${L(b.dataset.tx)}`,['transf'],'Transferência excluída')}catch(x){}});

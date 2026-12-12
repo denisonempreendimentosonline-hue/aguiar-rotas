@@ -97,6 +97,11 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
   - despesas = `crm_financeiro` do tipo pagar, **sem** "Compra de mercadoria", que já está no custo;
   - "Pró-labore" e "Retirada pessoal" ficam separados como retiradas.
   - Hoje **nenhum produto tem custo** e não há margem: o lucro aparece como "—" de propósito.
+- **Contas fixas e retirada** (Financeiro, 12/12): ficam em `config.financeiro.fixas` (lista com id, nome, cat, dia, valor) e `config.financeiro.prolabore` (valor, dia).
+  - Ao abrir o Financeiro, o CRM lança em `crm_financeiro` (tipo pagar, conta Inter) as do mês corrente que têm valor e ainda não foram lançadas. A marca é `obs = 'fixa:<id>:<AAAA-MM>'`.
+  - Editar uma conta fixa atualiza o lançamento do mês, se ainda não foi pago. A retirada usa a categoria Pró-labore, então fica fora das despesas.
+  - Começa com valores em branco ("falta o valor"): Gasolina, DAS do MEI, Celular e internet, Manutenção do carro e a retirada no dia 5.
+- **Contas:** Inter PJ é o caixa da empresa. A Caixa (depósitos) é conta de passagem: o dinheiro é depositado e transferido ao Inter. Depósito e transferência entram em `crm_transferencias` e não contam como venda, despesa ou retirada.
 
 ## Pendências (em ordem de prioridade)
 
