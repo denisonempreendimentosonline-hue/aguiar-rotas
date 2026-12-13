@@ -34,7 +34,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 19**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 20**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -180,6 +180,7 @@ Detalhes do banco: `docs/banco.md`.
 - **Estoque acabando:** aviso vermelho no topo da aba Rota (`#estBox`, `renderEstoque()`), aviso uma vez por dia ao abrir e aviso depois de uma venda que deixa o produto baixo. Também aparece no CRM (Visão geral, `boxEstoque()`), com a mesma regra.
   - Regra: estoque ≤ limite. O limite é `config geral.estoqueMin[produtoId]` (definido no CRM, na ficha do produto, campo "Avisar quando sobrar") ou, se não houver, o maior entre `geral.estoqueAviso` (padrão 5, em Ajustes da Rota) e uma semana de venda (itens de pedidos confirmados/entregues nos últimos 30 dias ÷ 30 × 7).
   - "Já pedi" grava `geral.estoquePedido[produtoId] = {em, est}`; o aviso some da lista de pendentes até o estoque subir. Botões de WhatsApp do fornecedor (`crm_distribuidores.telefone` do `distribuidor_id` do produto) e "Mandar a lista no WhatsApp". Hoje quase nenhum produto tem fornecedor ou telefone no cadastro.
+  - **Lembrar mais tarde (versão 20):** o botão guarda `localStorage aguiar-estsoneca` (agora + 60 min, por aparelho). Enquanto isso o quadro vira uma linha (`.estMini`, "N produto(s) acabando · lembro de novo às HH:MM · Ver"). Um `setInterval` de 1 minuto reabre o quadro e mostra um aviso quando a hora passa. Se todos os produtos já foram pedidos, fica só a linha.
   - A Rota grava esses campos com `saveCfgKeys()`, que lê o `geral` do banco e mescla antes de salvar.
 - **Dia de prospecção:** quadro na aba Rota (`#prospBox`) e botão em Novos negócios. Abre o diálogo `#dProsp`: dia (próximos 6 dias úteis), região (das `regioes`, mais "Outros bairros") e a lista de `prospects` em aberto da região, com até 15 marcados. Monta a rota em `rotas[data]`: `prosp` (ids), `prospReg` e `soProsp:true` (tira os clientes do dia). "Voltar à rota normal" desfaz.
   - A região do comércio usa a mesma `regiaoDe()` dos clientes (cidade, bairro, depois `data.regiao`). `nci()` trata "Nossa Senhora" como "N. Sra.".

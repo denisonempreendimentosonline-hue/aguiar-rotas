@@ -352,17 +352,30 @@ const jaPedido=p=>{const m=(cfg.estoquePedido||{})[p.id];return m&&+p.estoque<=+
 const unid=(p,n)=>esc(p.unidade?p.unidade+(n===1?'':(/[aeiou]$/i.test(p.unidade)?'s':'es')):'un.');
 function linhaEst(p){const e=+p.estoque,d=porDia(p),dura=d>0?Math.floor(e/d):null;return e<=0?'<b style="color:var(--bad)">acabou</b>':`restam <b>${e}</b> ${unid(p,e)}${dura!=null?' · dá para uns '+dura+' dia(s) de venda':''}`}
 function textoPedidoEst(l){return 'Aguiar Representações: estoque acabando.\n'+l.map(p=>'- '+p.nome+': '+(+p.estoque<=0?'acabou':'restam '+(+p.estoque)+' '+(p.unidade||'un.'))+((fornec[p.distribuidor_id]||{}).nome?' (fornecedor: '+fornec[p.distribuidor_id].nome+')':'')).join('\n')}
-let estAberto=null;
+let estAberto=null,estVer=false;
+// "Lembrar mais tarde": o quadro vira uma linha por 1 hora e depois volta aberto
+const SNZ='aguiar-estsoneca',SNZ_MIN=60;
+const soneca=()=>{try{return +localStorage.getItem(SNZ)||0}catch(e){return 0}};
+const setSoneca=t=>{try{t?localStorage.setItem(SNZ,String(t)):localStorage.removeItem(SNZ)}catch(e){}};
+setInterval(()=>{const t=soneca();if(t&&Date.now()>=t){setSoneca(0);estAberto=null;estVer=false;render();if(acabando().some(p=>!jaPedido(p)))toast('<b>Lembrete:</b> tem produto acabando no estoque. Veja no topo da aba Rota.',8000)}},60000);
 function renderEstoque(){
   const bx=$('estBox');if(!bx)return;
   const l=acabando();if(!l.length||passado()){bx.innerHTML='';return}
-  const novos=l.filter(p=>!jaPedido(p)),ab=estAberto??novos.length>0;
+  const novos=l.filter(p=>!jaPedido(p)),sn=soneca();
+  if(!estVer&&(sn>Date.now()||!novos.length)){const hv=new Date(sn);
+    bx.innerHTML=`<div class="estMini"><span class="ic" aria-hidden="true">!</span><span>${novos.length?`<b>${novos.length} produto(s) acabando</b> · lembro de novo às ${pad(hv.getHours())}:${pad(hv.getMinutes())}`:`<b>${l.length} produto(s) com estoque baixo</b> · todos já pedidos`}</span><button class="btn" data-est-ver="1">Ver</button></div>`;return}
+  const ab=estVer||(estAberto??novos.length>0);
   bx.innerHTML=`<details class="estq" id="estD"${ab?' open':''}><summary><span class="ic" aria-hidden="true">!</span><span><b>Estoque acabando: ${l.length} produto(s)</b><br><small>${novos.length?'Fale com o fornecedor para repor.':'Todos já foram pedidos ao fornecedor.'}</small></span></summary>
   ${l.map(p=>{const f=fornec[p.distribuidor_id],t=f&&telZap(f.telefone),jp=jaPedido(p);return`<div class="eq"><div><div class="nm">${esc(p.nome)}</div><div class="sub">${linhaEst(p)}${f?' · fornecedor: '+esc(f.nome):''}</div>${jp?`<span class="tag ok">pedido ao fornecedor em ${fmtData(jp.em)}</span>`:''}</div><div class="acts" style="margin-top:0">${t?`<a class="btn" href="https://wa.me/${t}?text=${encodeURIComponent('Olá! Aqui é da Aguiar Representações. Preciso repor '+p.nome+'. Pode me passar o prazo e o valor?')}" target="_blank" rel="noopener">WhatsApp do fornecedor</a>`:''}${jp?`<button class="btn" data-estdes="${esc(p.id)}">Desfazer</button>`:`<button class="btn pri" data-estped="${esc(p.id)}">Já pedi</button>`}</div></div>`}).join('')}
-  <div class="acts"><a class="btn dark" href="https://wa.me/?text=${encodeURIComponent(textoPedidoEst(novos.length?novos:l))}" target="_blank" rel="noopener">Mandar a lista no WhatsApp</a></div>
+  <div class="acts"><a class="btn dark" href="https://wa.me/?text=${encodeURIComponent(textoPedidoEst(novos.length?novos:l))}" target="_blank" rel="noopener">Mandar a lista no WhatsApp</a>${novos.length?'<button class="btn" data-est-depois="1">Lembrar mais tarde (1 hora)</button>':''}${estVer?'<button class="btn" data-est-fechar="1">Fechar</button>':''}</div>
   <p class="note">O aviso aparece quando sobra ${cfg.estoqueAviso??5} ou menos (muda em Ajustes), ou menos do que dá para uma semana de venda. Some sozinho quando o estoque for reposto no CRM.</p></details>`;
   $('estD').addEventListener('toggle',e=>estAberto=e.target.open);
 }
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-est-ver]')){estVer=true;render();return}
+  if(e.target.closest('[data-est-fechar]')){estVer=false;render();return}
+  if(e.target.closest('[data-est-depois]')){setSoneca(Date.now()+SNZ_MIN*6e4);estVer=false;render();const h=new Date(soneca());toast('Combinado. Lembro de novo às '+pad(h.getHours())+':'+pad(h.getMinutes())+'.');return}
+});
 document.addEventListener('click',async e=>{
   const a=e.target.closest('[data-estped]'),d=e.target.closest('[data-estdes]');if(!a&&!d)return;
   const id=(a||d).dataset[a?'estped':'estdes'],p=produtos.find(x=>x.id===id);if(!p)return;
@@ -370,7 +383,7 @@ document.addEventListener('click',async e=>{
   try{await saveCfgKeys({estoquePedido:m});render();toast(a?'Anotado: '+esc(p.nome)+' já foi pedido.':'Desfeito.')}catch(err){falha(err)}
 });
 function avisaEstoque(ids){const l=acabando().filter(p=>ids.includes(p.id));if(!l.length)return;setTimeout(()=>toast('<b>Atenção ao estoque:</b> '+l.map(p=>esc(p.nome)+' ('+(+p.estoque<=0?'acabou':'restam '+(+p.estoque))+')').join(', ')+'. Hora de pedir ao fornecedor.',9000),9500)}
-function avisoEstoqueDia(){const l=acabando().filter(p=>!jaPedido(p));if(!l.length||passado())return;const k='aguiar-estaviso';try{if(localStorage.getItem(k)===hoje())return;localStorage.setItem(k,hoje())}catch(e){}
+function avisoEstoqueDia(){const l=acabando().filter(p=>!jaPedido(p));if(!l.length||passado()||soneca()>Date.now())return;const k='aguiar-estaviso';try{if(localStorage.getItem(k)===hoje())return;localStorage.setItem(k,hoje())}catch(e){}
   setTimeout(()=>toast('<b>'+l.length+' produto(s) acabando no estoque.</b> Veja a lista no topo da aba Rota e fale com o fornecedor.',8000),2500)}
 
 // ---------- dia de prospecção (captar novos clientes)
@@ -861,7 +874,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 19';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 20';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
