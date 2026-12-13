@@ -124,7 +124,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - As credenciais vão **somente** nos Secrets das Edge Functions do Supabase: INTER_CLIENT_ID, INTER_CLIENT_SECRET, INTER_CERT, INTER_KEY e INTER_CONTA.
 3. **Domínio:** comprar aguiardistribuicao.com.br e apontar o DNS para o GitHub Pages (CNAME).
 4. **Dados que faltam do Vlamir:**
-   - preços de quase todos os produtos (só Rio Real 35g e 70g, Paçoca Big Rolha e Molecão têm preço; o Denison vai fechar os valores com o Vlamir);
+   - **preços de todos os produtos** (zerados em 12/12; o Denison vai mandar a lista de varejo e de atacado com a quantidade mínima). Ao receber, gravar `preco`, `preco_atacado` e `atacado_min` em `crm_produtos`: a loja, a Rota e o CRM leem dali, e os kits voltam a aparecer sozinhos;
    - custos, estoque, peso e unidades por embalagem;
    - fotos novas, principalmente do biscoito de goma;
    - margem média e meta do mês.
@@ -175,3 +175,10 @@ Detalhes do banco: `docs/banco.md`.
 ## Desconto/acréscimo e impressão do pedido (versão 18 da Rota)
 - Na venda, a pergunta obrigatória "Houve desconto ou acréscimo no preço?" (`ajR`). Com "Sim", cada produto marcado ganha o campo "Preço cobrado" (`it.pc`). O preço de tabela fica em `it.pt` e vai no item salvo (`pt`) só quando muda. A diferença total vai em `res.aj` e no `obs` ("Desconto de R$ X sobre a tabela"), que o gatilho leva para o pedido no CRM.
 - Depois de confirmar a venda, abre o diálogo "Imprimir o pedido" (`#dImp`, cupom de 58 mm com 32 colunas, sem acentos). Três formas: Web Bluetooth BLE com ESC/POS (serviços comuns em `BLE_SV`, o aparelho é lembrado em `localStorage aguiar-imp`); o app RawBT (`intent:base64,...;scheme=rawbt`) para impressoras de Bluetooth comum; ou compartilhar/copiar. Cada parada com venda tem o botão "Imprimir pedido" para reimprimir.
+
+## Instagram e marca (12/12)
+- Perfil **@aguiar.representacoes.aju** (conta profissional, nova), ligado ao **Metricool** (marca blogId 8664115, fuso America/Sao_Paulo). O Denison **não** tem Facebook, por isso ficou de fora.
+- Posts agendados de 14/12/2026 a 08/01/2027: feed às 12h (Natal 24/12 e Ano Novo 31/12 às 10h) e stories às 18h30. As imagens ficam em `midia/insta/` (públicas pelo GitHub Pages), e o calendário está no guia de redes sociais.
+- **Cuidado com a conta nova:** nada de postar em excesso, seguir em massa ou usar automações agressivas. Bio e foto de perfil são trocadas pelo próprio Denison (a API não permite).
+- Os arquivos da marca (logos, posts, cartão, guia) foram gerados numa pasta fora do repositório (`aguiar-marca/`) e entregues ao Denison em `aguiar-marca.zip`. **Não estão no GitHub.**
+- Pendências: conteúdo das semanas 5 a 8, página no LinkedIn, número de WhatsApp para o cartão e os posts, fotos novas do Tempero Nordestino (está fora do site).
