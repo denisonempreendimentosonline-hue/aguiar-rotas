@@ -189,6 +189,8 @@ Detalhes do banco: `docs/banco.md`.
   - "Pedir mais comércios desta região" grava `geral.prospPedidos` (`{regiao, em}`). A tarefa "Aguiar · novas oportunidades (a cada 5 dias)" (Parte 2) lê esses pedidos e prioriza essas regiões, gravando `bairro`, `cidade` e `regiao` nos novos `prospects`. O prompt da tarefa foi atualizado em 13/12.
 
 ## Instagram e marca (12/12)
+- **Slogan da marca: "Representação que voa".**
+- **LinkedIn (14/12):** página da empresa criada pelo perfil pessoal do Denison (administrador, não aparece). O Vlamir aparece como Proprietário pelo perfil dele (novo) e entra como superadministrador. Capa e logo em `midia/linkedin/`. Setor: Atacado de alimentos e bebidas.
 - Perfil **@aguiar.representacoes.aju** (conta profissional, nova), ligado ao **Metricool** (marca blogId 8664115, fuso America/Sao_Paulo). O Denison **não** tem Facebook, por isso ficou de fora.
 - Posts agendados de 14/12/2026 a 08/01/2027: feed às 12h (Natal 24/12 e Ano Novo 31/12 às 10h) e stories às 18h30. As imagens ficam em `midia/insta/` (públicas pelo GitHub Pages), e o calendário está no guia de redes sociais.
 - **Cuidado com a conta nova:** nada de postar em excesso, seguir em massa ou usar automações agressivas. Bio e foto de perfil são trocadas pelo próprio Denison (a API não permite).
