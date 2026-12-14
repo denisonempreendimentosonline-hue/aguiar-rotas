@@ -34,7 +34,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 20**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 21**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -187,6 +187,9 @@ Detalhes do banco: `docs/banco.md`.
   - Comércio sem coordenadas ganha local aproximado pelo bairro (`locProsp`, via `AGUIAR_APROX`).
   - **Vendas fracas:** `vendasFracas()` olha os últimos 3 dias de rota em `recentes`: se menos de 35% das visitas tiveram venda, ou a média caiu abaixo de 60% da média dos dias anteriores, o quadro fica destacado sugerindo "Vamos prospectar".
   - "Pedir mais comércios desta região" grava `geral.prospPedidos` (`{regiao, em}`). A tarefa "Aguiar · novas oportunidades (a cada 5 dias)" (Parte 2) lê esses pedidos e prioriza essas regiões, gravando `bairro`, `cidade` e `regiao` nos novos `prospects`. O prompt da tarefa foi atualizado em 13/12.
+
+## Ícone do app (versão 21, 14/12)
+- O manifest usa só a arte cheia (`icon-m192.png`, `icon-maskable.png`) com `purpose:"any maskable"`, para o Android não pôr aro branco em volta do ícone. `icon-192/512` seguem só para o cabeçalho e o favicon.
 
 ## Instagram e marca (12/12)
 - **Slogan da marca: "Representação que voa".**
