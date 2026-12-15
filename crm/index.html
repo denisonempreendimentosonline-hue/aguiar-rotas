@@ -6,6 +6,10 @@
 <title>Aguiar · CRM</title>
 <meta name="claude:search" content="Painel escuro azul-marinho com menu lateral, cartões com mini gráficos e curva de vendas. CRM de representante comercial de bomboniere: painel de vendas e caixa, carteira de clientes com histórico de visitas, funil de novos cadastros, distribuidores parceiros e novas representadas, pedidos, catálogo de produtos, contas a receber e a pagar, tarefas. Cabeçalho azul-marinho com águia dourada. Parecido com Pipedrive ou RD Station CRM, ligado ao app de rotas.">
 <link rel="icon" href="icon-64.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#081A3C">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" rel="stylesheet">
@@ -147,12 +151,19 @@ h3.sec{margin:22px 0 10px;font-size:13px;letter-spacing:.06em;text-transform:upp
   <h2 style="margin-top:18px">CRM Aguiar</h2>
   <p class="note" id="gateMsg">Conectando ao banco de dados da Aguiar…</p>
   <p class="sub" id="gateDet" style="white-space:pre-wrap;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:12px 0"></p>
+  <form id="login" hidden autocomplete="on" style="text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0;display:grid;gap:10px">
+    <label>E-mail<input id="lEmail" type="email" autocomplete="username" inputmode="email" required style="width:100%"></label>
+    <label>Senha<input id="lSenha" type="password" autocomplete="current-password" required style="width:100%"></label>
+    <button class="btn pri" type="submit">Entrar</button>
+    <a href="#" id="lEsq" class="sub" style="text-align:center">Esqueci a senha</a>
+    <p class="sub" id="lMsg" role="status" style="margin:0;text-align:center"></p>
+  </form>
   <div class="row" style="justify-content:center"><button class="btn pri" id="gateRetry" hidden>Tentar de novo</button><button class="btn" id="gateCopy" hidden>Copiar diagnóstico</button><button class="btn" id="gateDemo" hidden>Ver com dados de exemplo</button></div>
 </section>
 
 <div id="app" hidden>
 <aside class="top">
-  <div class="brand"><img src="icon-192.png" alt=""><h1>Aguiar<small>CRM comercial e financeiro</small></h1></div>
+  <div class="brand"><img src="icon-192.png" alt=""><h1>Aguiar<small>CRM comercial e financeiro</small></h1><button class="btn sm" id="sair" hidden style="margin-left:auto" title="Sair do CRM neste aparelho"><i class="ti ti-logout" aria-hidden="true"></i>Sair</button></div>
   <nav class="tabs" role="tablist" aria-label="Seções do CRM">
     <div class="navlbl" role="presentation">VENDAS</div>
     <button role="tab" data-v="painel" aria-selected="true"><i class="ti ti-layout-dashboard" aria-hidden="true"></i>Visão geral</button>
@@ -194,6 +205,7 @@ h3.sec{margin:22px 0 10px;font-size:13px;letter-spacing:.06em;text-transform:upp
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <datalist id="dlCli"></datalist>
 
+<script>if(!window.claude){document.write('<script src="../config.js"><\/script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>')}</script>
 <script src="app.js"></script>
 </body>
 </html>

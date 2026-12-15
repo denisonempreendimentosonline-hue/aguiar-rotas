@@ -84,9 +84,10 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 ### CRM (`crm/`)
 
-- **Onde roda:** é um artifact do claude.ai e acessa o banco pela capacidade MCP **Supabase `execute_sql`**, não pelo supabase-js.
-  - Fora do claude.ai, abre em **modo de exemplo**, com dados inventados.
-  - A cópia em `crm/` serve para versionar o código. Para publicar, é preciso republicar o artifact pelo claude.ai: editar aqui não muda o que o Vlamir vê.
+- **Onde roda (15/12):** o mesmo código roda de dois jeitos.
+  - **App próprio, sem depender do Claude:** `crm/` no GitHub Pages (`.../aguiar-rotas/crm/`, futuro `aguiardistribuicao.com.br/crm`). Login com e-mail e senha do Supabase Auth (as mesmas contas da Rota), PWA instalável (`crm/manifest.webmanifest`, `crm/sw.js`, cache `aguiar-crm-vN`). Fala com o banco pela função `crm_sql(q text)` (RPC, só `authenticated`, recusa com 42501 "acesso negado" quem não passa em `autorizado()`). Detecta o modo por `!window.claude`.
+  - **Artifact do claude.ai:** continua usando o conector MCP **Supabase `execute_sql`**. Para atualizar o artifact, republicar `crm/` pelo claude.ai.
+  - `#gateDemo` ("Ver com dados de exemplo") segue disponível nos dois modos para testar sem banco.
 - **Abas:**
   - **Vendas:** Visão geral, Pedidos, Clientes e Novos cadastros;
   - **Dinheiro:** Financeiro e Cobranças;

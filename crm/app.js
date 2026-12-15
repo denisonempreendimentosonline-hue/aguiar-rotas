@@ -37,7 +37,16 @@ function unwrap(p){
   const corpo=t.slice(ini+tag.length+2,fim).trim();
   return JSON.parse(corpo||'[]');
 }
+// App próprio (fora do claude.ai): entra com e-mail e senha e fala com o banco pela função crm_sql
+let sb=null;const APP=!window.claude;
 async function sql(q){
+  if(sb){
+    const{data,error}=await sb.rpc('crm_sql',{q});
+    if(error){const m=String(error.message||'');const e=new Error(m);
+      e.code=/acesso negado/i.test(m)||error.code==='42501'?'sem_acesso':/JWT|token|session/i.test(m)||error.code==='PGRST301'?'sessao':'tool_error';
+      if(/fetch|network|Failed/i.test(m))e.code='rede';throw e}
+    return Array.isArray(data)?data:[];
+  }
   if(!mcp)throw new Error('sem conexão');
   const r=await mcp.callTool(SRV,'execute_sql',{project_id:PID,query:q},{cache:false});
   return unwrap(r.payload??r);
@@ -45,6 +54,9 @@ async function sql(q){
 const one=async q=>{const r=await sql(q);return r&&r[0]?r[0]:null};
 function errMsg(e){
   const c=e&&e.code;
+  if(c==='sem_acesso')return'Este e-mail não está na lista de usuários autorizados da Aguiar.';
+  if(c==='sessao')return'Sua sessão expirou. Entre de novo com e-mail e senha.';
+  if(c==='rede')return'Sem internet agora. Confira a conexão e tente de novo.';
   if(c==='needs_reauth')return'A conexão com o Supabase expirou. Reconecte em claude.ai, Configurações, Conectores.';
   if(c==='server_not_connected')return'O conector Supabase não está ligado nesta conta. Adicione em claude.ai, Configurações, Conectores.';
   if(c==='not_in_manifest'||c==='approval_required'||c==='consent_required')return'O CRM precisa da sua permissão para usar o conector Supabase. Toque em "Tentar de novo" e escolha Permitir no aviso que aparecer.';
@@ -1259,7 +1271,24 @@ async function diagnosticar(e){
   return d;
 }
 async function carregarSeparado(){for(const k of Object.keys(Q)){const r=await lerComRetry(Q[k]);S[k]=(r&&r.x)||[]}S.cli.sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));carregado=new Date();$('status').textContent='Atualizado às '+pad(carregado.getHours())+':'+pad(carregado.getMinutes())}
+async function entrarApp(){
+  $('gateMsg').textContent='Carregando os dados da Aguiar…';$('login').hidden=true;
+  try{await carregar();$('gate').hidden=true;$('app').hidden=false;$('sair').hidden=false;render()}
+  catch(e){if(e&&e.code==='sem_acesso'){await sb.auth.signOut();mostrarLogin(errMsg(e));return}
+    $('gateMsg').textContent=errMsg(e);$('gateRetry').hidden=false;$('gateDemo').hidden=false}
+}
+function mostrarLogin(msg){$('gate').hidden=false;$('app').hidden=true;$('login').hidden=false;$('gateMsg').textContent='Entre com o e-mail e a senha que você usa no app Rota.';$('lMsg').textContent=msg||'';$('gateDemo').hidden=false}
+async function iniciarApp(){
+  const C=window.AGUIAR_CONFIG||{};
+  if(!sb){if(!window.supabase||!C.supabaseUrl){$('gateMsg').textContent='Não foi possível carregar o acesso ao banco. Confira a internet e recarregue a página.';$('gateRetry').hidden=false;return}
+    sb=window.supabase.createClient(C.supabaseUrl,C.supabaseKey);
+    sb.auth.onAuthStateChange(async ev=>{if(ev==='PASSWORD_RECOVERY'){const n=prompt('Digite a nova senha (mínimo 6 caracteres):');if(n&&n.length>=6){const{error}=await sb.auth.updateUser({password:n});toast(error?'Não deu para trocar a senha: '+error.message:'Senha trocada.')}}if(ev==='SIGNED_OUT'){S&&Object.keys(S).forEach(k=>S[k]=[])}})}
+  const{data}=await sb.auth.getSession();
+  if(data&&data.session)return entrarApp();
+  mostrarLogin();
+}
 async function iniciar(){
+  if(APP)return iniciarApp();
   $('gateRetry').hidden=true;$('gateDemo').hidden=true;$('gateCopy').hidden=true;$('gateDet').textContent='';$('gateMsg').textContent='Conectando ao banco de dados da Aguiar…';
   try{
     if(!mcp)mcp=await (window.claude?window.claude.use('mcp'):Promise.resolve(null));
@@ -1287,8 +1316,18 @@ async function iniciar(){
 }
 $('gateCopy').onclick=async()=>{try{await navigator.clipboard.writeText(diagTxt);toast('Diagnóstico copiado. Cole na conversa com o Claude.')}catch(e){$('gateDet').textContent=diagTxt}};
 $('gateDemo').onclick=async()=>{DEMO=true;await carregar();$('gate').hidden=true;$('app').hidden=false;$('demoBar').hidden=false;render()};
-$('demoSair').onclick=()=>{DEMO=false;$('demoBar').hidden=true;$('app').hidden=true;$('gate').hidden=false;iniciar()};
+$('demoSair').onclick=()=>{DEMO=false;$('demoBar').hidden=true;$('app').hidden=true;$('gate').hidden=false;$('sair')&&($('sair').hidden=true);iniciar()};
 $('gateRetry').onclick=iniciar;
+if($('login')){
+  $('login').onsubmit=async e=>{e.preventDefault();const em=$('lEmail').value.trim().toLowerCase(),pw=$('lSenha').value;if(!em||!pw){$('lMsg').textContent='Preencha o e-mail e a senha.';return}
+    $('lMsg').textContent='Entrando…';const{error}=await sb.auth.signInWithPassword({email:em,password:pw});
+    if(error){$('lMsg').textContent=/invalid/i.test(error.message)?'E-mail ou senha incorretos.':/confirm/i.test(error.message)?'Confirme seu e-mail primeiro (veja a caixa de entrada).':'Não foi possível entrar: '+error.message;return}
+    $('lSenha').value='';entrarApp()};
+  $('lEsq').onclick=async e=>{e.preventDefault();const em=$('lEmail').value.trim().toLowerCase();if(!em){$('lMsg').textContent='Digite seu e-mail acima e toque em "Esqueci a senha" de novo.';return}
+    const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.href.split('#')[0]});$('lMsg').textContent=error?'Não foi possível enviar: '+error.message:'Enviamos um link para '+em+'. Abra o e-mail neste aparelho para criar a senha nova.'};
+  $('sair').onclick=async()=>{if(!confirm('Sair do CRM neste aparelho?'))return;await sb.auth.signOut();$('sair').hidden=true;mostrarLogin('Você saiu.')};
+}
+if(APP&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view){view=v;render()}});
 iniciar();
 }

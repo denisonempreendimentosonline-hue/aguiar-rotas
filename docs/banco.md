@@ -27,6 +27,7 @@ where n.nspname='public' and d.objid is null order by 1;
   - **funções:** `loja_criar_pedido`, `loja_status`, `loja_entrega`, `loja_mais_vendidos` e `loja_resumo`.
 - `loja_confirmar_pagamento` e `loja_proxima_entrega` **não** têm grant para anon.
   - `loja_confirmar_pagamento` é para o webhook do gateway, que ainda não existe.
+- `crm_sql(q text) returns jsonb` (15/12): acesso do CRM fora do claude.ai. Security definer, só para `authenticated` e só se `autorizado()`. Roda o SQL como `with _r as (q) select jsonb_agg(_r)`; se o comando não cabe num CTE (DML sem returning, vários comandos), executa direto e devolve `[]`. Timeout de 30 s.
 - Storage: o bucket `notas` é privado, com política para autorizados. Guarda os PDFs das notas fiscais.
 
 ## Tabelas
