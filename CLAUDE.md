@@ -188,6 +188,9 @@ Detalhes do banco: `docs/banco.md`.
   - **Vendas fracas:** `vendasFracas()` olha os últimos 3 dias de rota em `recentes`: se menos de 35% das visitas tiveram venda, ou a média caiu abaixo de 60% da média dos dias anteriores, o quadro fica destacado sugerindo "Vamos prospectar".
   - "Pedir mais comércios desta região" grava `geral.prospPedidos` (`{regiao, em}`). A tarefa "Aguiar · novas oportunidades (a cada 5 dias)" (Parte 2) lê esses pedidos e prioriza essas regiões, gravando `bairro`, `cidade` e `regiao` nos novos `prospects`. O prompt da tarefa foi atualizado em 13/12.
 
+## Catálogo em PDF (15/12)
+- `midia/catalogo-aguiar.pdf`, sem preços: A4 com capa, apresentação, 3 páginas de produtos por categoria e contracapa com QR do site. Fonte em `tools/catalogo/` (HTML gerado a partir de `loja_produtos`; renderizar com `node pdf.js`). Refazer quando mudar produto ou foto.
+
 ## Ícone do app (versão 21, 14/12)
 - O manifest usa só a arte cheia (`icon-m192.png`, `icon-maskable.png`) com `purpose:"any maskable"`, para o Android não pôr aro branco em volta do ícone. `icon-192/512` seguem só para o cabeçalho e o favicon.
 
