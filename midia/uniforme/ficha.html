@@ -70,9 +70,9 @@ function polo(o,costas){
   <image href="logo-${o.logo}.png" x="108" y="100" width="84" height="62"/>
   <text x="150" y="190" text-anchor="middle" font-family="Georgia,serif" font-size="26" letter-spacing="3" fill="${o.txt}">AGUIAR</text>
   <text x="150" y="206" text-anchor="middle" font-size="8.5" letter-spacing="3" fill="${o.txt}">REPRESENTAÇÕES</text>
-  <text x="150" y="228" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="11" fill="${o.txt}">Representação que voa</text>
-  <rect x="98" y="94" width="104" height="142" fill="none" stroke="#C62828" stroke-dasharray="3 2"/>
-  ${bol(212,92,2)}`;
+  <text x="150" y="228" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="10.5" fill="${o.txt}">Representação que voa alto</text>
+  <rect x="88" y="94" width="124" height="142" fill="none" stroke="#C62828" stroke-dasharray="3 2"/>
+  ${bol(222,92,2)}`;
  }
  return s+'</svg>';
 }
@@ -91,7 +91,7 @@ MOD.forEach((o,i)=>{
  <tr><td><span class="bol">3</span><span class="bol">4</span>Gola e punhos</td><td>${o.golaTx}</td></tr>
  <tr><td><span class="bol">5</span>Abertura</td><td>${o.bot}</td></tr>
  <tr><td><span class="bol">1</span>Bordado frente</td><td>Águia da logo + palavra “AGUIAR” embaixo, no <b>peito esquerdo</b> (lado do coração). Largura ≈ <b>8 cm</b>, altura ≈ 7 cm. Topo do bordado ≈ 18 cm abaixo da costura do ombro.</td></tr>
- <tr><td><span class="bol">2</span>Bordado ou estampa costas</td><td>Águia + “AGUIAR / REPRESENTAÇÕES / Representação que voa”, centralizado. Largura ≈ <b>22 cm</b>, altura ≈ 28 cm. Topo ≈ 8 cm abaixo da gola. Pode ser <b>bordado</b> ou <b>silk</b> (silk sai mais barato em área grande).</td></tr>
+ <tr><td><span class="bol">2</span>Bordado ou estampa costas</td><td>Águia + “AGUIAR / REPRESENTAÇÕES / Representação que voa alto”, centralizado. Largura ≈ <b>22 cm</b>, altura ≈ 28 cm. Topo ≈ 8 cm abaixo da gola. Pode ser <b>bordado</b> ou <b>silk</b> (silk sai mais barato em área grande).</td></tr>
  <tr><td>Cor da linha / tinta</td><td>${o.linha}</td></tr>
  </table>${rod(i+1)}</div>`;
 });
