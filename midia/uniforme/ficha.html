@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Ficha técnica · Uniforme Aguiar</title>
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#1d2433;font-size:12.5px}
+.pg{width:210mm;height:297mm;padding:13mm 14mm;page-break-after:always;position:relative;overflow:hidden}
+.pg:last-child{page-break-after:auto}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #D9A93A;padding-bottom:8px}
+.top img{height:46px;border-radius:6px}
+.top .tt{font-size:21px;font-weight:bold;color:#0F2550}
+.top .st{font-size:12px;color:#666}
+.tag{display:inline-block;background:#D9A93A;color:#0F2550;font-weight:bold;padding:4px 10px;border-radius:20px;font-size:12px;margin:10px 0 2px}
+h2{margin:2px 0 6px;color:#0F2550;font-size:22px}
+.des{display:flex;justify-content:space-around;margin:4px 0 0}
+.des div{text-align:center;font-size:11px;color:#777;font-weight:bold;letter-spacing:1px}
+.des svg{width:300px;height:330px;display:block}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+td,th{border:1px solid #d5d9e0;padding:5px 8px;vertical-align:top;text-align:left}
+th{background:#0F2550;color:#fff;font-size:12px}
+td:first-child{width:28%;font-weight:bold;background:#F5F6F8;color:#0F2550}
+.bol{display:inline-flex;width:18px;height:18px;border-radius:50%;background:#C62828;color:#fff;font-weight:bold;font-size:11px;align-items:center;justify-content:center;margin-right:4px}
+.cor{display:inline-block;width:13px;height:13px;border-radius:3px;border:1px solid #999;vertical-align:-2px;margin-right:4px}
+.rod{position:absolute;bottom:9mm;left:14mm;right:14mm;font-size:10px;color:#888;border-top:1px solid #ddd;padding-top:5px;display:flex;justify-content:space-between}
+.lg{display:flex;gap:16px;margin-top:8px}
+.lg div{flex:1;border:1px solid #d5d9e0;border-radius:8px;padding:10px;text-align:center}
+.lg .bx{height:120px;display:flex;align-items:center;justify-content:center;border-radius:6px;margin-bottom:6px}
+.lg img{max-height:100px;max-width:90%}
+.gr td,.gr th{text-align:center}
+.gr td:first-child{width:auto;text-align:left}
+ul{margin:4px 0;padding-left:18px}li{margin:3px 0}
+</style></head><body>
+<div id="paginas"></div>
+<script>
+const MARINHO='#0F2550', DOURADO='#D9A93A';
+const MOD=[
+ {t:'Modelo 1 · Azul-marinho com dourado',sug:'Sugestão 1',c:MARINHO,gola:MARINHO,friso:DOURADO,logo:'dourado',txt:DOURADO,
+  malha:'<span class="cor" style="background:#0F2550"></span>Azul-marinho (referência Pantone 289 C / 2767 C)',
+  golaTx:'Gola e punhos em ribana <b>azul-marinho</b>, com <b>1 friso dourado</b> (≈ 3 mm)',
+  linha:'<span class="cor" style="background:#D9A93A"></span><b>Dourado ouro-velho fosco</b> (referência Pantone 7562 C / 124 C). Não usar amarelo nem linha metálica brilhante.',
+  bot:'Botões na cor marinho (3 botões, sem aparecer o branco)'},
+ {t:'Modelo 2 · Branca com azul-marinho',sug:'Sugestão 2',c:'#FFFFFF',gola:MARINHO,friso:DOURADO,logo:'marinho',txt:MARINHO,
+  malha:'<span class="cor" style="background:#fff"></span>Branca',
+  golaTx:'Gola e punhos em ribana <b>azul-marinho</b>, com <b>1 friso dourado</b> (≈ 3 mm)',
+  linha:'<span class="cor" style="background:#0F2550"></span><b>Azul-marinho</b> (referência Pantone 289 C). Só o friso da gola e dos punhos é dourado.',
+  bot:'Botões brancos ou marinho (3 botões)'},
+];
+function sombra(c){return c=='#FFFFFF'?'#E6E8EC':'rgba(0,0,0,.18)'}
+const CORPO='M118,38 L62,52 L18,108 L46,138 L72,118 L74,318 Q150,326 226,318 L228,118 L254,138 L282,108 L238,52 L182,38 Q150,52 118,38Z';
+const bol=(x,y,n)=>`<circle cx="${x}" cy="${y}" r="8" fill="#C62828"/><text x="${x}" y="${y+3.5}" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff" font-family="Arial">${n}</text>`;
+function polo(o,costas){
+ const fr=o.friso, sh=sombra(o.c);
+ let s=`<svg viewBox="0 0 300 340"><path d="${CORPO}" fill="${o.c}" stroke="${o.c=='#FFFFFF'?'#b9bec7':'rgba(0,0,0,.25)'}" stroke-width="1.5"/>
+ <path d="M18,108 L46,138 L52,132 L24,102Z" fill="${o.gola}"/><path d="M24,102 L52,132" stroke="${fr}" stroke-width="2.5"/>
+ <path d="M282,108 L254,138 L248,132 L276,102Z" fill="${o.gola}"/><path d="M276,102 L248,132" stroke="${fr}" stroke-width="2.5"/>
+ <path d="M74,130 Q80,220 76,316" stroke="${sh}" stroke-width="2" fill="none"/><path d="M226,130 Q220,220 224,316" stroke="${sh}" stroke-width="2" fill="none"/>`;
+ if(!costas){
+  s+=`<rect x="141" y="50" width="18" height="62" rx="2" fill="${o.c}" stroke="${sh}" stroke-width="1.5"/>
+  <circle cx="150" cy="70" r="2.6" fill="${sh}"/><circle cx="150" cy="86" r="2.6" fill="${sh}"/><circle cx="150" cy="102" r="2.6" fill="${sh}"/>
+  <path d="M118,38 Q150,30 182,38 L178,44 Q150,38 122,44Z" fill="${o.gola}"/>
+  <path d="M118,38 L141,74 L150,52 L122,44Z" fill="${o.gola}" stroke="rgba(0,0,0,.2)"/>
+  <path d="M182,38 L159,74 L150,52 L178,44Z" fill="${o.gola}" stroke="rgba(0,0,0,.2)"/>
+  <path d="M121,43 L140,70" stroke="${fr}" stroke-width="2"/><path d="M179,43 L160,70" stroke="${fr}" stroke-width="2"/>
+  <image href="logo-${o.logo}.png" x="174" y="90" width="44" height="33"/>
+  <text x="196" y="134" text-anchor="middle" font-family="Georgia,serif" font-size="8.5" letter-spacing="1" fill="${o.txt}">AGUIAR</text>
+  <rect x="170" y="86" width="52" height="52" fill="none" stroke="#C62828" stroke-dasharray="3 2"/>
+  ${bol(232,84,1)}${bol(112,40,3)}${bol(16,124,4)}${bol(150,124,5)}`;
+ } else {
+  s+=`<path d="M118,38 Q150,30 182,38 L182,46 Q150,40 118,46Z" fill="${o.gola}"/><path d="M118,45 Q150,39 182,45" stroke="${fr}" stroke-width="2" fill="none"/>
+  <image href="logo-${o.logo}.png" x="108" y="100" width="84" height="62"/>
+  <text x="150" y="190" text-anchor="middle" font-family="Georgia,serif" font-size="26" letter-spacing="3" fill="${o.txt}">AGUIAR</text>
+  <text x="150" y="206" text-anchor="middle" font-size="8.5" letter-spacing="3" fill="${o.txt}">REPRESENTAÇÕES</text>
+  <text x="150" y="228" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="11" fill="${o.txt}">Representação que voa</text>
+  <rect x="98" y="94" width="104" height="142" fill="none" stroke="#C62828" stroke-dasharray="3 2"/>
+  ${bol(212,92,2)}`;
+ }
+ return s+'</svg>';
+}
+const topo=(sub)=>`<div class="top"><div><div class="tt">Ficha técnica · Uniforme camisa polo</div><div class="st">${sub}</div></div><img src="../../loja/logo-mini.jpg"></div>`;
+const rod=(n)=>`<div class="rod"><span>Aguiar Representações · CNPJ 43.684.591/0001-76 · Aracaju-SE</span><span>Página ${n} de 3</span></div>`;
+let h='';
+MOD.forEach((o,i)=>{
+ h+=`<div class="pg">${topo('Documento para a confecção · Aguiar Representações')}
+ <div class="tag">★ ${o.sug}</div><h2>${o.t}</h2>
+ <div class="des"><div>FRENTE${polo(o,0)}</div><div>COSTAS${polo(o,1)}</div></div>
+ <table>
+ <tr><th colspan="2">Especificação</th></tr>
+ <tr><td>Peça</td><td>Camisa polo masculina, manga curta, corte tradicional (não slim)</td></tr>
+ <tr><td>Tecido</td><td>Malha piquê, de preferência <b>piquet dry / PV com poliéster</b> (seca rápido, desbota menos ao sol). Gramatura média, ≈ 180–200 g/m²</td></tr>
+ <tr><td>Cor da malha</td><td>${o.malha}</td></tr>
+ <tr><td><span class="bol">3</span><span class="bol">4</span>Gola e punhos</td><td>${o.golaTx}</td></tr>
+ <tr><td><span class="bol">5</span>Abertura</td><td>${o.bot}</td></tr>
+ <tr><td><span class="bol">1</span>Bordado frente</td><td>Águia da logo + palavra “AGUIAR” embaixo, no <b>peito esquerdo</b> (lado do coração). Largura ≈ <b>8 cm</b>, altura ≈ 7 cm. Topo do bordado ≈ 18 cm abaixo da costura do ombro.</td></tr>
+ <tr><td><span class="bol">2</span>Bordado ou estampa costas</td><td>Águia + “AGUIAR / REPRESENTAÇÕES / Representação que voa”, centralizado. Largura ≈ <b>22 cm</b>, altura ≈ 28 cm. Topo ≈ 8 cm abaixo da gola. Pode ser <b>bordado</b> ou <b>silk</b> (silk sai mais barato em área grande).</td></tr>
+ <tr><td>Cor da linha / tinta</td><td>${o.linha}</td></tr>
+ </table>${rod(i+1)}</div>`;
+});
+h+=`<div class="pg">${topo('Logo para a matriz de bordado · tamanhos e quantidades')}
+ <h2 style="margin-top:12px">Arte da logo</h2>
+ <div class="lg">
+  <div><div class="bx" style="background:#0F2550"><img src="logo-dourado.png"></div><b>Águia dourada</b><br>para o modelo 1 (marinho)<br><small>arquivo: logo-dourado.png</small></div>
+  <div><div class="bx" style="background:#fff;border:1px solid #eee"><img src="logo-marinho.png"></div><b>Águia marinho</b><br>para o modelo 2 (branca)<br><small>arquivo: logo-marinho.png</small></div>
+  <div><div class="bx" style="background:#fff;border:1px solid #eee"><img src="../../loja/logo-medalha.jpg" style="max-height:118px"></div><b>Logo completa</b><br>referência de letra e cor<br><small>arquivo: logo-medalha.jpg</small></div>
+ </div>
+ <p style="margin:8px 0 0">Os traços da águia são finos: pedir à confecção para <b>engrossar levemente as linhas</b> na matriz do bordado do peito, para não falhar no tamanho pequeno.</p>
+ <h2 style="margin-top:16px">Tamanhos e quantidades</h2>
+ <table class="gr"><tr><th>Modelo</th><th>P</th><th>M</th><th>G</th><th>GG</th><th>XG</th><th>Total</th></tr>
+ <tr><td>1 · Azul-marinho com dourado</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+ <tr><td>2 · Branca com azul-marinho</td><td></td><td></td><td></td><td></td><td></td><td></td></tr></table>
+ <h2 style="margin-top:16px">Pedir à confecção antes de fechar</h2>
+ <ul>
+  <li><b>Peça piloto</b> (1 camisa de cada modelo) antes de produzir o resto.</li>
+  <li>Amostra da <b>cor da malha e da linha</b> (cor de tela engana: conferir na peça).</li>
+  <li><b>Arte do bordado</b> (prova digital da matriz) para aprovar antes de bordar.</li>
+  <li>Preço por peça separado: camisa, bordado frente, bordado/silk costas.</li>
+  <li>Prazo de entrega e se a matriz do bordado fica guardada para pedidos futuros.</li>
+ </ul>
+ <table style="margin-top:14px"><tr><th colspan="2">Contato do pedido</th></tr>
+ <tr><td>Empresa</td><td>Aguiar Representações · Rua Argentina, 576 · América · Aracaju-SE</td></tr>
+ <tr><td>Responsável</td><td>&nbsp;</td></tr><tr><td>Telefone</td><td>&nbsp;</td></tr><tr><td>Data</td><td>&nbsp;</td></tr></table>
+ ${rod(3)}</div>`;
+document.getElementById('paginas').innerHTML=h;
+</script></body></html>
