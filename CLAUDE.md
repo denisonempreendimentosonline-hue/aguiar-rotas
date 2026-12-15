@@ -34,7 +34,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 20**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 21**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -187,6 +187,16 @@ Detalhes do banco: `docs/banco.md`.
   - Comércio sem coordenadas ganha local aproximado pelo bairro (`locProsp`, via `AGUIAR_APROX`).
   - **Vendas fracas:** `vendasFracas()` olha os últimos 3 dias de rota em `recentes`: se menos de 35% das visitas tiveram venda, ou a média caiu abaixo de 60% da média dos dias anteriores, o quadro fica destacado sugerindo "Vamos prospectar".
   - "Pedir mais comércios desta região" grava `geral.prospPedidos` (`{regiao, em}`). A tarefa "Aguiar · novas oportunidades (a cada 5 dias)" (Parte 2) lê esses pedidos e prioriza essas regiões, gravando `bairro`, `cidade` e `regiao` nos novos `prospects`. O prompt da tarefa foi atualizado em 13/12.
+
+## Incluir cliente de outra rota e impressão (versão 21 da Rota, 15/12)
+- O Vlamir não achou como pôr na rota do dia um cliente de outra região que pediu. Agora:
+  - botão grande **"+ Incluir um cliente na rota de hoje"** na aba Rota (`#incBox`), que abre `#dIncCli`: busca por nome, bairro ou código, e dois botões: **Incluir e ir agora** (vira a próxima parada: `ordem = [id, ...pendentes]`) e **Incluir no caminho** (entra em `extra`; sem ordem fixa o app encaixa pela distância, com ordem fixa vai para o fim);
+  - na aba Clientes, cada cliente ativo tem **"Incluir hoje"** (ou a etiqueta "na rota de hoje");
+  - depois de incluir, a tela rola até a parada e ela pisca. Cliente inativo incluído volta a ativo.
+- **Impressão:** o botão era "Imprimir na maquininha", o que confundia (maquininha de cartão não imprime pedidos de outros apps). Agora é "Imprimir pedido (Bluetooth)", com o passo a passo "Não imprimiu?" e, em **Ajustes > Impressora**, os botões "Imprimir um teste" (Bluetooth direto e app RawBT). O jeito usado por último fica guardado em `localStorage aguiar-impmodo` (`ble` ou `rawbt`) e vira o botão principal. O link do RawBT abre a Play Store quando o app não está instalado.
+- **Erro corrigido:** havia dois `<dialog id="dImp">` (impressão e importar lista) e dois `#impMsg`. O de importar virou `#dImpCli`/`#impCliMsg`; "Importar lista" abria a tela de impressão.
+- **CSS:** `[hidden]{display:none!important}`, porque `.btn` e `.wd` com `display` próprio ignoravam o atributo `hidden`.
+- **Cuidado ao subir a versão:** em 13/12 o `sw.js` foi publicado vazio (ler e gravar o mesmo arquivo na mesma linha de Python o apaga). Use `sed -i` e confira o tamanho do `sw.js` antes do commit.
 
 ## Instagram e marca (12/12)
 - Perfil **@aguiar.representacoes.aju** (conta profissional, nova), ligado ao **Metricool** (marca blogId 8664115, fuso America/Sao_Paulo). O Denison **não** tem Facebook, por isso ficou de fora.

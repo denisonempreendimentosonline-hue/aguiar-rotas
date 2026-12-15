@@ -152,7 +152,7 @@ function render(){
   if(!passado()&&new Date().getDay()!==diaSem)w+=`<div class="warn">Você está vendo o roteiro de ${DN[diaSem].toLowerCase()}. Os resultados das visitas ficam registrados na data de hoje. Para preencher um dia que já passou, escolha a data em "Faltou preencher algum dia?".</div>`;
   if(!passado())regioes().filter(r=>r.tipo==='interior').forEach(r=>{const u=ultRegiao(r),du=diasAte(u);if(u&&du>=(+r.cada||15)&&clientes.some(c=>ativo(c)&&regiaoDe(c)===r))w+=`<div class="warn">Rota <b>${esc(r.nome)}</b>: última visita há ${du} dias. Para fazer hoje, toque em "Trocar região".</div>`});
   $('rwarn').innerHTML=w;
-  renderEstoque();renderProspBox();
+  renderEstoque();renderProspBox();renderIncBox();
   renderGps();
   const nx=proxima();
   $('stops').innerHTML=ordem.length?ordem.map((c,i)=>{
@@ -279,6 +279,51 @@ document.addEventListener('click',e=>{
 });
 $('days').addEventListener('click',()=>{editRota=false},true);
 
+
+// ---------- incluir um cliente de outra rota no dia (fácil, sem entrar em "Personalizar")
+const naRotaHoje=id=>!passado()&&new Date().getDay()===diaSem&&ordem.some(c=>c.id===id);
+function renderIncBox(){
+  const bx=$('incBox');if(!bx)return;
+  if(editRota){bx.innerHTML='';return}
+  const dn=isHojeSel()&&!passado()?'de hoje':passado()?'desse dia':'de '+DNL[diaSem];
+  bx.innerHTML=`<button class="btn dark big incBt" data-inc-abrir="1"><span class="plus" aria-hidden="true">+</span>Incluir um cliente na rota ${dn}</button><p class="note" style="margin-top:4px">Cliente de outra região pediu? Toque aqui, procure pelo nome e ele entra na rota ${dn}.</p>`;
+}
+let incBusca='';
+function abrirIncCli(){incBusca='';$('icBusca').value='';renderIncCli();$('dIncCli').showModal();setTimeout(()=>$('icBusca').focus(),50)}
+function renderIncCli(){
+  const dn=isHojeSel()&&!passado()?'de hoje':passado()?'desse dia':'de '+DNL[diaSem];$('icTit').textContent='Incluir cliente na rota '+dn;
+  const q=normN(incBusca),naRota=new Set(ordem.map(c=>c.id));
+  if(q.length<2){$('icLista').innerHTML='<p class="note">Digite pelo menos 2 letras do nome, do bairro ou o código do cliente.</p>';return}
+  const l=clientes.filter(c=>normN([c.nome,c.bairro,c.cidade,c.cod].join(' ')).includes(q)).sort((a,b)=>(ativo(b)-ativo(a))||String(a.nome).localeCompare(String(b.nome))).slice(0,30);
+  $('icLista').innerHTML=l.length?l.map(c=>{const r=regiaoDe(c),dentro=naRota.has(c.id),feito=dia.res[c.id]&&isHojeSel();
+    return`<div class="icI"><div><b>${esc(c.nome)}</b>${ativo(c)?'':' <span class="tag no">inativo</span>'}<br><small>${esc([c.end,c.bairro,c.cidade&&c.cidade!=='Aracaju'?c.cidade:''].filter(Boolean).join(' · '))}${r?' · rota de '+esc(rotRegiao(r)):''}</small></div>
+    ${dentro?`<div class="acts"><span class="tag ok">${feito?'já visitado':'já está na rota'}</span>${feito?'':`<button class="btn pri" data-ic-agora="${esc(c.id)}">Ir agora</button>`}</div>`:`<div class="acts"><button class="btn pri" data-ic-agora="${esc(c.id)}">Incluir e ir agora</button><button class="btn" data-ic-add="${esc(c.id)}">Incluir no caminho</button></div>`}</div>`}).join(''):'<div class="empty">Nenhum cliente com esse nome. Confira a escrita ou cadastre em Clientes, Novo cliente.</div>';
+}
+async function incluirNaRota(id,agora){
+  const c=clientes.find(x=>x.id===id);if(!c)return;
+  await mudaRota(cu=>{cu.extra=[...new Set([...(cu.extra||[]),id])];cu.fora=(cu.fora||[]).filter(x=>x!==id);
+    const pend=pendIds().filter(x=>x!==id);if(agora)cu.ordem=[id,...pend];else if(cu.ordem)cu.ordem=[...pend,id]});
+  if(c.status==='inativo'){c.status='ativo';store.saveCliente(c).catch(()=>{})}
+  const n=ordem.findIndex(x=>x.id===id)+1;
+  toast(`<b>${esc(c.nome)}</b> entrou na rota${agora?' como a próxima parada':' (parada '+n+')'}. Quando chegar lá, toque em <b>Cheguei</b>.`,7000);
+  setTimeout(()=>{const b=document.querySelector(`#stops [data-arr="${CSS.escape(id)}"]`);const li=b&&b.closest('li');if(li){li.scrollIntoView({behavior:'smooth',block:'center'});li.classList.add('flash');setTimeout(()=>li.classList.remove('flash'),2600)}},300);
+}
+$('icBusca').addEventListener('input',e=>{incBusca=e.target.value;renderIncCli()});
+$('dIncCli').addEventListener('click',async e=>{
+  const a=e.target.closest('[data-ic-agora]'),b=e.target.closest('[data-ic-add]');
+  if(e.target.id==='icCan'){$('dIncCli').close();return}
+  if(!a&&!b)return;$('dIncCli').close();document.querySelector('.tabs [data-v="rota"]').click();editRota=false;
+  const id=(a||b).dataset[a?'icAgora':'icAdd'];
+  if(a&&ordem.some(x=>x.id===id)){await mudaRota(cu=>{cu.ordem=[id,...pendIds().filter(x=>x!==id)]});toast('Pronto: é a próxima parada.');return}
+  await incluirNaRota(id,!!a);
+});
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-inc-abrir]')){abrirIncCli();return}
+  const b=e.target.closest('[data-inc-cli]');if(!b)return;
+  if(passado())await setData(hoje());
+  const hj=new Date().getDay();diaSem=hj||1;editRota=false;render();
+  document.querySelector('.tabs [data-v="rota"]').click();await incluirNaRota(b.dataset.incCli,false);
+});
 // ---------- oportunidades de novos clientes
 const PST={novo:'Ainda não visitado',interessado:'Interessado',sem_interesse:'Sem interesse',cliente:'Virou cliente'};
 const normN=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
@@ -734,7 +779,7 @@ function renderLista(){
   const lb={ativos:'Ativos',inativos:'Inativos',semlocal:'Sem local exato',semdia:'Sem região',todos:'Todos'};
   $('filtros').innerHTML=Object.keys(lb).map(k=>`<button class="chip" data-f="${k}" aria-pressed="${filtro===k}">${lb[k]}<small>${n[k]}</small></button>`).join('');
   const l=filtrados();
-  $('lista').innerHTML=l.length?l.slice(0,400).map(c=>{const dsc=diasDesde(c.ultVenda);return `<div class="cl"><div><div class="nm">${esc(c.nome)}</div><div class="sub">${c.cod?'Cód. '+esc(c.cod)+' · ':''}${esc([c.end,c.bairro,c.cidade].filter(Boolean).join(' · '))}</div><div>${regiaoDe(c)?`<span class="tag">${rotRegiao(regiaoDe(c))} · ${esc(regiaoDe(c).nome)}</span>`:(c.dias||[]).map(d=>`<span class="tag">${DN[d]}</span>`).join('')}${ativo(c)?'':'<span class="tag no">inativo</span>'}${dsc!=null?`<span class="tag ${dsc>=60?'g':''}">última compra há ${dsc} dias</span>`:''}${c.aprox?'<span class="tag">local aproximado</span>':''}${!hasLoc(c)?'<span class="tag no">sem localização</span>':''}${regiaoDe(c)||(c.dias||[]).length?'':'<span class="tag no">sem região</span>'}</div></div><button class="btn" data-ed="${esc(c.id)}">Editar</button></div>`}).join(''):`<div class="empty" style="margin-top:12px">${clientes.length?'Nenhum cliente neste filtro.':'Nenhum cliente cadastrado ainda.'}</div>`;
+  $('lista').innerHTML=l.length?l.slice(0,400).map(c=>{const dsc=diasDesde(c.ultVenda);return `<div class="cl"><div><div class="nm">${esc(c.nome)}</div><div class="sub">${c.cod?'Cód. '+esc(c.cod)+' · ':''}${esc([c.end,c.bairro,c.cidade].filter(Boolean).join(' · '))}</div><div>${regiaoDe(c)?`<span class="tag">${rotRegiao(regiaoDe(c))} · ${esc(regiaoDe(c).nome)}</span>`:(c.dias||[]).map(d=>`<span class="tag">${DN[d]}</span>`).join('')}${ativo(c)?'':'<span class="tag no">inativo</span>'}${dsc!=null?`<span class="tag ${dsc>=60?'g':''}">última compra há ${dsc} dias</span>`:''}${c.aprox?'<span class="tag">local aproximado</span>':''}${!hasLoc(c)?'<span class="tag no">sem localização</span>':''}${regiaoDe(c)||(c.dias||[]).length?'':'<span class="tag no">sem região</span>'}</div></div><div class="row" style="gap:6px;justify-content:flex-end">${ativo(c)?(naRotaHoje(c.id)?'<span class="tag ok">na rota de hoje</span>':`<button class="btn dark" data-inc-cli="${esc(c.id)}">Incluir hoje</button>`):''}<button class="btn" data-ed="${esc(c.id)}">Editar</button></div></div>`}).join(''):`<div class="empty" style="margin-top:12px">${clientes.length?'Nenhum cliente neste filtro.':'Nenhum cliente cadastrado ainda.'}</div>`;
 }
 $('fDias').innerHTML=[1,2,3,4,5,6].map(d=>`<label><input type="checkbox" value="${d}">${DN[d]}</label>`).join('');
 function mostraReg(){const r=regiaoDe({bairro:$('fBairro').value,cidade:$('fCid').value});$('fReg').innerHTML=r?`Região: <b>${esc(r.nome)}</b> (${rotRegiao(r)}). O dia de visita vem da região.`:'Bairro fora das regiões cadastradas: marque os dias de visita abaixo.'}
@@ -761,11 +806,11 @@ $('fCli').addEventListener('submit',e=>{e.preventDefault();
 $('bNovo').onclick=()=>abrir(null);
 $('busca').addEventListener('input',renderLista);
 $('filtros').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;renderLista()}});
-$('bImp').onclick=()=>{$('impMsg').textContent='';$('impPrev').innerHTML='';$('impOk').hidden=true;$('fArq').value='';$('dImp').showModal()};
-$('iCan').onclick=()=>$('dImp').close();
+$('bImp').onclick=()=>{$('impCliMsg').textContent='';$('impPrev').innerHTML='';$('impOk').hidden=true;$('fArq').value='';$('dImpCli').showModal()};
+$('iCan').onclick=()=>$('dImpCli').close();
 $('fImp').addEventListener('submit',async e=>{e.preventDefault();const ls=$('tImp').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);const novos=[];
   for(const l of ls){const f=l.split(/\t|;/).map(x=>x.trim());if(!f[0]||/^nome$/i.test(f[0]))continue;const loc=parseLoc(f[4]||'');novos.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome:f[0],end:f[1]||'',bairro:f[2]||'',tel:f[3]||'',obs:'',status:'ativo',dias:parseDias(f[5]||''),lat:loc?loc.lat:null,lng:loc?loc.lng:null,aprox:false})}
-  try{await store.saveMany(novos);$('impMsg').textContent=novos.length+' cliente(s) importado(s).';$('tImp').value='';render();setTimeout(()=>$('dImp').close(),900)}catch(err){falha(err)}});
+  try{await store.saveMany(novos);$('impCliMsg').textContent=novos.length+' cliente(s) importado(s).';$('tImp').value='';render();setTimeout(()=>$('dImpCli').close(),900)}catch(err){falha(err)}});
 
 // ---------- resumo do dia
 function kmReal(){const a=+dia.kmIni,b=+dia.kmFim;if(a&&b&&b>a)return{km:b-a,fonte:'painel do carro'};if(dia.gpsKm>0.1)return{km:dia.gpsKm,fonte:'GPS'};return null}
@@ -874,7 +919,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 20';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 21';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
@@ -934,10 +979,12 @@ function escpos(L){
   b.push(0x1B,0x45,0,0x1B,0x64,4,0x1D,0x56,0x42,0x00);
   return new Uint8Array(b);
 }
+const impModo=()=>{try{return localStorage.getItem('aguiar-impmodo')||''}catch(e){return''}};
+function marcaImpModo(){const m=impModo();$('impBt').textContent=m==='rawbt'?'Imprimir pedido (app RawBT)':'Imprimir pedido (Bluetooth)';$('impRaw').hidden=m==='rawbt';$('impBt2').hidden=m!=='rawbt'}
 function abrirImp(cid){
   const L=pedidoLinhas(cid);if(!L)return;impAtual=L;
   $('impPre').textContent=L.map(l=>l.t).join('\n');$('impMsg').textContent='';
-  $('impBt').disabled=false;
+  $('impBt').disabled=false;marcaImpModo();
   try{$('dImp').showModal()}catch(e){}
 }
 const BLE_SV=['000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ff00-0000-1000-8000-00805f9b34fb','0000fee7-0000-1000-8000-00805f9b34fb','0000ae30-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','0000ff10-0000-1000-8000-00805f9b34fb'];
@@ -957,22 +1004,30 @@ async function bleEnvia(ch,bytes,tam){
     if(ch.properties.writeWithoutResponse&&ch.writeValueWithoutResponse)await ch.writeValueWithoutResponse(part);else await ch.writeValue(part);
     await new Promise(r=>setTimeout(r,25))}
 }
-$('impBt').onclick=async()=>{
-  const m=$('impMsg');if(!impAtual)return;
-  if(!navigator.bluetooth){m.innerHTML='Este navegador não imprime direto por Bluetooth. Use o Chrome no Android, ou o botão <b>Imprimir pelo app RawBT</b>.';return}
-  $('impBt').disabled=true;m.textContent='Conectando na impressora…';
-  try{const ch=await bleCh();m.textContent='Imprimindo…';const by=escpos(impAtual);
+$('impBt').onclick=()=>impModo()==='rawbt'?imprimeRaw(impAtual,$('impMsg')):imprimeBle(impAtual,$('impMsg'),$('impBt'));
+$('impBt2').onclick=()=>imprimeBle(impAtual,$('impMsg'),$('impBt2'));
+async function imprimeBle(L,m,bt){
+  if(!L)return;
+  if(!navigator.bluetooth){m.innerHTML='Este celular não deixa o app falar direto com a impressora (precisa ser o <b>Chrome no Android</b>). Use o <b>app RawBT</b>: veja o passo a passo abaixo.';return}
+  bt.disabled=true;m.textContent='Conectando na impressora… Se aparecer uma lista, toque no nome da impressora e em Parear.';
+  try{const ch=await bleCh();m.textContent='Imprimindo…';const by=escpos(L);
     try{await bleEnvia(ch,by,100)}catch(e){await bleEnvia(ch,by,20)}
-    m.textContent='Pedido enviado para a impressora.';toast('Pedido impresso.')}
+    m.textContent='Enviado para a impressora.';toast('Enviado para a impressora.');try{localStorage.setItem('aguiar-impmodo','ble')}catch(x){}}
   catch(e){impCh=null;
-    if(e&&e.name==='NotFoundError')m.textContent='Nenhuma impressora escolhida. Ligue a impressora e tente de novo.';
+    if(e&&e.name==='NotFoundError')m.innerHTML='A impressora não apareceu na lista (ou nenhuma foi escolhida). Se ela estava ligada e não apareceu, ela usa o Bluetooth comum: use o <b>app RawBT</b> (passo a passo abaixo).';
     else if(e&&e.code==='sem-servico'){impDev=null;try{localStorage.removeItem('aguiar-imp')}catch(x){}m.innerHTML='Essa impressora usa o Bluetooth comum, que o navegador não acessa direto. Use o botão <b>Imprimir pelo app RawBT</b> (instale o RawBT na Play Store e pareie a impressora nele uma vez).'}
     else m.textContent='Não consegui imprimir: '+((e&&e.message)||e)+'. Confira se a impressora está ligada e perto do celular.'}
-  finally{$('impBt').disabled=false}
-};
-$('impRaw').onclick=()=>{if(!impAtual)return;const by=escpos(impAtual);let s='';by.forEach(x=>s+=String.fromCharCode(x));
-  location.href='intent:base64,'+btoa(s)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
-  $('impMsg').innerHTML='Abrindo o app RawBT… Se nada acontecer, instale o <b>RawBT</b> na Play Store.'};
+  finally{bt.disabled=false}
+}
+function imprimeRaw(L,m){if(!L)return;const by=escpos(L);let s='';by.forEach(x=>s+=String.fromCharCode(x));
+  try{localStorage.setItem('aguiar-impmodo','rawbt')}catch(e){}
+  location.href='intent:base64,'+btoa(s)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=ru.a402d.rawbtprinter')+';end;';
+  m.innerHTML='Abrindo o app RawBT… Se abrir a Play Store, instale o RawBT, pareie a impressora nele uma vez e tente de novo.'}
+$('impRaw').onclick=()=>imprimeRaw(impAtual,$('impMsg'));
+// teste em Ajustes
+const linhasTeste=()=>[{t:centro('Aguiar Representacoes'),b:1},{t:centro('TESTE DE IMPRESSORA')},{t:'-'.repeat(IMPW)},{t:'Se voce esta lendo isto,'},{t:'a impressora esta funcionando.'},{t:lr('Data',fmtData(hoje())+' '+hora())},{t:''}];
+$('tImpBle').onclick=()=>imprimeBle(linhasTeste(),$('tImpMsg'),$('tImpBle'));
+$('tImpRaw').onclick=()=>imprimeRaw(linhasTeste(),$('tImpMsg'));
 $('impShare').onclick=async()=>{if(!impAtual)return;const t=impAtual.map(l=>l.t).join('\n');
   if(navigator.share){try{await navigator.share({title:'Pedido',text:t});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(t);$('impMsg').textContent='Pedido copiado. Cole no app da impressora ou no WhatsApp.'}catch(e){$('impMsg').textContent='Não consegui copiar.'}};

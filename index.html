@@ -23,6 +23,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#060F24);--ink:light-dark(#081A3C,#EAF0FF);--mute:light-dark(#4a5670,#93A3C4);--line:light-dark(#d5dde9,#1d2f5c);--card:light-dark(#f2f6fd,#0E1E45);--navy:#081A3C;--top:#060F24;--gold:#E8AF3D;--champ:#F3DDA6;--blue:#3D8BFF;--blue-ink:light-dark(#1f6fe5,#7FB2FF);--ok:light-dark(#1d6b3a,#3DDC97);--bad:light-dark(#b02a1c,#FF6B6B)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}h2{font-size:20px;margin-bottom:10px}h3{font-size:16px;margin:16px 0 6px}
 .top{background:var(--top);border-bottom:1px solid #1d2f5c;color:var(--champ);padding:calc(10px + env(safe-area-inset-top)) max(4vw,14px) 0;position:sticky;top:0;z-index:5}
@@ -96,6 +97,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 .cp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.cp b{display:block;font-size:12px;color:var(--mute);font-weight:600}.cp .btn{min-height:38px}
 .nfc{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:var(--card)}
 .estq{background:light-dark(#fff1ef,#2a1420);border:1.5px solid var(--bad);border-radius:10px;padding:0 14px;margin:10px 0}.estq summary{cursor:pointer;min-height:56px;display:flex;align-items:center;gap:10px;padding:8px 0;list-style:none}.estq summary::-webkit-details-marker{display:none}.estq summary small{color:var(--mute)}.estq .ic{flex:none;width:30px;height:30px;border-radius:50%;background:var(--bad);color:#fff;display:grid;place-items:center;font:700 18px Inter}.estq .eq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}@media(max-width:560px){.estq .eq{grid-template-columns:minmax(0,1fr)}}
+.incBt{margin:6px 0 0;gap:10px}.incBt .plus{font:700 24px/1 Inter}.icI{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}.icI small{color:var(--mute)}.icI .acts{margin-top:2px}
+.stop.flash{animation:fl 2.4s ease}@keyframes fl{0%,60%{background:light-dark(#fff3cf,#3a3216)}100%{background:transparent}}
+.ajuda{margin-top:12px;font-size:14px}.ajuda summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--blue-ink)}.ajuda ol{padding-left:20px;margin:4px 0}.ajuda li{margin:6px 0}
 .estMini{display:flex;align-items:center;gap:10px;border:1px solid var(--bad);border-radius:10px;padding:6px 6px 6px 10px;margin:8px 0;font-size:14px}.estMini>span:nth-child(2){flex:1}.estMini .ic{flex:none;width:24px;height:24px;border-radius:50%;background:var(--bad);color:#fff;display:grid;place-items:center;font:700 15px Inter}.estMini .btn{min-height:40px}
 .prospSug,.prospOn{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:light-dark(#fff8e6,#1c2440);border:2px dashed var(--gold);border-radius:10px;padding:12px 14px;margin:10px 0}.prospSug>div{flex:1 1 260px}.prospOn small{color:var(--mute)}
 .psi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;font-weight:400;margin:0;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.psi input{width:22px;height:22px;min-height:0;margin-top:2px}.psi small{color:var(--mute)}.lk{color:var(--blue-ink);font-size:14px}
@@ -137,6 +141,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
     <div id="regbox"></div>
     <div id="estBox"></div>
     <div id="prospBox"></div>
+    <div id="incBox"></div>
     <div id="rctl"></div>
     <div class="kpis" id="kpis"></div>
     <div id="kmBox"></div>
@@ -231,6 +236,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
       <h2 style="margin-top:24px">Estoque</h2>
       <label for="cEstAv">Avisar que o produto está acabando quando sobrar</label><div class="row"><input id="cEstAv" type="number" min="0" max="500" inputmode="numeric" style="width:110px"> <span>unidades (pote, fardo, caixa) ou menos</span></div>
       <p class="note">O app também avisa antes quando o que sobrou não dá para uma semana de venda, pelo ritmo dos últimos 30 dias.</p>
+      <h2 style="margin-top:24px">Impressora</h2>
+      <p class="note" style="margin-top:0">Teste aqui antes de sair para a rota. O jeito que funcionar fica como o principal na hora de imprimir o pedido.</p>
+      <div class="acts"><button type="button" class="btn dark" id="tImpBle">Imprimir um teste (Bluetooth direto)</button><button type="button" class="btn" id="tImpRaw">Imprimir um teste (app RawBT)</button></div>
+      <p class="note" id="tImpMsg"></p>
       <p><button class="btn pri">Salvar ajustes</button></p>
     </form>
     <h2 style="margin-top:24px">Clientes inativos</h2>
@@ -297,9 +306,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <p class="note" style="margin:0">Venda registrada</p><h2>Imprimir o pedido</h2>
   <pre id="impPre" class="cupom"></pre>
   <p class="note" id="impMsg"></p>
-  <p><button class="btn pri big" id="impBt">Imprimir na maquininha (Bluetooth)</button></p>
-  <div class="acts"><button class="btn" id="impRaw">Imprimir pelo app RawBT</button><button class="btn" id="impShare">Compartilhar / copiar</button><button class="btn" id="impFech">Agora não</button></div>
-  <p class="note">Na primeira vez, o celular mostra a lista de aparelhos Bluetooth: escolha a impressora. Se ela não aparecer na lista, ela usa o Bluetooth comum: instale o app gratuito <b>RawBT</b> na Play Store, pareie a impressora nele e use o botão "Imprimir pelo app RawBT".</p>
+  <p><button class="btn pri big" id="impBt">Imprimir pedido (Bluetooth)</button></p>
+  <div class="acts"><button class="btn" id="impRaw">Imprimir pelo app RawBT</button><button class="btn" id="impBt2" hidden>Imprimir por Bluetooth direto</button><button class="btn" id="impShare">Mandar no WhatsApp / copiar</button><button class="btn" id="impFech">Agora não</button></div>
+  <details class="ajuda"><summary>Não imprimiu? Veja o passo a passo</summary>
+  <ol><li>Ligue a impressora e deixe perto do celular. Ligue o Bluetooth do celular.</li>
+  <li>Toque em <b>Imprimir pedido (Bluetooth)</b>. Vai aparecer uma lista: toque no nome da impressora (costuma começar com MPT, PT, BT, Printer ou o nome da marca) e em <b>Parear</b>.</li>
+  <li>Se a impressora <b>não aparece</b> na lista, ela usa o Bluetooth comum. Instale o app grátis <b>RawBT</b> na Play Store, abra, pareie a impressora nele uma vez e depois use <b>Imprimir pelo app RawBT</b>. O app lembra a escolha.</li>
+  <li>A <b>maquininha de cartão</b> (SumUp, Mercado Pago) não imprime pedidos de outros apps: precisa ser uma impressora térmica de 58 mm.</li>
+  <li>Dá para testar sem fazer venda: Ajustes, Impressora, <b>Imprimir um teste</b>.</li></ol></details>
 </div></dialog>
 
 <dialog id="dNf"><div class="in">
@@ -320,6 +334,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div id="pvCli" hidden><label>Dias de visita do novo cliente</label><div class="wd" id="pvDias"></div><p><button class="btn pri big" id="pvOk">Cadastrar como cliente</button></p></div>
   <label for="pvObs">Observação (opcional)</label><input id="pvObs" placeholder="Ex.: falar com o dono, Sr. José">
   <p style="margin-top:12px"><button class="btn" id="pvCan">Fechar</button></p>
+</div></dialog>
+<dialog id="dIncCli"><div class="in">
+  <h2 id="icTit">Incluir cliente na rota de hoje</h2>
+  <p class="note">Procure o cliente. <b>Incluir e ir agora</b> põe ele como a próxima parada. <b>Incluir no caminho</b> encaixa ele na rota, perto de onde você vai passar.</p>
+  <input id="icBusca" placeholder="Nome, bairro ou código do cliente" autocomplete="off" aria-label="Buscar cliente">
+  <div id="icLista" style="margin-top:8px"></div>
+  <p style="margin-top:12px"><button class="btn" id="icCan">Fechar</button></p>
 </div></dialog>
 <dialog id="dProsp"><div class="in">
   <p class="note" style="margin:0">Captar novos clientes</p><h2>Dia de prospecção</h2>
@@ -351,7 +372,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="days" id="incDias" style="flex-wrap:wrap"></div>
   <p style="margin-top:14px"><button class="btn" id="incCan">Cancelar</button></p>
 </div></dialog>
-<dialog id="dImp"><form id="fImp" method="dialog">
+<dialog id="dImpCli"><form id="fImp" method="dialog">
   <h2>Importar ou atualizar clientes</h2>
   <label for="fArq">Arquivo (PDF do Vendas Mobile, Excel, CSV ou Word)</label>
   <input id="fArq" type="file" accept=".pdf,.xlsx,.xls,.csv,.ods,.txt,.docx">
@@ -361,15 +382,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <details><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Ou colar uma lista</summary>
   <p class="note">Um cliente por linha: Nome; Endereço; Bairro; WhatsApp; Coordenadas; Dias</p>
   <textarea id="tImp" placeholder="Mercearia São José; Rua A, 100; Siqueira Campos; 79999999999; -10.9205,-37.0790; seg,qui"></textarea>
-  <p class="note" id="impMsg"></p>
+  <p class="note" id="impCliMsg"></p>
   <p><button class="btn">Importar texto colado</button></p></details>
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="config.js?v=20"></script>
+<script src="config.js?v=21"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=20"></script>
-<script src="app.js?v=20"></script>
-<script src="importar.js?v=20"></script>
+<script src="geo.js?v=21"></script>
+<script src="app.js?v=21"></script>
+<script src="importar.js?v=21"></script>
 </body>
 </html>
