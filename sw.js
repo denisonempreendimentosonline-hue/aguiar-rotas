@@ -1,5 +1,4 @@
-const C='aguiar-v21';const ARQ=['./','index.html','app.js','config.js','manifest.webmanifest','logo.jpg','icon-192.png','icon-512.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ARQ)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
-e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('index.html'))))});
+// Cache antigo da Rota (quando ela ficava na raiz). Agora a Rota tem o próprio em rota/sw.js.
+// Este arquivo só limpa o cache velho e se desliga.
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>{const m=/^aguiar-v(\d+)$/.exec(x);return m&&+m[1]<=21}).map(x=>caches.delete(x)))).then(()=>self.registration.unregister()))});

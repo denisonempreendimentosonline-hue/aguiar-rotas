@@ -23,18 +23,20 @@ Contexto para o Claude Code. Responda sempre em **português do Brasil**, em lin
 
 | Parte | Onde está | Endereço |
 |---|---|---|
-| **Rota**: app de rua do Vlamir (PWA) | raiz deste repositório: `index.html`, `app.js`, `sw.js` | https://denisonempreendimentosonline-hue.github.io/aguiar-rotas/ |
+| **Rota**: app de rua do Vlamir (PWA) | `rota/`: `index.html`, `app.js`, `sw.js` (desde a versão 22; antes ficava na raiz) | https://denisonempreendimentosonline-hue.github.io/aguiar-rotas/rota/ |
 | **Loja**: site de pedidos | `loja/` | https://denisonempreendimentosonline-hue.github.io/aguiar-rotas/loja/ |
-| **CRM**: comercial e financeiro | cópia em `crm/`; publicado como artifact no claude.ai | https://claude.ai/artifact/AjpS6SCPoUdSe3Zd6B8c4L (slug 4edcb7ba-77fb-41e4-ad4f-2ce746151b85) |
+| **CRM**: comercial e financeiro | `crm/` (app próprio desde 15/12) e também artifact no claude.ai | https://denisonempreendimentosonline-hue.github.io/aguiar-rotas/crm/ e https://claude.ai/artifact/AjpS6SCPoUdSe3Zd6B8c4L (slug 4edcb7ba-77fb-41e4-ad4f-2ce746151b85) |
 | **Banco**: Supabase | projeto `rnkbibcxpojvisygxqnp` (aguiar-rotas, sa-east-1) | ver `docs/banco.md` |
 
 Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push publica em 1 a 2 minutos.
 
-### Rota (`app.js`, `index.html`)
+**Raiz do site (versão 22 da Rota):** `index.html` da raiz só encaminha: visitante vai para `loja/`; app instalado em tela cheia (`display-mode: standalone`, o ícone antigo da Rota) e links de login/troca de senha (`access_token`, `type=recovery`, `?code=`) vão para `rota/`. `sw.js` da raiz só apaga os caches `aguiar-v1..21` e se desliga. Ficam na raiz os arquivos comuns: `config.js`, `logo.jpg`, `icon-*.png` (a Rota, a loja e o CRM usam `../`). Com o domínio: `aguiardistribuicao.com.br` → loja, `/rota` → Rota, `/crm` → CRM.
+
+### Rota (`rota/app.js`, `rota/index.html`)
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `sw.js`, `?v=N` nos assets do `index.html` e o rótulo "versão N". Está na **versão 21**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 23**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -84,9 +86,10 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 ### CRM (`crm/`)
 
-- **Onde roda:** é um artifact do claude.ai e acessa o banco pela capacidade MCP **Supabase `execute_sql`**, não pelo supabase-js.
-  - Fora do claude.ai, abre em **modo de exemplo**, com dados inventados.
-  - A cópia em `crm/` serve para versionar o código. Para publicar, é preciso republicar o artifact pelo claude.ai: editar aqui não muda o que o Vlamir vê.
+- **Onde roda (15/12):** o mesmo código roda de dois jeitos.
+  - **App próprio, sem depender do Claude:** `crm/` no GitHub Pages (`.../aguiar-rotas/crm/`, futuro `aguiardistribuicao.com.br/crm`). Login com e-mail e senha do Supabase Auth (as mesmas contas da Rota), PWA instalável (`crm/manifest.webmanifest`, `crm/sw.js`, cache `aguiar-crm-vN`). Fala com o banco pela função `crm_sql(q text)` (RPC, só `authenticated`, recusa com 42501 "acesso negado" quem não passa em `autorizado()`). Detecta o modo por `!window.claude`.
+  - **Artifact do claude.ai:** continua usando o conector MCP **Supabase `execute_sql`**. Para atualizar o artifact, republicar `crm/` pelo claude.ai.
+  - `#gateDemo` ("Ver com dados de exemplo") segue disponível nos dois modos para testar sem banco.
 - **Abas:**
   - **Vendas:** Visão geral, Pedidos, Clientes e Novos cadastros;
   - **Dinheiro:** Financeiro e Cobranças;
@@ -124,8 +127,8 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - As credenciais vão **somente** nos Secrets das Edge Functions do Supabase: INTER_CLIENT_ID, INTER_CLIENT_SECRET, INTER_CERT, INTER_KEY e INTER_CONTA.
 3. **Domínio:** comprar aguiardistribuicao.com.br e apontar o DNS para o GitHub Pages (CNAME).
 4. **Dados que faltam do Vlamir:**
-   - **preços de todos os produtos** (zerados em 12/12; o Denison vai mandar a lista de varejo e de atacado com a quantidade mínima). Ao receber, gravar `preco`, `preco_atacado` e `atacado_min` em `crm_produtos`: a loja, a Rota e o CRM leem dali, e os kits voltam a aparecer sozinhos;
-   - custos, estoque, peso e unidades por embalagem;
+   - **preços e custos gravados em 15/12** (`preco` = valor final de venda, `custo` = preço do fornecedor) em 15 produtos. **Atacado (regra do Denison, 15/12):** a partir de 6 unidades, 10% de desconto: `preco_atacado = preco × 0,9` e `atacado_min = 6` (recalcular sempre que o preço mudar). Fondant de Leite com Chocolate, Paçoca Caseira e Paçoca Caseira Palito foram desativados (`ativo=false`). O Tempero Nordestino entrou no site em 15/12: custo 19, venda 35, atacado 31,50 (6+), fardo com 10 pacotes de 200 g, categoria Temperos (prateleira própria, cor cinza padrão), foto nova `tempero-nordestino.jpg?v=2` (recorte com rembg, fundo quente desfocado). Em 15/12 também: Pé de Moça passou a 30 un. por pote; "Doce de banana" virou "Doce de banana Saborizo 160 g" e o "Doce de banana Big" foi reativado como "Doce de banana Saborizo 660 g";
+   - estoque, peso e unidades por embalagem que faltam;
    - fotos novas, principalmente do biscoito de goma;
    - margem média e meta do mês.
 5. **Financeiro, combinado para depois:**
@@ -188,7 +191,10 @@ Detalhes do banco: `docs/banco.md`.
   - **Vendas fracas:** `vendasFracas()` olha os últimos 3 dias de rota em `recentes`: se menos de 35% das visitas tiveram venda, ou a média caiu abaixo de 60% da média dos dias anteriores, o quadro fica destacado sugerindo "Vamos prospectar".
   - "Pedir mais comércios desta região" grava `geral.prospPedidos` (`{regiao, em}`). A tarefa "Aguiar · novas oportunidades (a cada 5 dias)" (Parte 2) lê esses pedidos e prioriza essas regiões, gravando `bairro`, `cidade` e `regiao` nos novos `prospects`. O prompt da tarefa foi atualizado em 13/12.
 
-## Incluir cliente de outra rota e impressão (versão 21 da Rota, 15/12)
+## Ícone do app (versão 21, 14/12)
+- O manifest usa só a arte cheia (`icon-m192.png`, `icon-maskable.png`) com `purpose:"any maskable"`, para o Android não pôr aro branco em volta do ícone. `icon-192/512` seguem só para o cabeçalho e o favicon.
+
+## Incluir cliente de outra rota e impressão (versão 23 da Rota, 15/12)
 - O Vlamir não achou como pôr na rota do dia um cliente de outra região que pediu. Agora:
   - botão grande **"+ Incluir um cliente na rota de hoje"** na aba Rota (`#incBox`), que abre `#dIncCli`: busca por nome, bairro ou código, e dois botões: **Incluir e ir agora** (vira a próxima parada: `ordem = [id, ...pendentes]`) e **Incluir no caminho** (entra em `extra`; sem ordem fixa o app encaixa pela distância, com ordem fixa vai para o fim);
   - na aba Clientes, cada cliente ativo tem **"Incluir hoje"** (ou a etiqueta "na rota de hoje");
@@ -196,11 +202,16 @@ Detalhes do banco: `docs/banco.md`.
 - **Impressão:** o botão era "Imprimir na maquininha", o que confundia (maquininha de cartão não imprime pedidos de outros apps). Agora é "Imprimir pedido (Bluetooth)", com o passo a passo "Não imprimiu?" e, em **Ajustes > Impressora**, os botões "Imprimir um teste" (Bluetooth direto e app RawBT). O jeito usado por último fica guardado em `localStorage aguiar-impmodo` (`ble` ou `rawbt`) e vira o botão principal. O link do RawBT abre a Play Store quando o app não está instalado.
 - **Erro corrigido:** havia dois `<dialog id="dImp">` (impressão e importar lista) e dois `#impMsg`. O de importar virou `#dImpCli`/`#impCliMsg`; "Importar lista" abria a tela de impressão.
 - **CSS:** `[hidden]{display:none!important}`, porque `.btn` e `.wd` com `display` próprio ignoravam o atributo `hidden`.
-- **Cuidado ao subir a versão:** em 13/12 o `sw.js` foi publicado vazio (ler e gravar o mesmo arquivo na mesma linha de Python o apaga). Use `sed -i` e confira o tamanho do `sw.js` antes do commit.
+- **Cuidado ao subir a versão:** em 13/12 o `sw.js` (então na raiz) foi publicado vazio (ler e gravar o mesmo arquivo na mesma linha de Python o apaga). Use `sed -i` e confira o tamanho do `rota/sw.js` antes do commit.
 
 ## Instagram e marca (12/12)
+- **Slogan da marca: "Representação que voa".**
+- **LinkedIn (14/12):** página da empresa criada pelo perfil pessoal do Denison (administrador, não aparece). O Vlamir aparece como Proprietário pelo perfil dele (novo) e entra como superadministrador. Capa (1584×396, tudo no meio, porque o LinkedIn corta em cima, embaixo e nas laterais) e logo em `midia/linkedin/`. Setor: Atacado de alimentos e bebidas.
+  - O Metricool cobra para LinkedIn, então os posts são agendados **à mão no próprio LinkedIn** (página id 145593162). Kit com 12 posts (15/12 a 21/01, ter e qui 8h): carrosséis em PDF e legendas em `midia/linkedin/posts/` (`legendas.json`), página "Aguiar · LinkedIn: posts prontos" https://claude.ai/artifact/CWHiDjkrpXzCttzKeARznE (baixar arquivo pelo raw do GitHub, copiar legenda, marcar agendado). Tom mais profissional, sem humor/enquete, até 3 hashtags.
 - Perfil **@aguiar.representacoes.aju** (conta profissional, nova), ligado ao **Metricool** (marca blogId 8664115, fuso America/Sao_Paulo). O Denison **não** tem Facebook, por isso ficou de fora.
 - Posts agendados de 14/12/2026 a 08/01/2027: feed às 12h (Natal 24/12 e Ano Novo 31/12 às 10h) e stories às 18h30. As imagens ficam em `midia/insta/` (públicas pelo GitHub Pages), e o calendário está no guia de redes sociais.
 - **Cuidado com a conta nova:** nada de postar em excesso, seguir em massa ou usar automações agressivas. Bio e foto de perfil são trocadas pelo próprio Denison (a API não permite).
 - Os arquivos da marca (logos, posts, cartão, guia) foram gerados numa pasta fora do repositório (`aguiar-marca/`) e entregues ao Denison em `aguiar-marca.zip`. **Não estão no GitHub.**
-- Pendências: conteúdo das semanas 5 a 8, página no LinkedIn, número de WhatsApp para o cartão e os posts, fotos novas do Tempero Nordestino (está fora do site).
+- **Ampliado em 14/12:** agenda até 06/02/2027 no Metricool: seg carrossel, qua Reels, sex interação/humor, sáb Reels de dica (12h), story de aviso às 18h30. Arquivos em `midia/insta/novos/` (servidos ao Metricool pelo raw.githubusercontent da branch de trabalho; o Metricool copia para o servidor dele ao agendar). Destaques: `midia/insta/s-produtos-*.jpg` e capas/foto de perfil em `midia/perfil/`.
+- **Reels animados, sem custo:** `tools/reels_animados.html` (cenas em `S.<nome>`, renderizadas quadro a quadro com Playwright a 30 fps, fator de tempo 1,35) e trilha de forró original `tools/trilha_forro.py` (MIDI + fluidsynth com FluidR3_GM, licença MIT; `python3 tools/trilha_forro.py <segundos> saida.wav <semente> <transposição>`). O Denison não quer vídeo pago por IA.
+- Pendências: conteúdo a partir de 08/02, página no LinkedIn, número de WhatsApp para o cartão e os posts.
