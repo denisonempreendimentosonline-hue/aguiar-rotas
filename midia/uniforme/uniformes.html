@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Aguiar · Uniformes polo</title>
+<style>
+body{margin:0;background:#F3F1EC;font-family:Arial,Helvetica,sans-serif;color:#1d2433}
+.pg{width:1500px;padding:40px 50px;box-sizing:border-box}
+h1{margin:0;font-size:38px;color:#0B1F45}
+.sub{margin:6px 0 26px;font-size:18px;color:#5a6274}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.op{background:#fff;border-radius:18px;padding:18px 18px 20px;box-shadow:0 2px 10px rgba(0,0,0,.07);position:relative}
+.op.rec{outline:4px solid #D9A93A}
+.selo{position:absolute;top:14px;right:14px;background:#D9A93A;color:#0B1F45;font-weight:bold;font-size:14px;padding:6px 12px;border-radius:30px}
+.par{display:flex;justify-content:center;gap:4px}
+.par svg{width:205px;height:240px}
+.n{font-size:13px;color:#8a90a0;font-weight:bold;letter-spacing:1px}
+h2{margin:4px 0 6px;font-size:22px;color:#0B1F45}
+p{margin:0;font-size:15px;line-height:1.45;color:#444b5c}
+.cores{display:flex;gap:6px;margin-top:10px}
+.cores span{display:flex;align-items:center;gap:5px;font-size:12px;color:#666}
+.cores i{width:16px;height:16px;border-radius:50%;border:1px solid #ccc;display:inline-block}
+.leg{display:flex;justify-content:space-around;font-size:12px;color:#999;margin-top:-6px;margin-bottom:6px}
+</style></head><body><div class="pg">
+<h1>Uniformes · Camisa polo Aguiar Representações</h1>
+<div class="sub">Frente com a águia bordada no peito · costas com o nome e o slogan “Representação que voa”</div>
+<div class="grade" id="g"></div>
+</div>
+<script>
+const OPS=[
+ {t:'Azul-marinho com dourado',c:'#0F2550',gola:'#0F2550',friso:'#D9A93A',logo:'dourado',txt:'#D9A93A',rec:'Sugestão 1',
+  d:'A mais elegante e a cara da marca: o mesmo azul e dourado da logo. Esconde poeira e marca de suor do dia na rua.'},
+ {t:'Branca com azul-marinho',c:'#FFFFFF',gola:'#0F2550',friso:'#D9A93A',logo:'marinho',txt:'#0F2550',rec:'Sugestão 2',
+  d:'A mais fresca para o sol de Aracaju. Gola e punhos marinho com friso dourado deixam a camisa “de empresa”.'},
+ {t:'Azul royal',c:'#1E4FA8',gola:'#0F2550',friso:'#D9A93A',logo:'dourado',txt:'#F2D27A',
+  d:'Azul mais vivo, chama atenção na entrada do mercadinho. Gola marinho dá contraste.'},
+ {t:'Cinza mescla',c:'#B9BCC2',gola:'#0F2550',friso:'#0F2550',logo:'marinho',txt:'#0F2550',
+  d:'Discreta e moderna. Disfarça bem a sujeira, mas a logo aparece menos.'},
+ {t:'Azul-celeste',c:'#8DB8E8',gola:'#0F2550',friso:'#FFFFFF',logo:'marinho',txt:'#0F2550',
+  d:'Clara e leve, próxima do azul do app. Boa para o calor, porém mancha com mais facilidade.'},
+ {t:'Marinho com ombro azul',c:'#0F2550',gola:'#0F2550',friso:'#3D8BFF',logo:'dourado',txt:'#D9A93A',ombro:'#3D8BFF',
+  d:'Versão esportiva: recorte azul nos ombros, como uniforme de equipe de entrega.'},
+];
+function sombra(c){return c=='#FFFFFF'?'#E6E8EC':'rgba(0,0,0,.18)'}
+const CORPO='M118,38 L62,52 L18,108 L46,138 L72,118 L74,318 Q150,326 226,318 L228,118 L254,138 L282,108 L238,52 L182,38 Q150,52 118,38Z';
+function polo(o,costas){
+ const fr=o.friso, sh=sombra(o.c);
+ let s=`<svg viewBox="0 0 300 340"><defs><clipPath id="cp${Math.random()}"></clipPath></defs>
+ <path d="${CORPO}" fill="${o.c}" stroke="${o.c=='#FFFFFF'?'#cfd3da':'rgba(0,0,0,.25)'}" stroke-width="1.5"/>`;
+ if(o.ombro) s+=`<path d="M118,38 L62,52 L18,108 L28,119 L70,72 Q150,88 230,72 L272,119 L282,108 L238,52 L182,38 Q150,52 118,38Z" fill="${o.ombro}"/>`;
+ // punhos
+ s+=`<path d="M18,108 L46,138 L52,132 L24,102Z" fill="${o.gola}"/><path d="M24,102 L52,132" stroke="${fr}" stroke-width="2.5"/>
+ <path d="M282,108 L254,138 L248,132 L276,102Z" fill="${o.gola}"/><path d="M276,102 L248,132" stroke="${fr}" stroke-width="2.5"/>`;
+ // dobras
+ s+=`<path d="M74,130 Q80,220 76,316" stroke="${sh}" stroke-width="2" fill="none"/><path d="M226,130 Q220,220 224,316" stroke="${sh}" stroke-width="2" fill="none"/>`;
+ if(!costas){
+  s+=`<rect x="141" y="50" width="18" height="62" rx="2" fill="${o.c}" stroke="${sh}" stroke-width="1.5"/>
+  <circle cx="150" cy="70" r="2.6" fill="${sh}"/><circle cx="150" cy="86" r="2.6" fill="${sh}"/><circle cx="150" cy="102" r="2.6" fill="${sh}"/>
+  <path d="M118,38 Q150,30 182,38 L178,44 Q150,38 122,44Z" fill="${o.gola}"/>
+  <path d="M118,38 L141,74 L150,52 L122,44Z" fill="${o.gola}" stroke="rgba(0,0,0,.2)"/>
+  <path d="M182,38 L159,74 L150,52 L178,44Z" fill="${o.gola}" stroke="rgba(0,0,0,.2)"/>
+  <path d="M121,43 L140,70" stroke="${fr}" stroke-width="2"/><path d="M179,43 L160,70" stroke="${fr}" stroke-width="2"/>
+  <image href="logo-${o.logo}.png" x="174" y="90" width="44" height="33"/>
+  <text x="196" y="134" text-anchor="middle" font-family="Georgia,serif" font-size="8.5" letter-spacing="1" fill="${o.txt}">AGUIAR</text>`;
+ } else {
+  s+=`<path d="M118,38 Q150,30 182,38 L182,46 Q150,40 118,46Z" fill="${o.gola}"/><path d="M118,45 Q150,39 182,45" stroke="${fr}" stroke-width="2" fill="none"/>
+  <image href="logo-${o.logo}.png" x="108" y="100" width="84" height="62"/>
+  <text x="150" y="190" text-anchor="middle" font-family="Georgia,serif" font-size="26" letter-spacing="3" fill="${o.txt}">AGUIAR</text>
+  <text x="150" y="206" text-anchor="middle" font-size="8.5" letter-spacing="3" fill="${o.txt}">REPRESENTAÇÕES</text>
+  <text x="150" y="228" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="11" fill="${o.txt}">Representação que voa</text>`;
+ }
+ return s+'</svg>';
+}
+document.getElementById('g').innerHTML=OPS.map((o,i)=>`<div class="op${o.rec?' rec':''}">${o.rec?`<div class="selo">★ ${o.rec}</div>`:''}
+ <div class="par">${polo(o,0)}${polo(o,1)}</div><div class="leg"><span>frente</span><span>costas</span></div>
+ <div class="n">OPÇÃO ${i+1}</div><h2>${o.t}</h2><p>${o.d}</p></div>`).join('');
+</script></body></html>
