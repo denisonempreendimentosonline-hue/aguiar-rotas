@@ -124,7 +124,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - As credenciais vão **somente** nos Secrets das Edge Functions do Supabase: INTER_CLIENT_ID, INTER_CLIENT_SECRET, INTER_CERT, INTER_KEY e INTER_CONTA.
 3. **Domínio:** comprar aguiardistribuicao.com.br e apontar o DNS para o GitHub Pages (CNAME).
 4. **Dados que faltam do Vlamir:**
-   - **preços e custos gravados em 15/12** (`preco` = valor final de venda, `custo` = preço do fornecedor) em 15 produtos. Faltam preço e custo de: Fondant de Leite com Chocolate, Paçoca Caseira, Paçoca Caseira Palito e Tempero Nordestino. Preço de atacado (`preco_atacado`, `atacado_min`) ainda não foi informado. Em 15/12 também: Pé de Moça passou a 30 un. por pote; "Doce de banana" virou "Doce de banana Saborizo 160 g" e o "Doce de banana Big" foi reativado como "Doce de banana Saborizo 660 g";
+   - **preços e custos gravados em 15/12** (`preco` = valor final de venda, `custo` = preço do fornecedor) em 15 produtos. **Atacado (regra do Denison, 15/12):** a partir de 6 unidades, 10% de desconto: `preco_atacado = preco × 0,9` e `atacado_min = 6` (recalcular sempre que o preço mudar). Fondant de Leite com Chocolate, Paçoca Caseira e Paçoca Caseira Palito foram desativados (`ativo=false`). O Tempero Nordestino fica, ainda sem preço, e vai entrar no catálogo. Em 15/12 também: Pé de Moça passou a 30 un. por pote; "Doce de banana" virou "Doce de banana Saborizo 160 g" e o "Doce de banana Big" foi reativado como "Doce de banana Saborizo 660 g";
    - estoque, peso e unidades por embalagem que faltam;
    - fotos novas, principalmente do biscoito de goma;
    - margem média e meta do mês.
