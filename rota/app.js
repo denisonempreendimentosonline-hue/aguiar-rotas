@@ -919,7 +919,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 23';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 24';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
@@ -960,10 +960,10 @@ function pedidoLinhas(cid){
   quebra([c.end,c.bairro,c.cidade].filter(Boolean).join(' - ')).forEach(t=>L.push({t}));
   L.push({t:T});
   const its=r.it||[];let tab=0;
-  its.forEach(i=>{quebra(i.q+' x '+i.n).forEach(t=>L.push({t}));L.push({t:lr('  '+brlP(i.pu)+' cada',brlP(i.q*i.pu))});if(i.pt){L.push({t:semAc('  (tabela '+brlP(i.pt)+')')})}tab+=i.q*(i.pt||i.pu)});
+  its.forEach(i=>{quebra(i.q+' x '+i.n).forEach(t=>L.push({t}));L.push({t:lr('  '+brlP(i.pu)+' cada',brlP(i.q*i.pu))});const de=i.pt>i.pu;if(de){L.push({t:semAc('  (tabela '+brlP(i.pt)+')')})}tab+=i.q*(de?i.pt:i.pu)});
   if(!its.length)L.push({t:'Venda sem itens detalhados'});
   L.push({t:T});
-  if(r.aj){L.push({t:lr('Valor de tabela',brlP(tab))});L.push({t:lr(r.aj<0?'Desconto':'Acrescimo',(r.aj<0?'- ':'+ ')+brlP(Math.abs(r.aj)))})}
+  const desc=Math.round((tab-(+r.v||0))*100)/100;if(r.aj&&desc>=0.01){L.push({t:lr('Valor de tabela',brlP(tab))});L.push({t:lr('Desconto','- '+brlP(desc))})}
   L.push({t:lr('TOTAL',brlP(r.v)),b:1});
   const fp=FNOME[r.f]||r.f||'';
   if(fp){let t='Pagamento: '+fp;if(r.f==='boleto'&&r.pz){const d=new Date(dataReg+'T12:00:00');d.setDate(d.getDate()+(+r.pz));t+=' venc. '+d.toLocaleDateString('pt-BR')}quebra(t).forEach(t=>L.push({t}))}
