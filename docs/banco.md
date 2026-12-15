@@ -97,3 +97,10 @@ where n.nspname='public' and d.objid is null order by 1;
 - **`loja_proxima_entrega(cliente, bairro)`:** próximo dia de rota, de amanhã até 7 dias, pelos dias do cliente ou do bairro.
 - **`loja_entrega(bairro)`**, **`loja_mais_vendidos()`** (90 dias) e **`loja_resumo()`** (clientes, bairros e pedido mínimo).
 - **`crm_saldos()`:** saldo por conta (security invoker).
+
+
+## Notas de entrada (15/12)
+- `crm_compras`: nota do fornecedor (numero, serie, chave única, emissao, entrada, valores e impostos, total, xml).
+- `crm_compra_itens`: itens (produto_id, fator, qtd, impostos, custo_total, custo_unit, atualiza_custo, entrou).
+- Gatilho `crm_compra_estoque` (antes de insert/update/delete nos itens): ajusta `crm_produtos.estoque` e o custo médio.
+- Contas a pagar da nota: `crm_financeiro` com `obs='compra:<id>'`. Mapeamento de itens: `config` id `compras`.

@@ -74,10 +74,12 @@ const transf=[{id:'t1',de_conta:'k1',para_conta:'k2',valor:300,data:ago(2),obs:'
 ped.filter(p=>p.origem==='rota').forEach(p=>{fin.forEach(f=>{if(f.pedido_id===p.id)f.pedido_id=null})});
 const itens=ped.map((p,i)=>({p:p.id,pr:i%3===0?null:prod[i%2].id,d:i%3===0?'Doce de leite (sem custo)':prod[i%2].nome,q:Math.max(1,Math.round(p.total/prod[i%2].preco)),v:+p.total}));
 fin.push({id:'g4',tipo:'pagar',descricao:'Taxas da maquininha',categoria:'Taxas da maquininha',valor:45,vencimento:ago(2)},{id:'g5',tipo:'pagar',descricao:'Retirada',categoria:'Pró-labore',valor:150,vencimento:ago(1)});
-return {cli,pro,dist,prod,ped,fin,tar,int:[],vis,contas,transf,itens,meta:{padrao:2500},fincfg:{margem_media:30}};
+const compras=[{id:'nf1',distribuidor_id:'d1',fornecedor_nome:'Distribuidora Doce Sergipe',numero:'1842',serie:'1',entrada:ago(3),emissao:ago(4),origem:'xml',valor_produtos:780,frete:20,desconto:0,icms:93.6,icms_st:42,ipi:0,total:842,itens:[{n:1,produto_id:'p1',descricao:'PIRULITO POP CX 6X50UN',codigo_forn:'PP50',ncm:'17049020',unidade_nf:'CX',qtd_nf:5,fator:6,qtd:30,valor_total:420,icms:50.4,icms_st:24,ipi:0,custo_unit:15.13,entrou:true},{n:2,produto_id:'p2',descricao:'BALA GOMA 1KG',codigo_forn:'BG1',unidade_nf:'PCT',qtd_nf:20,fator:1,qtd:20,valor_total:360,icms:43.2,icms_st:18,ipi:0,custo_unit:19.4,entrou:true}]}];
+fin.push({id:'g6',tipo:'pagar',descricao:'Nota nº 1842 · Distribuidora Doce Sergipe',categoria:'Compra de mercadoria',distribuidor_id:'d1',parcela:'1/1',valor:842,vencimento:ago(-25),obs:'compra:nf1'});
+return {cli,pro,dist,prod,ped,fin,tar,int:[],vis,contas,transf,itens,meta:{padrao:2500},fincfg:{margem_media:30},compras,ccfg:{}};
 }
 let DEMO=false;
-let S={cli:[],pro:[],dist:[],prod:[],ped:[],fin:[],tar:[],int:[],vis:[],contas:[],transf:[],itens:[],meta:{},fincfg:{}},carregado=null;
+let S={cli:[],pro:[],dist:[],prod:[],ped:[],fin:[],tar:[],int:[],vis:[],contas:[],transf:[],itens:[],meta:{},fincfg:{},compras:[],ccfg:{}},carregado=null;
 const Q={
   cli:"select coalesce(json_agg(data||jsonb_build_object('id',id)),'[]') x from clientes",
   pro:"select coalesce(json_agg(data||jsonb_build_object('id',id)),'[]') x from prospects",
@@ -93,7 +95,9 @@ const Q={
   itens:"select coalesce(json_agg(json_build_object('p',pedido_id,'pr',produto_id,'d',descricao,'q',qtd,'v',subtotal)),'[]') x from crm_pedido_itens",
   fincfg:"select coalesce((select data from config where id='financeiro'),'{}'::jsonb) x",
   geral:"select coalesce((select data from config where id='geral'),'{}'::jsonb) x",
-  meta:"select coalesce((select data from config where id='metas'),'{}'::jsonb) x"
+  meta:"select coalesce((select data from config where id='metas'),'{}'::jsonb) x",
+  compras:"select coalesce(json_agg((to_jsonb(c)-'xml')||jsonb_build_object('itens',coalesce((select json_agg(i order by i.n) from crm_compra_itens i where i.compra_id=c.id),'[]'::json)) order by c.entrada desc, c.criado_em desc),'[]') x from crm_compras c",
+  ccfg:"select coalesce((select data from config where id='compras'),'{}'::jsonb) x"
 };
 async function lerComRetry(q){
   try{return await one(q)}catch(e){if(e&&e.retryable){await new Promise(r=>setTimeout(r,Math.min(e.retryAfterMs||1500,8000)+Math.random()*500));return await one(q)}throw e}
@@ -144,7 +148,7 @@ const CAT_PAGAR=['Combustível','Manutenção do carro','Compra de mercadoria','
 
 // ================= navegação =================
 let view=(location.hash||'').slice(1)||'painel';
-const VIEWS=['painel','clientes','funil','dist','pedidos','produtos','fin','cobr','tarefas'];
+const VIEWS=['painel','clientes','funil','dist','pedidos','produtos','compras','fin','cobr','tarefas'];
 if(!VIEWS.includes(view))view='painel';
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>irPara(b.dataset.v)));
 // busca geral
@@ -162,15 +166,15 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
  document.addEventListener('click',e=>{if(!e.target.closest('.srch'))gr.hidden=true});
 
 }
-const TIT={painel:'Visão geral',clientes:'Carteira de clientes',funil:'Novos cadastros',dist:'Distribuidores',pedidos:'Pedidos',produtos:'Produtos',fin:'Financeiro',cobr:'Cobranças',tarefas:'Agenda'};
-const DESC={painel:'Como estão as vendas, a meta do mês e o dinheiro. Escolha o período e baixe o relatório.',clientes:'Comércios que já compram da Aguiar. Mesma lista do app Rota.',funil:'Comércios que ainda não compram: oportunidades de novos clientes.',dist:'Fornecedores de quem a Aguiar compra, e novas marcas para representar.',pedidos:'Todas as vendas: as registradas no app Rota, as digitadas aqui e, depois, as do site.',produtos:'Catálogo da Aguiar. É daqui que o site vai puxar os produtos.',fin:'Onde está o dinheiro, o que entra e sai nas próximas semanas, despesas.',cobr:'Clientes que estão devendo: quem cobrar, quanto e há quanto tempo.',tarefas:'Lembretes do Aguiar: visitas, ligações, amostras, retornos.'};
+const TIT={painel:'Visão geral',clientes:'Carteira de clientes',funil:'Novos cadastros',dist:'Distribuidores',pedidos:'Pedidos',produtos:'Produtos',compras:'Notas de entrada',fin:'Financeiro',cobr:'Cobranças',tarefas:'Agenda'};
+const DESC={compras:'Mercadoria que chegou dos fornecedores: estoque, custo e impostos de cada nota.',painel:'Como estão as vendas, a meta do mês e o dinheiro. Escolha o período e baixe o relatório.',clientes:'Comércios que já compram da Aguiar. Mesma lista do app Rota.',funil:'Comércios que ainda não compram: oportunidades de novos clientes.',dist:'Fornecedores de quem a Aguiar compra, e novas marcas para representar.',pedidos:'Todas as vendas: as registradas no app Rota, as digitadas aqui e, depois, as do site.',produtos:'Catálogo da Aguiar. É daqui que o site vai puxar os produtos.',fin:'Onde está o dinheiro, o que entra e sai nas próximas semanas, despesas.',cobr:'Clientes que estão devendo: quem cobrar, quanto e há quanto tempo.',tarefas:'Lembretes do Aguiar: visitas, ligações, amostras, retornos.'};
 function irPara(v){view=v;try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}render();window.scrollTo(0,0)}
 function render(){
   $('pgTit').textContent=TIT[view]||'';$('pgDesc').textContent=DESC[view]||'';
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===view)));
   VIEWS.forEach(v=>$('v-'+v).hidden=v!==view);
   $('dlCli').innerHTML=S.cli.map(c=>`<option value="${esc(c.nome)}${c.cod?' · '+esc(c.cod):''}">`).join('');
-  ({painel:vPainel,clientes:vClientes,funil:vFunil,dist:vDist,pedidos:vPedidos,produtos:vProdutos,fin:vFin,cobr:vCobr,tarefas:vTarefas})[view]();
+  ({painel:vPainel,clientes:vClientes,funil:vFunil,dist:vDist,pedidos:vPedidos,produtos:vProdutos,compras:vCompras,fin:vFin,cobr:vCobr,tarefas:vTarefas})[view]();
 }
 const chips=(id,opts,cur)=>`<div class="chips" id="${id}">${opts.map(([v,l])=>`<button class="chip" data-v="${esc(v)}" aria-pressed="${v===cur}">${esc(l)}</button>`).join('')}</div>`;
 const onChips=(id,fn)=>{const el=$(id);if(el)el.querySelectorAll('.chip').forEach(b=>b.onclick=()=>fn(b.dataset.v))};
@@ -1118,6 +1122,136 @@ function vTarefas(){
 
 // ================= início =================
 let diagTxt='';
+// ================= NOTAS DE ENTRADA (compras) =================
+const MEI_CNPJ='43684591000176';
+const dg=s=>String(s||'').replace(/\D/g,'');
+const n2=v=>(+v||0);
+const vIn=v=>v==null||v===''?'':String(Math.round((+v)*10000)/10000).replace('.',',');
+const CC=()=>S.ccfg||{};
+const mapKey=(cnpj,cod)=>dg(cnpj)+'|'+String(cod||'').trim();
+function xmlNota(txt){
+  const d=new DOMParser().parseFromString(txt,'application/xml');
+  if(d.getElementsByTagName('parsererror').length)throw new Error('O arquivo não é um XML válido.');
+  const F=(el,t)=>el?el.getElementsByTagNameNS('*',t)[0]||null:null;
+  const T=(el,t)=>{const x=F(el,t);return x?x.textContent.trim():''};
+  const N=(el,t)=>{const v=parseFloat(T(el,t));return isFinite(v)?v:0};
+  const inf=F(d,'infNFe');if(!inf)throw new Error('Esse XML não é de uma nota fiscal eletrônica (NF-e).');
+  const ide=F(inf,'ide'),em=F(inf,'emit'),de=F(inf,'dest'),ee=F(em,'enderEmit'),tot=F(inf,'ICMSTot');
+  const chave=dg(inf.getAttribute('Id'))||dg(T(d,'chNFe'));
+  const itens=[...inf.getElementsByTagNameNS('*','det')].map((det,k)=>{const p=F(det,'prod'),im=F(det,'imposto'),ic=F(im,'ICMS'),ip=F(im,'IPI'),pi=F(im,'PIS'),co=F(im,'COFINS');
+    return{n:+det.getAttribute('nItem')||k+1,codigo_forn:T(p,'cProd'),ean:T(p,'cEAN'),descricao:T(p,'xProd'),ncm:T(p,'NCM'),cfop:T(p,'CFOP'),unidade_nf:T(p,'uCom'),qtd_nf:N(p,'qCom'),valor_unit:N(p,'vUnCom'),valor_total:N(p,'vProd'),desconto:N(p,'vDesc'),frete:N(p,'vFrete'),outros:N(p,'vSeg')+N(p,'vOutro'),icms:N(ic,'vICMS'),icms_st:N(ic,'vICMSST')+N(ic,'vFCPST'),ipi:N(ip,'vIPI'),pis:N(pi,'vPIS'),cofins:N(co,'vCOFINS'),produto_id:null,fator:1}});
+  const dups=[...inf.getElementsByTagNameNS('*','dup')].map(x=>({venc:T(x,'dVenc'),valor:N(x,'vDup')})).filter(x=>x.valor>0);
+  return{origem:'xml',xml:txt,chave,numero:T(ide,'nNF'),serie:T(ide,'serie'),emissao:(T(ide,'dhEmi')||T(ide,'dEmi')).slice(0,10)||null,entrada:hoje(),
+    forn:{nome:T(em,'xFant')||T(em,'xNome'),razao:T(em,'xNome'),cnpj:dg(T(em,'CNPJ')||T(em,'CPF')),cidade:T(ee,'xMun'),uf:T(ee,'UF'),fone:T(ee,'fone')},
+    destCnpj:dg(T(de,'CNPJ')||T(de,'CPF')),
+    frete:N(tot,'vFrete'),seguro:N(tot,'vSeg'),desconto:N(tot,'vDesc'),outras:N(tot,'vOutro'),icms:N(tot,'vICMS'),icms_st:N(tot,'vST')+N(tot,'vFCPST'),ipi:N(tot,'vIPI'),pis:N(tot,'vPIS'),cofins:N(tot,'vCOFINS'),valor_produtos:N(tot,'vProd'),total:N(tot,'vNF'),itens,dups};
+}
+function sugerir(E){const m=CC().map||{};E.itens.forEach(i=>{if(i.produto_id)return;const k=m[mapKey(E.forn.cnpj,i.codigo_forn)];if(k&&S.prod.some(p=>p.id===k.p)){i.produto_id=k.p;i.fator=+k.f||1;i.lembrado=true;return}
+  const pr=S.prod.find(p=>p.codigo&&(p.codigo===i.codigo_forn||(i.ean&&p.codigo===i.ean)));if(pr)i.produto_id=pr.id});
+  if(!E.distribuidor_id&&E.forn.cnpj){const d=S.dist.find(x=>dg(x.cnpj)===E.forn.cnpj);if(d)E.distribuidor_id=d.id}}
+function custoIt(i,E){const share=E.origem==='manual'?(n2(i.valor_total)/(E.itens.reduce((s,x)=>s+n2(x.valor_total),0)||1)):0;
+  const fr=E.origem==='manual'?n2(E.frete)*share:n2(i.frete),ds=E.origem==='manual'?n2(E.desconto)*share:n2(i.desconto);
+  const tot=n2(i.valor_total)-ds+fr+n2(i.outros)+n2(i.icms_st)+n2(i.ipi);const q=n2(i.qtd_nf)*(n2(i.fator)||1);
+  return{fr,ds,tot,q,un:q>0?tot/q:null}}
+function totNota(E){if(E.origem==='xml')return n2(E.total);return E.itens.reduce((s,i)=>s+n2(i.valor_total)+n2(i.icms_st)+n2(i.ipi)+n2(i.outros),0)+n2(E.frete)-n2(E.desconto)}
+function vCompras(){
+  const ym=hoje().slice(0,7),doMes=S.compras.filter(c=>String(c.entrada||'').startsWith(ym));
+  const sm=k=>doMes.reduce((s,c)=>s+n2(c[k]),0);
+  $('v-compras').innerHTML=`<div class="row sp"><h2>Notas de entrada</h2><div class="row"><label class="btn pri" for="nfXml" style="cursor:pointer"><i class="ti ti-file-upload" aria-hidden="true"></i> Enviar XML da nota</label><input type="file" id="nfXml" accept=".xml,text/xml,application/xml" hidden><button class="btn" id="nfMao">Lançar à mão</button></div></div>
+  <p class="note">Quando a mercadoria chegar, registre a nota do fornecedor aqui. O estoque sobe sozinho, o custo dos produtos é atualizado (com imposto e frete) e a nota vira conta a pagar no Financeiro. O jeito mais fácil é enviar o arquivo XML que o fornecedor manda junto com a nota.</p>
+  <div class="kpis"><div><span>Comprado em ${MES[+ym.slice(5)-1]}</span><b>${brlK(sm('total'))}</b><em>${doMes.length} nota${doMes.length===1?'':'s'}</em></div><div><span>Impostos na compra</span><b>${brlK(sm('icms_st')+sm('ipi'))}</b><em>ST e IPI, que entram no custo</em></div><div><span>ICMS destacado</span><b>${brlK(sm('icms'))}</b><em>já incluso no preço dos itens</em></div><div><span>Frete</span><b>${brlK(sm('frete'))}</b><em>rateado no custo</em></div></div>
+  ${S.compras.length?`<div class="scroll"><table class="stack"><thead><tr><th>Entrada</th><th>Fornecedor</th><th>Nota</th><th class="n">Itens</th><th class="n">Impostos</th><th class="n">Total</th></tr></thead><tbody>${S.compras.map(c=>`<tr class="click" data-nf="${esc(c.id)}"><td>${fd(c.entrada)}</td><td><button class="lnk">${esc((distPor(c.distribuidor_id)||{}).nome||c.fornecedor_nome||'—')}</button>${c.origem==='xml'?'<div class="sub">pelo XML</div>':'<div class="sub">lançada à mão</div>'}</td><td>${esc(c.numero?('nº '+c.numero+(c.serie?' / série '+c.serie:'')):'sem número')}${c.emissao?`<div class="sub">emitida ${fd(c.emissao)}</div>`:''}</td><td class="n">${(c.itens||[]).length}</td><td class="n">${brl(n2(c.icms_st)+n2(c.ipi)+n2(c.icms))}</td><td class="n">${brl(c.total)}</td></tr>`).join('')}</tbody></table></div>`
+  :`<div class="empty">Nenhuma nota de entrada ainda. Quando chegar mercadoria, envie o XML da nota ou lance à mão.</div>`}`;
+  $('nfXml').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const E=xmlNota(await f.text());
+    if(E.chave&&S.compras.some(c=>c.chave===E.chave)){toast('Essa nota já foi lançada (mesma chave de acesso).',5000);return}
+    sugerir(E);dlgNota(E)}catch(x){toast(x.message||'Não consegui ler esse arquivo.',6000)}};
+  $('nfMao').onclick=()=>dlgNota({origem:'manual',entrada:hoje(),emissao:hoje(),forn:{},frete:0,desconto:0,itens:[{n:1,qtd_nf:1,fator:1,valor_total:0,icms_st:0,ipi:0,icms:0}],dups:[]});
+  $('v-compras').querySelectorAll('tr[data-nf]').forEach(tr=>tr.onclick=()=>fichaNota(S.compras.find(c=>c.id===tr.dataset.nf)));
+}
+function optsProd(sel){return`<option value="">— não dar entrada —</option>${S.prod.filter(p=>p.ativo||p.id===sel).map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.nome)}</option>`).join('')}`}
+function dlgNota(E){
+  const xml=E.origem==='xml';const unP=id=>(S.prod.find(p=>p.id===id)||{}).unidade||'un.';
+  if(!E.dups.length){const pr=+(distPor(E.distribuidor_id)||{}).prazo_pagamento_dias||0;E.dups=[{venc:addDias(E.entrada||hoje(),pr),valor:Math.round(totNota(E)*100)/100}];E.dupAuto=true}
+  const aviso=xml&&E.destCnpj&&E.destCnpj!==MEI_CNPJ?`<p class="note" style="color:var(--warn)">Atenção: essa nota não está no CNPJ da Aguiar (destinatário ${esc(E.destCnpj)}). Confira se é a nota certa.</p>`:'';
+  const novoForn=xml&&E.forn.nome&&!E.distribuidor_id;
+  abrirDlg(`${cab(xml?'Nota de entrada pelo XML':'Lançar nota à mão',xml?esc(E.forn.razao||E.forn.nome)+(E.forn.cnpj?' · CNPJ '+esc(E.forn.cnpj):''):'Preencha os produtos que chegaram')}<form class="in" id="fNf">${aviso}
+  <div class="f2"><div><label for="nfDi">Fornecedor</label><select id="nfDi">${novoForn?`<option value="">Cadastrar: ${esc(E.forn.nome)}</option>`:'<option value="">—</option>'}${S.dist.filter(d=>d.situacao==='parceiro'||d.id===E.distribuidor_id||(xml&&dg(d.cnpj)===E.forn.cnpj)).map(d=>`<option value="${esc(d.id)}" ${d.id===E.distribuidor_id?'selected':''}>${esc(d.nome)}</option>`).join('')}</select></div>
+  <div><label for="nfNum">Número da nota</label><input id="nfNum" value="${esc(E.numero)}" ${xml?'readonly':''}></div><div><label for="nfSer">Série</label><input id="nfSer" value="${esc(E.serie)}" ${xml?'readonly':''}></div>
+  <div><label for="nfEm">Emissão</label><input id="nfEm" type="date" value="${esc(E.emissao)}" ${xml?'readonly':''}></div><div><label for="nfEn">Chegou em</label><input id="nfEn" type="date" required value="${esc(E.entrada)}"></div></div>
+  <label for="nfCh">Chave de acesso (44 números)</label><input id="nfCh" inputmode="numeric" value="${esc(E.chave)}" ${xml?'readonly':''} placeholder="Opcional: está no papel da nota (DANFE)">
+  <h3 style="margin:16px 0 4px">Produtos da nota</h3><p class="note">${xml?'Escolha qual produto do catálogo é cada item e quantas unidades do catálogo vêm em 1 unidade da nota (ex.: 1 caixa = 6 potes). Na próxima nota desse fornecedor eu já lembro.':'Escolha o produto, a quantidade que chegou (na unidade do catálogo) e o valor total de cada item.'}</p>
+  <div class="scroll"><table><thead><tr><th>Item</th><th>Produto do catálogo</th>${xml?'<th class="n">Qtd. na nota</th><th class="n">Vem em 1 un.</th>':'<th class="n">Quantidade</th>'}<th class="n">Valor</th><th class="n">${xml?'Impostos':'ST / IPI (R$)'}</th><th class="n">Custo un.</th>${xml?'':'<th></th>'}</tr></thead><tbody>
+  ${E.itens.map((i,k)=>`<tr data-k="${k}"><td>${xml?`<b>${esc(i.descricao)}</b><div class="sub">${esc([i.codigo_forn?'cód. '+i.codigo_forn:'',i.ncm?'NCM '+i.ncm:'',i.cfop?'CFOP '+i.cfop:''].filter(Boolean).join(' · '))}</div>`:k+1}</td>
+   <td><select data-f="produto_id" aria-label="Produto do catálogo">${optsProd(i.produto_id)}</select>${i.lembrado?'<div class="sub">lembrado da última nota</div>':''}</td>
+   ${xml?`<td class="n">${vIn(i.qtd_nf)} ${esc(i.unidade_nf)}</td><td class="n"><input data-f="fator" inputmode="decimal" value="${vIn(i.fator)}" style="width:80px" aria-label="Quantas unidades do catálogo vêm em 1 unidade da nota"><div class="sub" data-q></div></td>`:`<td class="n"><input data-f="qtd_nf" inputmode="decimal" value="${vIn(i.qtd_nf)}" style="width:80px" aria-label="Quantidade"></td>`}
+   <td class="n">${xml?brl(i.valor_total)+(n2(i.desconto)?`<div class="sub">desc. ${brl(i.desconto)}</div>`:''):`<input data-f="valor_total" inputmode="decimal" value="${vIn(i.valor_total)}" style="width:96px" aria-label="Valor total do item">`}</td>
+   <td class="n">${xml?`<div class="sub">ICMS ${brl(i.icms)}</div>${n2(i.icms_st)?`<div class="sub">ST ${brl(i.icms_st)}</div>`:''}${n2(i.ipi)?`<div class="sub">IPI ${brl(i.ipi)}</div>`:''}`:`<input data-f="icms_st" inputmode="decimal" value="${vIn(i.icms_st)}" style="width:76px" aria-label="ICMS ST"> <input data-f="ipi" inputmode="decimal" value="${vIn(i.ipi)}" style="width:76px" aria-label="IPI">`}</td>
+   <td class="n" data-cu></td>${xml?'':`<td><button type="button" class="btn sm" data-rm="${k}" aria-label="Tirar item">✕</button></td>`}</tr>`).join('')}</tbody></table></div>
+  ${xml?'':'<button type="button" class="btn sm" id="nfAdd" style="margin-top:8px">Adicionar produto</button>'}
+  <div class="f2" style="margin-top:12px">${xml?`<div><label>Produtos</label><input readonly value="${brl(E.valor_produtos)}"></div><div><label>Frete</label><input readonly value="${brl(E.frete)}"></div><div><label>Desconto</label><input readonly value="${brl(E.desconto)}"></div><div><label>ICMS ST + IPI</label><input readonly value="${brl(n2(E.icms_st)+n2(E.ipi))}"></div>`:`<div><label for="nfFr">Frete (R$)</label><input id="nfFr" inputmode="decimal" value="${vIn(E.frete)}"></div><div><label for="nfDs">Desconto (R$)</label><input id="nfDs" inputmode="decimal" value="${vIn(E.desconto)}"></div>`}<div><label>Total da nota</label><input readonly id="nfTot" value=""></div></div>
+  <h3 style="margin:16px 0 4px">Pagamento ao fornecedor</h3><p class="note">${E.dupAuto?'A nota não trouxe boletos: ajuste a data e o valor.':'Datas e valores dos boletos que vieram na nota.'} Vai para Contas a pagar no Financeiro, como "Compra de mercadoria".</p>
+  <div id="nfDups">${E.dups.map((p,k)=>`<div class="row" data-d="${k}" style="gap:8px;margin:4px 0"><span style="min-width:40px">${k+1}/${E.dups.length}</span><input type="date" data-dv value="${esc(p.venc)}" aria-label="Vencimento" style="max-width:170px"><input data-dval inputmode="decimal" value="${vIn(p.valor)}" aria-label="Valor" style="max-width:130px"></div>`).join('')}</div>
+  <div class="row" style="gap:18px;margin-top:10px;flex-wrap:wrap"><label style="margin:0;font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="nfPago" style="width:auto;min-height:0"> Já está paga</label><select id="nfConta" aria-label="Conta usada no pagamento" style="max-width:220px" hidden>${S.contas.filter(c=>c.ativo).map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('')}</select>
+  <label style="margin:0;font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="nfCusto" style="width:auto;min-height:0" checked> Atualizar o custo dos produtos com esta nota</label></div>
+  <div class="row sp" style="margin-top:14px"><span class="sub" id="nfRes"></span><div class="row"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Salvar nota</button></div></div></form>`,true);
+  const f=$('fNf');
+  const ler=()=>{f.querySelectorAll('tr[data-k]').forEach(tr=>{const i=E.itens[+tr.dataset.k];tr.querySelectorAll('[data-f]').forEach(el=>{const k=el.dataset.f;i[k]=k==='produto_id'?(el.value||null):(numIn(el.value)??0)});if(!xml){i.fator=1}});
+    if(!xml){E.frete=numIn(val('nfFr'))??0;E.desconto=numIn(val('nfDs'))??0}
+    E.dups=[...f.querySelectorAll('[data-d]')].map(r=>({venc:r.querySelector('[data-dv]').value,valor:numIn(r.querySelector('[data-dval]').value)??0}))};
+  const conta=()=>{ler();let sem=0;f.querySelectorAll('tr[data-k]').forEach(tr=>{const i=E.itens[+tr.dataset.k],c=custoIt(i,E);
+      tr.querySelector('[data-cu]').innerHTML=i.produto_id&&c.un!=null?brl(c.un)+`<div class="sub">por ${esc(unP(i.produto_id))}</div>`:'<span class="sub">—</span>';
+      const q=tr.querySelector('[data-q]');if(q)q.textContent=i.produto_id?'entram '+vIn(c.q)+' '+unP(i.produto_id):'';if(!i.produto_id)sem++});
+    $('nfTot').value=brl(totNota(E));if(E.dupAuto&&!E.dupEd&&E.dups.length===1){const el=f.querySelector('[data-dval]');E.dups[0].valor=Math.round(totNota(E)*100)/100;if(el)el.value=vIn(E.dups[0].valor)}const sd=E.dups.reduce((s,p)=>s+p.valor,0);
+    $('nfRes').textContent=(sem?sem+' item(ns) sem produto: não entram no estoque. ':'')+(Math.abs(sd-totNota(E))>0.05?'Os boletos somam '+brl(sd)+'.':'')};
+  f.addEventListener('input',e=>{if(e.target.matches('[data-dval],[data-dv]'))E.dupEd=true});
+  conta();f.addEventListener('input',conta);f.addEventListener('change',conta);
+  $('nfPago').onchange=()=>$('nfConta').hidden=!$('nfPago').checked;
+  if($('nfAdd'))$('nfAdd').onclick=()=>{ler();E.itens.push({n:E.itens.length+1,qtd_nf:1,fator:1,valor_total:0,icms_st:0,ipi:0,icms:0});if(E.dupAuto)E.dups=[];dlgNota(E)};
+  f.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ler();E.itens.splice(+b.dataset.rm,1);if(!E.itens.length)E.itens.push({n:1,qtd_nf:1,fator:1,valor_total:0});if(E.dupAuto)E.dups=[];dlgNota(E)});
+  f.onsubmit=async ev=>{ev.preventDefault();ler();
+    if(!E.itens.some(i=>i.produto_id)&&!confirm2())return;
+    if(!xml){E.numero=val('nfNum');E.serie=val('nfSer');E.emissao=val('nfEm')||null;E.chave=dg(val('nfCh'))||null;E.forn.nome=(distPor(val('nfDi'))||{}).nome||''}
+    E.entrada=val('nfEn')||hoje();let di=val('nfDi')||null;
+    if(E.chave&&S.compras.some(c=>c.chave===E.chave)){toast('Essa nota já foi lançada (mesma chave de acesso).',5000);return}
+    try{
+      if(!di&&xml&&E.forn.nome){if(DEMO){toast('Modo de exemplo: nada foi salvo.');return}
+        const r=await one(ins('crm_distribuidores',{nome:E.forn.nome,cnpj:E.forn.cnpj||null,cidade:E.forn.cidade||null,uf:E.forn.uf||null,telefone:E.forn.fone||null,situacao:'parceiro'}));di=r&&r.id}
+      const pago=$('nfPago').checked,ct=pago?val('nfConta')||null:null,atu=$('nfCusto').checked;
+      const its=E.itens.filter(i=>n2(i.qtd_nf)>0||n2(i.valor_total)>0).map((i,k)=>{const c=custoIt(i,E);return[k+1,i.produto_id,i.codigo_forn||null,i.descricao||(S.prod.find(p=>p.id===i.produto_id)||{}).nome||null,i.ncm||null,i.cfop||null,i.unidade_nf||null,n2(i.qtd_nf),n2(i.fator)||1,c.q,n2(i.valor_unit)||(n2(i.qtd_nf)?n2(i.valor_total)/n2(i.qtd_nf):0),n2(i.valor_total),c.ds,c.fr,n2(i.outros),n2(i.icms),n2(i.icms_st),n2(i.ipi),n2(i.pis),n2(i.cofins),Math.round(c.tot*100)/100,c.un==null?null:Math.round(c.un*10000)/10000,atu]});
+      if(!its.length){toast('Coloque pelo menos um produto com quantidade.');return}
+      const T=['int','uuid','text','text','text','text','text','numeric','numeric','numeric','numeric','numeric','numeric','numeric','numeric','numeric','numeric','numeric','numeric','numeric','numeric','numeric','boolean'];
+      const vals=its.map(r=>'('+r.map((v,k)=>L(v)+'::'+T[k]).join(',')+')').join(',');
+      const fn=(distPor(di)||{}).nome||E.forn.nome||'fornecedor';
+      const dups=E.dups.filter(p=>p.valor>0);
+      const fv=dups.map((p,k)=>`(${L(k+1+'/'+dups.length)}::text,${L(p.valor)}::numeric,${L(p.venc||E.entrada)}::date)`).join(',');
+      const tI=k=>E.origem==='manual'?its.reduce((s,r)=>s+r[k],0):n2(E[{15:'icms',16:'icms_st',17:'ipi'}[k]]);
+      const cab={distribuidor_id:di,fornecedor_nome:E.forn.razao||fn,fornecedor_cnpj:E.forn.cnpj||null,numero:E.numero||null,serie:E.serie||null,chave:E.chave||null,emissao:E.emissao||null,entrada:E.entrada,valor_produtos:E.origem==='manual'?its.reduce((s,r)=>s+r[11],0):n2(E.valor_produtos),frete:n2(E.frete),seguro:n2(E.seguro),desconto:n2(E.desconto),outras:n2(E.outras),icms:tI(15),icms_st:tI(16),ipi:tI(17),pis:n2(E.pis),cofins:n2(E.cofins),total:Math.round(totNota(E)*100)/100,origem:E.origem,xml:E.xml||null};
+      const k=Object.keys(cab);
+      const q=`with c as (insert into crm_compras(${k.join(',')}) values(${k.map(x=>L(cab[x])).join(',')}) returning id),
+i as (insert into crm_compra_itens(compra_id,n,produto_id,codigo_forn,descricao,ncm,cfop,unidade_nf,qtd_nf,fator,qtd,valor_unit,valor_total,desconto,frete,outros,icms,icms_st,ipi,pis,cofins,custo_total,custo_unit,atualiza_custo) select c.id,v.* from c,(values ${vals}) v returning 1)
+${fv?`,f as (insert into crm_financeiro(tipo,descricao,categoria,distribuidor_id,parcela,valor,vencimento,pago_em,valor_pago,forma,conta_id,obs) select 'pagar',${L('Nota '+(E.numero?'nº '+E.numero+' · ':'')+fn)},'Compra de mercadoria',${L(di)}::uuid,v.p,v.v,v.d,${pago?L(E.entrada)+'::date':'null'},${pago?'v.v':'null'},null,${L(ct)}::uuid,'compra:'||c.id from c,(values ${fv}) v(p,v,d) returning 1)`:''}
+select id from c`;
+      await salvar(q,['compras','prod','fin','dist'],'Nota lançada: estoque e custos atualizados');
+      const mp={};if(E.forn.cnpj)E.itens.forEach(i=>{if(i.produto_id&&i.codigo_forn)mp[mapKey(E.forn.cnpj,i.codigo_forn)]={p:i.produto_id,f:n2(i.fator)||1}});
+      if(Object.keys(mp).length)sql(`insert into config(id,data) values('compras',${J({map:mp})}) on conflict (id) do update set data=coalesce(config.data,'{}'::jsonb)||jsonb_build_object('map',coalesce(config.data->'map','{}'::jsonb)||excluded.data->'map')`).then(()=>carregar(['ccfg'])).catch(()=>{});
+      fechar();
+    }catch(e){if(e&&e.code!=='demo'&&/crm_compras_chave/.test(String(e.message||'')))toast('Essa nota já foi lançada (mesma chave de acesso).',5000)}};
+}
+function confirm2(){toast('Nenhum item está ligado a um produto do catálogo: escolha o produto de cada item para dar entrada no estoque.',6000);return false}
+function fichaNota(c){if(!c)return;
+  const par=S.fin.filter(f=>f.obs==='compra:'+c.id),pagos=par.filter(f=>f.pago_em);
+  const nm=id=>(S.prod.find(p=>p.id===id)||{}).nome;
+  abrirDlg(`${cab('Nota '+(c.numero?'nº '+c.numero:'sem número'),esc((distPor(c.distribuidor_id)||{}).nome||c.fornecedor_nome||'')+' · chegou em '+fd(c.entrada)+(c.emissao?' · emitida '+fd(c.emissao):''))}
+  ${c.chave?`<p class="sub" style="word-break:break-all">Chave ${esc(c.chave)}</p>`:''}
+  <div class="kpis"><div><span>Total da nota</span><b>${brl(c.total)}</b></div><div><span>Produtos</span><b>${brl(c.valor_produtos)}</b><em>${n2(c.desconto)?'desconto '+brl(c.desconto):''}</em></div><div><span>Impostos</span><b>${brl(n2(c.icms_st)+n2(c.ipi))}</b><em>ST ${brl(c.icms_st)} · IPI ${brl(c.ipi)} · ICMS destacado ${brl(c.icms)}</em></div><div><span>Frete</span><b>${brl(c.frete)}</b></div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Item da nota</th><th>Produto do catálogo</th><th class="n">Entrou</th><th class="n">Valor</th><th class="n">ICMS</th><th class="n">ST</th><th class="n">IPI</th><th class="n">Custo un.</th></tr></thead><tbody>
+  ${(c.itens||[]).map(i=>`<tr><td>${esc(i.descricao||'')}<div class="sub">${esc([i.codigo_forn?'cód. '+i.codigo_forn:'',i.ncm?'NCM '+i.ncm:'',vIn(i.qtd_nf)+' '+(i.unidade_nf||'')].filter(Boolean).join(' · '))}</div></td><td>${esc(nm(i.produto_id)||'—')}</td><td class="n">${i.entrou?vIn(i.qtd):'<span class="sub">não</span>'}</td><td class="n">${brl(i.valor_total)}</td><td class="n">${brl(i.icms)}</td><td class="n">${brl(i.icms_st)}</td><td class="n">${brl(i.ipi)}</td><td class="n">${i.custo_unit!=null?brl(i.custo_unit):'—'}</td></tr>`).join('')}</tbody></table></div>
+  <h3 style="margin:16px 0 4px">Pagamento</h3>${par.length?par.map(f=>`<div class="row sp" style="margin:4px 0"><span>${esc(f.parcela||'')} · vence ${fd(f.vencimento)}</span><span>${brl(f.valor)} ${f.pago_em?'<span class="tag ok">paga</span>':'<span class="tag">em aberto</span>'}</span></div>`).join(''):'<p class="sub">Sem lançamento no Financeiro.</p>'}
+  <div class="row sp" style="margin-top:16px"><button type="button" class="btn" id="nfDel">Excluir nota</button><button type="button" class="btn" data-x>Fechar</button></div>`,true);
+  $('nfDel').onclick=()=>{abrirDlg(`${cab('Excluir esta nota?')}<p>O estoque volta ao que era antes${pagos.length?'. As parcelas já pagas ficam no Financeiro; as em aberto são apagadas.':' e as contas a pagar dela são apagadas.'} O custo dos produtos não volta sozinho: se precisar, corrija na ficha do produto.</p><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-x>Cancelar</button><button class="btn pri" id="nfDelOk">Excluir</button></div>`);
+    $('nfDelOk').onclick=async()=>{try{await salvar(`delete from crm_financeiro where obs=${L('compra:'+c.id)} and pago_em is null; update crm_financeiro set obs=null where obs=${L('compra:'+c.id)}; delete from crm_compras where id=${L(c.id)}`,['compras','prod','fin'],'Nota excluída e estoque ajustado');fechar()}catch(e){}}};
+}
+
 async function diagnosticar(e){
   const d={erro:{code:e&&e.code||null,message:e&&e.message?String(e.message).slice(0,400):String(e).slice(0,400),server:e&&e.server||null,retryable:!!(e&&e.retryable)}};
   try{const lt=await mcp.listTools();d.conectores=(lt.servers||[]).map(x=>({nome:x.server,tipo:x.kind||'connector',status:x.authStatus,ferramentas:(x.tools||[]).map(t=>t.name).slice(0,12)}))}catch(x){d.conectores='erro: '+(x&&x.code||x)}

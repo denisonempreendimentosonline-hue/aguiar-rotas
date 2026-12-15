@@ -188,6 +188,14 @@ Detalhes do banco: `docs/banco.md`.
   - **Vendas fracas:** `vendasFracas()` olha os últimos 3 dias de rota em `recentes`: se menos de 35% das visitas tiveram venda, ou a média caiu abaixo de 60% da média dos dias anteriores, o quadro fica destacado sugerindo "Vamos prospectar".
   - "Pedir mais comércios desta região" grava `geral.prospPedidos` (`{regiao, em}`). A tarefa "Aguiar · novas oportunidades (a cada 5 dias)" (Parte 2) lê esses pedidos e prioriza essas regiões, gravando `bairro`, `cidade` e `regiao` nos novos `prospects`. O prompt da tarefa foi atualizado em 13/12.
 
+## Notas de entrada (CRM, 15/12)
+- Aba **Operação → Notas de entrada** (`vCompras` em `crm/app.js`). Lança a nota do fornecedor quando a mercadoria chega: pelo **XML da NF-e** (lido no navegador) ou **à mão**.
+- Tabelas `crm_compras` (cabeçalho, impostos, total, `chave` única) e `crm_compra_itens` (item da nota, `produto_id`, `fator` = unidades do catálogo em 1 unidade da nota, impostos, `custo_unit`). SQL em `sql/2026-12-15_notas_entrada.sql`.
+- Gatilho `crm_compra_estoque`: ao gravar item com produto, **soma ao estoque** (`qtd = qtd_nf × fator`) e, se `atualiza_custo`, recalcula o **custo médio ponderado** em `crm_produtos.custo`. Excluir a nota devolve o estoque (o custo não volta). Produto sem controle de estoque passa a ter controle.
+- Custo do item (MEI não aproveita crédito de ICMS): produtos − desconto + frete + outras + ICMS ST + IPI.
+- As parcelas viram contas a pagar em `crm_financeiro` (categoria "Compra de mercadoria", `obs = 'compra:<id>'`).
+- O vínculo "item do fornecedor → produto do catálogo" fica em `config` id `compras` (`map["cnpj|cProd"] = {p, f}`) e é sugerido na próxima nota.
+
 ## Catálogo em PDF (15/12)
 - `midia/catalogo-aguiar.pdf`, sem preços: A4 com capa, apresentação, 3 páginas de produtos por categoria e contracapa com QR do WhatsApp (79) 99958-7516, com mensagem pronta (o site ainda não é oficial). Fonte em `tools/catalogo/` (HTML gerado a partir de `loja_produtos`; renderizar com `node pdf.js`). Refazer quando mudar produto ou foto.
 
