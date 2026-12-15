@@ -124,8 +124,8 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - As credenciais vão **somente** nos Secrets das Edge Functions do Supabase: INTER_CLIENT_ID, INTER_CLIENT_SECRET, INTER_CERT, INTER_KEY e INTER_CONTA.
 3. **Domínio:** comprar aguiardistribuicao.com.br e apontar o DNS para o GitHub Pages (CNAME).
 4. **Dados que faltam do Vlamir:**
-   - **preços de todos os produtos** (zerados em 12/12; o Denison vai mandar a lista de varejo e de atacado com a quantidade mínima). Ao receber, gravar `preco`, `preco_atacado` e `atacado_min` em `crm_produtos`: a loja, a Rota e o CRM leem dali, e os kits voltam a aparecer sozinhos;
-   - custos, estoque, peso e unidades por embalagem;
+   - **preços e custos gravados em 15/12** (`preco` = valor final de venda, `custo` = preço do fornecedor) em 15 produtos. Faltam preço e custo de: Fondant de Leite com Chocolate, Paçoca Caseira, Paçoca Caseira Palito e Tempero Nordestino. Preço de atacado (`preco_atacado`, `atacado_min`) ainda não foi informado. Em 15/12 também: Pé de Moça passou a 30 un. por pote; "Doce de banana" virou "Doce de banana Saborizo 160 g" e o "Doce de banana Big" foi reativado como "Doce de banana Saborizo 660 g";
+   - estoque, peso e unidades por embalagem que faltam;
    - fotos novas, principalmente do biscoito de goma;
    - margem média e meta do mês.
 5. **Financeiro, combinado para depois:**
