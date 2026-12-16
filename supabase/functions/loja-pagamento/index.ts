@@ -4,11 +4,12 @@
 //  2) pelo site, ao voltar do pagamento, com {codigo, transaction_nsu, slug}: confere e confirma;
 //  3) pela InfinitePay (webhook, ?evento=webhook): confere no /payment_check e confirma.
 // O webhook da InfinitePay não tem assinatura: nunca confiar no corpo, sempre conferir no /payment_check.
-// Segredos (Supabase > Edge Functions > Secrets): INFINITEPAY_API_KEY (inchk_...). INFINITEPAY_HANDLE é opcional.
+// Chave da API: no cofre do banco (Vault, nome infinitepay_api_key, gravada pelo CRM em Financeiro)
+// ou, se existir, no Secret INFINITEPAY_API_KEY. INFINITEPAY_HANDLE é opcional.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const HANDLE = Deno.env.get("INFINITEPAY_HANDLE") || "vlamir-menezes-aguiar";
-const KEY = Deno.env.get("INFINITEPAY_API_KEY") || "";
+let KEY = Deno.env.get("INFINITEPAY_API_KEY") || "";
 const TAXA = 0.042; // crédito à vista, plano "Em 1 dia útil" (dez/2026)
 const SITE = "https://aguiardistribuicao.com.br/loja/";
 const API = "https://api.checkout.infinitepay.io";
@@ -105,6 +106,14 @@ async function conferir(codigo: string, transaction_nsu: string, slug: string) {
   return { ok: true, pago: !!ok };
 }
 
+// Lê a chave do cofre (cache de 5 minutos, para pegar a troca de chave sem novo deploy).
+let lidoEm = 0;
+async function carregaChave() {
+  if (Deno.env.get("INFINITEPAY_API_KEY") || Date.now() - lidoEm < 300000) return;
+  const { data, error } = await sb.rpc("infinitepay_chave");
+  if (!error) { KEY = String(data || "").trim(); if (KEY) lidoEm = Date.now(); }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ erro: "método" }, 405);
@@ -112,6 +121,7 @@ Deno.serve(async (req) => {
   let b: any = {};
   try { b = await req.json(); } catch { return json({ erro: "corpo" }, 400); }
   try {
+    await carregaChave();
     if (u.searchParams.get("evento") === "webhook") {
       const r = await conferir(String(b.order_nsu || ""), String(b.transaction_nsu || ""), String(b.invoice_slug || b.slug || ""));
       return json({ success: true, message: null, ...r });

@@ -404,6 +404,17 @@ async function gerarFixas(){
   const q=itensFixos().filter(f=>+f.valor>0&&!lancFixa(f.id,ym)).map(f=>ins('crm_financeiro',{tipo:'pagar',descricao:f.nome,categoria:f.cat,valor:+f.valor,vencimento:diaMes(ym,f.dia),conta_id:inter,obs:'fixa:'+f.id+':'+ym}).replace(/ returning id$/,''));
   if(q.length)try{await salvar(q.join(';\n'),['fin'],'Contas fixas de '+MES[+ym.slice(5)-1]+' lançadas no Financeiro')}catch(x){}
 }
+// Chave da InfinitePay: vai direto do CRM para o cofre do banco (Vault), sem passar pelo chat nem pelo código.
+async function boxSite(){const b=$('ipBox');if(!b)return;
+  if(!sb){b.innerHTML=`<h3>Pagamento no site (InfinitePay)</h3><p class="sub">Para salvar a chave da InfinitePay, abra o CRM pelo app próprio (aguiardistribuicao.com.br/crm), com seu e-mail e senha. Por aqui a chave passaria pelo chat.</p>`;return}
+  let st=null;try{const{data,error}=await sb.rpc('infinitepay_tem_chave');if(!error)st=data}catch(e){}
+  const tem=st&&st.tem;
+  b.innerHTML=`<h3>Pagamento no site (InfinitePay)</h3>${tem?`<p style="margin:0 0 8px"><span class="tag ok">ligado</span> Chave salva${st.em?' em '+new Date(st.em).toLocaleDateString('pt-BR'):''}. O site já aceita Pix e cartão.</p>`:`<p style="margin:0 0 8px"><span class="tag bad">desligado</span> Falta a chave da InfinitePay. Enquanto isso o site mostra "pagamento em ativação".</p>`}
+  <p class="note">Pegue a chave no app da InfinitePay: Vendas, Checkout, Configurações, API Keys. Cole abaixo. Ela fica guardada no cofre do banco e não aparece mais aqui.</p>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><input id="ipKey" type="password" autocomplete="off" spellcheck="false" placeholder="Cole a chave aqui" style="flex:1;min-width:220px"><button class="btn pri" id="ipSalva" type="button">${tem?'Trocar a chave':'Salvar a chave'}</button></div>`;
+  $('ipSalva').onclick=async()=>{const k=$('ipKey').value.trim();if(k.length<10){toast('Cole a chave inteira da InfinitePay.');return}
+    $('ipSalva').disabled=true;try{const{error}=await sb.rpc('infinitepay_salvar_chave',{k});if(error)throw error;$('ipKey').value='';toast('Chave salva no cofre. Pagamento do site ligado.');boxSite()}catch(e){toast('Não foi possível salvar: '+String(e.message||e).slice(0,120));$('ipSalva').disabled=false}};
+}
 function boxFixas(){
   const h=hoje(),ym=h.slice(0,7),its=itensFixos();
   const r=resultado(ym+'-01',diaMes(ym,31));
@@ -986,6 +997,7 @@ function vFin(){
     <div class="box"><h3>Cobranças</h3><p style="margin:0 0 6px"><b style="font-size:22px">${brl(devT)}</b> <span class="sub">em aberto com clientes</span></p>${devA?`<p class="down" style="margin:0 0 10px">${brl(devA)} em atraso, ${dev.filter(d=>d.atrasado>0).length} cliente(s)</p>`:'<p class="sub" style="margin:0 0 10px">Nada em atraso.</p>'}<button class="btn sm" id="fnCob">Abrir cobranças</button></div>
   </div>
   ${boxFixas()}
+  <div class="box" id="ipBox" style="margin-top:14px"><h3>Pagamento no site (InfinitePay)</h3><p class="sub">Conferindo…</p></div>
   <div class="kpis" style="margin-top:18px"><div><span>Recebido em ${MES[+ym.slice(5)-1]}</span><b class="up">${brlK(recMes)}</b></div><div><span>Pago em ${MES[+ym.slice(5)-1]}</span><b>${brlK(pagMes)}</b></div><div><span>Resultado do mês</span><b class="${recMes-pagMes<0?'down':''}">${brlK(recMes-pagMes)}</b><em>entradas menos saídas realizadas</em></div><div><span>${emMaos?'Dinheiro em mãos':'Em aberto'}</span><b>${emMaos?brl(sd[emMaos.id]||0):brlK(devT)}</b><em>${emMaos?'ainda não depositado':''}</em></div></div>
   <h3>Lançamentos</h3>
   ${chips('fnT',[['receber','Contas a receber'],['pagar','Contas a pagar']],fFinT)}
@@ -998,7 +1010,7 @@ function vFin(){
   onChips('fnT',v=>{fFinT=v;vFin()});onChips('fnS',v=>{fFinS=v;vFin()});
   if($('fnMes'))$('fnMes').onchange=e=>{fFinM=e.target.value;vFin()};
   $('v-fin').querySelectorAll('#fnPer [data-p]').forEach(b=>b.onclick=()=>{dP=b.dataset.p;vFin()});$('v-fin').querySelectorAll('[data-mg]').forEach(b=>b.onclick=dlgMargem);$('v-fin').querySelectorAll('[data-irp]').forEach(b=>b.onclick=()=>irPara('produtos'));
-  $('fnPag').onclick=()=>dlgFin(null,'pagar');$('fnRec').onclick=()=>dlgFin(null,'receber');$('fnTr').onclick=()=>dlgTransf();$('fnContas').onclick=()=>dlgContas();$('fnCob').onclick=()=>irPara('cobr');$('fnFx').onclick=dlgFixas;$('fnRet').onclick=dlgRetirada;$('fnLim').onclick=dlgLimite;
+  $('fnPag').onclick=()=>dlgFin(null,'pagar');$('fnRec').onclick=()=>dlgFin(null,'receber');$('fnTr').onclick=()=>dlgTransf();$('fnContas').onclick=()=>dlgContas();$('fnCob').onclick=()=>irPara('cobr');$('fnFx').onclick=dlgFixas;$('fnRet').onclick=dlgRetirada;$('fnLim').onclick=dlgLimite;boxSite();
   $('v-fin').querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>dlgBaixa(S.fin.find(f=>f.id===b.dataset.fb)));gerarFixas();
   $('v-fin').querySelectorAll('[data-fe]').forEach(b=>b.onclick=()=>dlgFin(S.fin.find(f=>f.id===b.dataset.fe)));
   $('v-fin').querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>dlgSaldo(contaPor(b.dataset.cs)));
