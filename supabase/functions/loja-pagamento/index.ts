@@ -33,13 +33,12 @@ async function pedidoPor(codigo: string) {
   return data;
 }
 
-// Cartão leva o acréscimo da taxa; o Pix ganha desconto do mesmo tamanho e sai pelo preço normal.
+// A conta da InfinitePay já repassa a taxa do cartão ao cliente (ela mesma soma no crédito).
+// Por isso o link leva só os itens: Pix sai pelo preço normal, e no cartão a InfinitePay acrescenta a taxa.
+// total_cartao é só uma estimativa para o site mostrar (crédito à vista).
 function valores(total: number) {
   const t = Math.round(total * 100);
-  const cartao = KEY ? Math.ceil(t / (1 - TAXA)) : t;
-  const taxa = cartao - t;
-  const pixPct = taxa > 0 ? Math.floor((taxa / cartao) * 10000) / 100 : 0;
-  return { t, cartao, taxa, pixPct };
+  return { t, cartao: Math.ceil(t / (1 - TAXA)) };
 }
 
 async function criarLink(p: any) {
@@ -52,7 +51,6 @@ async function criarLink(p: any) {
     quantity: Math.max(1, Math.round(+i.qtd)),
     price: Math.round(+i.preco * 100),
   }));
-  if (v.taxa > 0) items.push({ description: "Acréscimo do cartão (no Pix sai sem)", quantity: 1, price: v.taxa });
   const body: Record<string, unknown> = {
     handle: HANDLE,
     items,
@@ -69,7 +67,6 @@ async function criarLink(p: any) {
       single_payment: true,
       valid_until: ate,
       payment_methods_enabled: ["credit_card", "pix"],
-      ...(v.pixPct > 0 ? { discounts: { pix: v.pixPct } } : {}),
     };
   }
   const r = await fetch(API + "/links", { method: "POST", headers: hdr(), body: JSON.stringify(body) });
@@ -98,7 +95,7 @@ async function conferir(codigo: string, transaction_nsu: string, slug: string) {
     const pix = c.capture_method === "pix";
     const { data: conta } = await sb.from("crm_contas").select("id").eq("integracao", "gateway").eq("ativo", true).order("ordem").limit(1).maybeSingle();
     await sb.from("crm_financeiro").update({ conta_id: conta?.id ?? null, forma: pix ? "Pix" : "Cartão" }).eq("pedido_id", p.id).eq("obs", "site-pago");
-    const extra = pix ? "Pix" : `cartão ${c.installments || 1}x, o cliente pagou R$ ${pagoV.toFixed(2).replace(".", ",")} com o acréscimo`;
+    const extra = pix ? "Pix" : `cartão ${c.installments || 1}x, o cliente pagou R$ ${pagoV.toFixed(2).replace(".", ",")} com a taxa da InfinitePay`;
     await sb.from("crm_pedidos").update({
       forma_pagamento: pix ? "Pix" : "Cartão", pag_metodo: pix ? "pix" : "credito",
       obs: (p.obs ? p.obs + " · " : "") + "Pago na InfinitePay (" + extra + ")",
@@ -132,7 +129,7 @@ Deno.serve(async (req) => {
     const p = await pedidoPor(codigo);
     if (!p) return json({ erro: "Pedido não encontrado" }, 404);
     if (p.pag_status === "pago") return json({ pago: true });
-    // Sem a chave não dá para pôr o acréscimo do cartão nem o desconto do Pix: o site mostra "pagamento em ativação".
+    // Sem a chave não dá para criar o link: o site mostra "pagamento em ativação".
     if (!KEY) return json({ ativando: true });
     return json(await criarLink(p));
   } catch (e) {

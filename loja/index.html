@@ -446,7 +446,7 @@ async function telaPagamento(){
     $('pvCopia').onclick=async()=>{try{await navigator.clipboard.writeText(pg.pix);$('pvCopia').textContent='Código copiado'}catch(e){$('pvCopia').textContent='Segure no código para copiar'}};
   }else if(pg&&pg.url){
     const tc=+pg.total_cartao||+pedido.total,tp=+pg.total||+pedido.total;
-    $('pvBox').innerHTML=`<div class="pv"><h3>Pague com Pix ou cartão</h3><span>O pagamento é feito no ambiente seguro da InfinitePay. Lá você escolhe:<br><b>Pix: ${brl(tp)}</b> (sem acréscimo)<br><b>Cartão de crédito: ${brl(tc)}</b>${tc>tp?` (inclui ${brl(tc-tp)} da taxa do cartão)`:''}</span><a class="btn blue" href="${esc(pg.url)}" target="_blank" rel="noopener">Ir para o pagamento</a><div class="espera"><i></i>Aguardando a confirmação do pagamento…</div></div>`;
+    $('pvBox').innerHTML=`<div class="pv"><h3>Pague com Pix ou cartão</h3><span>O pagamento é feito no ambiente seguro da InfinitePay. Lá você escolhe:<br><b>Pix: ${brl(tp)}</b> (sem acréscimo)<br><b>Cartão de crédito: cerca de ${brl(tc)}</b> à vista${tc>tp?` (a InfinitePay acrescenta a taxa do cartão; parcelado tem juros)`:''}</span><a class="btn blue" href="${esc(pg.url)}" target="_blank" rel="noopener">Ir para o pagamento</a><div class="espera"><i></i>Aguardando a confirmação do pagamento…</div></div>`;
   }else{
     $('pvBox').innerHTML=`<div class="pv"><h3>Pedido registrado</h3><span>O pagamento online está sendo ativado. Seu pedido já foi registrado: envie pelo WhatsApp e a gente combina o pagamento.</span><a class="btn blue" href="${zapNum()?zapUrl('Olá! Fiz o pedido nº '+(st?st.numero:'')+' pelo site ('+brl(pedido.total)+'). Como faço o pagamento?'):'#contato'}" target="_blank" rel="noopener">Enviar pedido pelo WhatsApp</a></div>`;
   }
