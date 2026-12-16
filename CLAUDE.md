@@ -118,7 +118,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 ## Pendências (em ordem de prioridade)
 
-1. **Gateway InfinitePay: FUNCIONANDO (16/12).** Chave salva no cofre pelo CRM; teste real de R$ 1 no Pix aprovado (pedido confirmado, financeiro na conta "InfinitePay (site)"), e o pedido de teste foi apagado. Ver a seção "Pagamento no site (InfinitePay)".
+1. **Gateway InfinitePay: FUNCIONANDO (16/12).** Chave salva no cofre pelo CRM; testes reais de R$ 1 no Pix e no cartão (cliente pagou R$ 1,05) aprovados, pedidos confirmados e financeiro na conta "InfinitePay (site)"; os pedidos de teste foram apagados. Falta conferir no app da InfinitePay se o líquido do cartão foi R$ 1,00. Ver a seção "Pagamento no site (InfinitePay)".
 2. **Banco Inter (API):** Pix da loja e **boleto gerado pelo Rota** ("Gerar boleto" na venda a prazo).
    - As credenciais vão **somente** nos Secrets das Edge Functions do Supabase: INTER_CLIENT_ID, INTER_CLIENT_SECRET, INTER_CERT, INTER_KEY e INTER_CONTA.
 3. **Domínio:** no ar desde 15/12. Falta conferir "Enforce HTTPS" no GitHub Pages e as Redirect URLs no Supabase.
