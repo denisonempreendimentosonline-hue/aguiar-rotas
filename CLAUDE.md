@@ -36,7 +36,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 23**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 25**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -215,3 +215,8 @@ Detalhes do banco: `docs/banco.md`.
 - **Ampliado em 14/12:** agenda até 06/02/2027 no Metricool: seg carrossel, qua Reels, sex interação/humor, sáb Reels de dica (12h), story de aviso às 18h30. Arquivos em `midia/insta/novos/` (servidos ao Metricool pelo raw.githubusercontent da branch de trabalho; o Metricool copia para o servidor dele ao agendar). Destaques: `midia/insta/s-produtos-*.jpg` e capas/foto de perfil em `midia/perfil/`.
 - **Reels animados, sem custo:** `tools/reels_animados.html` (cenas em `S.<nome>`, renderizadas quadro a quadro com Playwright a 30 fps, fator de tempo 1,35) e trilha de forró original `tools/trilha_forro.py` (MIDI + fluidsynth com FluidR3_GM, licença MIT; `python3 tools/trilha_forro.py <segundos> saida.wav <semente> <transposição>`). O Denison não quer vídeo pago por IA.
 - Pendências: conteúdo a partir de 08/02, página no LinkedIn, número de WhatsApp para o cartão e os posts.
+
+## Venda a prazo com data (versão 25 da Rota, 16/12)
+- "Como pagou?" tem 5 opções: Dinheiro, Cartão, Pix, Boleto e **A prazo** (`f:'fiado'`). Em Boleto e A prazo, o Vlamir escolhe o vencimento: atalhos 7/14/21/28 dias ou **data no calendário** (`#aVData`, começa no `prazo` do cliente ou 7 dias). A venda grava `pz` = dias entre o dia da rota e a data escolhida.
+- O `crm_sync_dia` já tratava `fiado`: cria `crm_financeiro` tipo receber, forma "A prazo (fiado)", vencimento = dia + `pz`, em aberto. Aparece em **Cobranças** no CRM. O pedido impresso mostra "Pagamento: A prazo venc. DD/MM/AAAA".
+- **Domínio (15/12):** `CNAME` na raiz com aguiardistribuicao.com.br; DNS no registro.br (4 A do GitHub + CNAME www). HTTPS ativo. Falta conferir "Enforce HTTPS" e as Redirect URLs no Supabase.

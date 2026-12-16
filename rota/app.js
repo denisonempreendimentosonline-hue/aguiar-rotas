@@ -620,19 +620,23 @@ function abrirChegada(id,auto){
   const n=ordem.indexOf(c)+1;
   $('aPre').textContent=(auto?'Você chegou na parada ':'Parada ')+n;
   $('aNome').textContent=c.nome;$('aEnd').textContent=[c.end,c.bairro,c.cidade].filter(Boolean).join(' · ');
-  $('aVenda').hidden=true;$('aValor').value='';$('aObs').value='';carrinho={};freqCli={};$('aBusca').value='';carregarFreq(c.id);renderProds();atualizaProdutos().then(renderProds);pagF='';pagPz=+(c.prazo||7);if(![7,14,21,28].includes(pagPz))pagPz=7;marcaPag();nfR=c.semNota?'0':c.nfOk?'1':'';marcaNf();ajR='';marcaAj();syncValor();
+  $('aVenda').hidden=true;$('aValor').value='';$('aObs').value='';carrinho={};freqCli={};$('aBusca').value='';carregarFreq(c.id);renderProds();atualizaProdutos().then(renderProds);pagF='';pagVenc=somaDias(dataReg,+c.prazo>0?+c.prazo:7);marcaPag();nfR=c.semNota?'0':c.nfOk?'1':'';marcaNf();ajR='';marcaAj();syncValor();
   $('aSaveW').hidden=!pos;$('aSave').checked=!!(pos&&(c.aprox||!hasLoc(c)));
   $('near').innerHTML='';$('dArr').showModal();
 }
-let pagF='',pagPz=7,nfR='',ajR='',empresa={};
+let pagF='',pagVenc='',nfR='',ajR='',empresa={};
 function marcaNf(){document.querySelectorAll('#aNf [data-nf]').forEach(b=>b.setAttribute('aria-checked',b.dataset.nf===nfR));$('aNfNote').textContent=nfR==='1'?'A venda vai para a aba Notas (aqui e no CRM) para emitir.':nfR==='0'?'Não vai para a fila de notas. Fica guardado para as próximas vendas dele.':''}
 function marcaAj(){document.querySelectorAll('#aAj [data-aj]').forEach(b=>b.setAttribute('aria-checked',b.dataset.aj===ajR));const d=difCarr();$('aAjNote').textContent=ajR==='1'?(Math.abs(d)<0.005?'Digite o preço cobrado em cada produto marcado.':(d<0?'Desconto de '+brl(-d)+' sobre a tabela.':'Acréscimo de '+brl(d)+' sobre a tabela.')):ajR==='0'?'Vale o preço da tabela.':''}
 $('aAj').addEventListener('click',e=>{const b=e.target.closest('[data-aj]');if(!b)return;ajR=b.dataset.aj;if(ajR==='0')Object.values(carrinho).forEach(it=>{delete it.pc});recalcCarr();marcaAj();renderProds();$('aPagMsg').textContent=''});
 $('aNf').addEventListener('click',e=>{const b=e.target.closest('[data-nf]');if(!b)return;nfR=b.dataset.nf;marcaNf();$('aPagMsg').textContent=''});
-const FNOME={dinheiro:'Dinheiro',cartao:'Cartão',pix:'Pix',boleto:'Boleto'};
-function marcaPag(){document.querySelectorAll('#aPag [data-f]').forEach(b=>b.setAttribute('aria-checked',b.dataset.f===pagF));document.querySelectorAll('#aPrazo [data-p]').forEach(b=>b.classList.toggle('on',+b.dataset.p===pagPz));$('aBol').hidden=pagF!=='boleto';const d=new Date();d.setDate(d.getDate()+pagPz);$('aVenc').textContent='Vence em '+d.toLocaleDateString('pt-BR');$('aPagMsg').textContent=''}
+const FNOME={dinheiro:'Dinheiro',cartao:'Cartão',pix:'Pix',boleto:'Boleto',fiado:'A prazo'};
+const somaDias=(iso,n)=>{const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const difDias=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+const comPrazo=f=>f==='boleto'||f==='fiado';
+function marcaPag(){document.querySelectorAll('#aPag [data-f]').forEach(b=>b.setAttribute('aria-checked',b.dataset.f===pagF));const pz=pagVenc?difDias(dataReg,pagVenc):null;document.querySelectorAll('#aPrazo [data-p]').forEach(b=>b.classList.toggle('on',+b.dataset.p===pz));$('aBol').hidden=!comPrazo(pagF);$('aBolNote').hidden=pagF!=='boleto';$('aVencL').textContent=pagF==='boleto'?'Vencimento do boleto':'Quando vai pagar?';$('aVData').min=dataReg;if($('aVData').value!==pagVenc)$('aVData').value=pagVenc;$('aVenc').textContent=pagVenc?'Vence em '+fmtData(pagVenc)+' ('+pz+' dia'+(pz===1?'':'s')+'). Vai para Cobranças no CRM.':'';$('aPagMsg').textContent=''}
 $('aPag').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;pagF=b.dataset.f;marcaPag()});
-$('aPrazo').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;pagPz=+b.dataset.p;marcaPag()});
+$('aPrazo').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;pagVenc=somaDias(dataReg,+b.dataset.p);marcaPag()});
+$('aVData').addEventListener('change',()=>{pagVenc=$('aVData').value||'';marcaPag()});
 async function registrar(r,valor){
   const c=clientes.find(x=>x.id===arrId);if(!c)return;
   if(r==='venda'){
@@ -642,6 +646,7 @@ async function registrar(r,valor){
     if(its0.some(x=>!(x.pu>0))){$('aPagMsg').textContent='Tem produto sem preço. Digite o preço por unidade dele.';return}
     if(!(valor>0)){$('aPagMsg').textContent='Informe o valor da venda.';return}
     if(!pagF){$('aPagMsg').textContent='Escolha como o cliente pagou.';return}
+    if(comPrazo(pagF)&&!(pagVenc&&difDias(dataReg,pagVenc)>=0)){$('aPagMsg').textContent='Escolha a data em que ele vai pagar.';return}
     if(!nfR){$('aPagMsg').textContent='Responda se esse cliente emite nota fiscal.';return}
   }
   if(!passado()&&isHojeSel()&&r!=='pulou'){
@@ -649,7 +654,7 @@ async function registrar(r,valor){
     else if(watchId==null&&dia.ultPonto&&hasLoc(c)){dia.semGps=true;addEstim(estimaTrecho(dia.ultPonto,c),'Até '+c.nome)}
     if(hasLoc(c))dia.ultPonto={lat:c.lat,lng:c.lng};lastReg=Date.now();
   }
-  const pg=r==='venda'&&pagF?{f:pagF,...(pagF==='boleto'?{pz:pagPz}:{})}:{};
+  const pg=r==='venda'&&pagF?{f:pagF,...(comPrazo(pagF)?{pz:difDias(dataReg,pagVenc)}:{})}:{};
   const its=r==='venda'?Object.entries(carrinho).filter(([,x])=>x.q>0).map(([id,x])=>{const pr=produtos.find(p=>p.id===id)||{};return{p:id,n:pr.nome||'',q:x.q,pu:x.pu,...(x.pt&&Math.abs(x.pt-x.pu)>0.004?{pt:x.pt}:{})}}):[];
   if(its.length)pg.it=its;
   const dif=r==='venda'?Math.round(difCarr()*100)/100:0;if(dif)pg.aj=dif;
@@ -919,7 +924,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 24';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 25';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
@@ -966,7 +971,7 @@ function pedidoLinhas(cid){
   const desc=Math.round((tab-(+r.v||0))*100)/100;if(r.aj&&desc>=0.01){L.push({t:lr('Valor de tabela',brlP(tab))});L.push({t:lr('Desconto','- '+brlP(desc))})}
   L.push({t:lr('TOTAL',brlP(r.v)),b:1});
   const fp=FNOME[r.f]||r.f||'';
-  if(fp){let t='Pagamento: '+fp;if(r.f==='boleto'&&r.pz){const d=new Date(dataReg+'T12:00:00');d.setDate(d.getDate()+(+r.pz));t+=' venc. '+d.toLocaleDateString('pt-BR')}quebra(t).forEach(t=>L.push({t}))}
+  if(fp){let t='Pagamento: '+fp;if(comPrazo(r.f)&&r.pz!=null){const d=new Date(dataReg+'T12:00:00');d.setDate(d.getDate()+(+r.pz));t+=' venc. '+d.toLocaleDateString('pt-BR')}quebra(t).forEach(t=>L.push({t}))}
   L.push({t:semAc('Nota fiscal: '+(c.semNota?'nao':'sim, sera emitida'))});
   const ou=(r.obs||'').split(' · ').filter(x=>!/^(Desconto|Acréscimo) de /.test(x)).join(' · ');
   if(ou)quebra('Obs: '+ou).forEach(t=>L.push({t}));

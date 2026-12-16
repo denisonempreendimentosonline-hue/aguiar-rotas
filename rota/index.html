@@ -6,7 +6,7 @@
 <title>Aguiar · Rotas</title>
 <meta name="claude:search" content="Aplicativo de roteirização de visitas e entregas para representante comercial: rota do dia otimizada por proximidade, aviso de chegada por GPS, registro de venda ou sem venda em cada parada, quilometragem e custo de combustível. Cabeçalho azul-marinho com águia dourada. Parecido com apps de pré-venda de distribuidoras.">
 <meta name="theme-color" content="#060F24">
-<link rel="manifest" href="manifest.webmanifest?v=24">
+<link rel="manifest" href="manifest.webmanifest?v=25">
 <link rel="icon" href="../icon-64.png">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -89,7 +89,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 @media(prefers-reduced-motion:no-preference){.route{stroke-dasharray:6 5;animation:dash 1.2s linear infinite}@keyframes dash{to{stroke-dashoffset:-11}}}
 .cupom{font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;background:#fff;color:#111;border:1px dashed var(--line);border-radius:8px;padding:10px;white-space:pre;overflow-x:auto;max-height:46vh;width:max-content;max-width:100%;margin:8px auto}
 .pr .pc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}.pr .pc input{width:110px;min-height:38px}
-.pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.btn.reg{display:flex;flex-direction:column;align-items:flex-start;text-align:left;height:auto;padding:10px 12px;white-space:normal}.btn.reg small{font-weight:400;opacity:.8;font-size:13px}.btn.reg.on{border-color:var(--blue);background:light-dark(#eaf2ff,#12285a)}.pg.nf2{grid-template-columns:1fr 1fr}.pr .pu{width:86px;min-height:34px;padding:4px 6px;margin-top:4px}.pg .btn{padding:0 6px}.pg .btn[aria-checked=true],.pg .btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.btn.reg{display:flex;flex-direction:column;align-items:flex-start;text-align:left;height:auto;padding:10px 12px;white-space:normal}.btn.reg small{font-weight:400;opacity:.8;font-size:13px}.btn.reg.on{border-color:var(--blue);background:light-dark(#eaf2ff,#12285a)}.pg.nf2{grid-template-columns:1fr 1fr}#aPag{grid-template-columns:repeat(3,minmax(0,1fr))}.pr .pu{width:86px;min-height:34px;padding:4px 6px;margin-top:4px}.pg .btn{padding:0 6px}.pg .btn[aria-checked=true],.pg .btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .prods{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:9px;margin-top:6px}
 .pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}.pr:last-child{border-bottom:0}.pr.on{background:light-dark(#eaf2ff,#12285a)}
 .pr small{display:block;color:var(--mute);font-size:12px}.qt{display:flex;align-items:center;gap:4px}.qt button{width:40px;height:40px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 20px Inter;cursor:pointer}
@@ -293,8 +293,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
       <button type="button" class="btn" data-f="cartao" role="radio" aria-checked="false">Cartão</button>
       <button type="button" class="btn" data-f="pix" role="radio" aria-checked="false">Pix</button>
       <button type="button" class="btn" data-f="boleto" role="radio" aria-checked="false">Boleto</button>
+      <button type="button" class="btn" data-f="fiado" role="radio" aria-checked="false">A prazo</button>
     </div>
-    <div id="aBol" hidden><label>Vencimento do boleto</label><div class="pg" id="aPrazo"><button type="button" class="btn" data-p="7">7 dias</button><button type="button" class="btn" data-p="14">14 dias</button><button type="button" class="btn" data-p="21">21 dias</button><button type="button" class="btn" data-p="28">28 dias</button></div><p class="note" id="aVenc"></p><p class="note">O boleto do Inter vai ser gerado aqui quando a integração estiver ligada. Por enquanto, emita pelo app do Inter: a conta já fica em aberto no CRM.</p></div>
+    <div id="aBol" hidden><label for="aVData" id="aVencL">Quando vai pagar?</label><div class="pg" id="aPrazo"><button type="button" class="btn" data-p="7">7 dias</button><button type="button" class="btn" data-p="14">14 dias</button><button type="button" class="btn" data-p="21">21 dias</button><button type="button" class="btn" data-p="28">28 dias</button></div><label for="aVData" style="margin-top:6px">Ou escolha a data</label><input id="aVData" type="date"><p class="note" id="aVenc"></p><p class="note" id="aBolNote">O boleto do Inter vai ser gerado aqui quando a integração estiver ligada. Por enquanto, emita pelo app do Inter: a conta já fica em aberto no CRM.</p></div>
     <p class="note" id="aPagMsg"></p>
     <p><button class="btn pri big" id="aOk">Confirmar venda</button></p></div>
   <label for="aObs">Observação (opcional)</label><input id="aObs" placeholder="Ex.: voltar quinta">
@@ -387,10 +388,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="../config.js?v=24"></script>
+<script src="../config.js?v=25"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=24"></script>
-<script src="app.js?v=24"></script>
-<script src="importar.js?v=24"></script>
+<script src="geo.js?v=25"></script>
+<script src="app.js?v=25"></script>
+<script src="importar.js?v=25"></script>
 </body>
 </html>
