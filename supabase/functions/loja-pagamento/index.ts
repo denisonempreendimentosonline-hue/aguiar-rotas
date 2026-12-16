@@ -53,14 +53,15 @@ async function criarLink(p: any) {
     price: Math.round(+i.preco * 100),
   }));
   if (v.taxa > 0) items.push({ description: "Acréscimo do cartão (no Pix sai sem)", quantity: 1, price: v.taxa });
-  const tel = String(p.contato?.tel || "").replace(/\D/g, "");
   const body: Record<string, unknown> = {
     handle: HANDLE,
     items,
     order_nsu: p.codigo,
     redirect_url: SITE + "?pg=" + p.codigo,
     webhook_url: URL_SB + "/functions/v1/loja-pagamento?evento=webhook",
-    customer: { name: String(p.contato?.nome || "").slice(0, 80), ...(tel.length >= 10 ? { phone_number: "+55" + tel } : {}) },
+    // Só o nome: o telefone preenchido aqui fica travado no checkout, e o código por SMS vai para ele.
+    // Se o cliente digitou errado no site, não conseguiria pagar. Ele digita o telefone lá.
+    customer: { name: String(p.contato?.nome || "").slice(0, 80) },
   };
   if (KEY) {
     const ate = new Date(Date.now() + 3 * 864e5).toISOString();
