@@ -36,7 +36,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 25**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 26**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -220,3 +220,9 @@ Detalhes do banco: `docs/banco.md`.
 - "Como pagou?" tem 5 opções: Dinheiro, Cartão, Pix, Boleto e **A prazo** (`f:'fiado'`). Em Boleto e A prazo, o Vlamir escolhe o vencimento: atalhos 7/14/21/28 dias ou **data no calendário** (`#aVData`, começa no `prazo` do cliente ou 7 dias). A venda grava `pz` = dias entre o dia da rota e a data escolhida.
 - O `crm_sync_dia` já tratava `fiado`: cria `crm_financeiro` tipo receber, forma "A prazo (fiado)", vencimento = dia + `pz`, em aberto. Aparece em **Cobranças** no CRM. O pedido impresso mostra "Pagamento: A prazo venc. DD/MM/AAAA".
 - **Domínio (15/12):** `CNAME` na raiz com aguiardistribuicao.com.br; DNS no registro.br (4 A do GitHub + CNAME www). HTTPS ativo. Falta conferir "Enforce HTTPS" e as Redirect URLs no Supabase.
+
+## Pagou a conta anterior e levou outra (versão 26 da Rota, 16/12)
+- Ao abrir a parada (`abrirChegada` → `iniDeve`), o quadro `#aDeve` mostra as contas em aberto do cliente (`crm_financeiro` receber sem `pago_em`, carregadas em `abertos` por `carregarAbertos()`), todas marcadas, com "Como ele pagou a conta?" (Dinheiro, Pix, Cartão, Transferência) e "Registrar pagamento". Marca `pago_em` = dia da rota, `valor_pago`, `forma`, `conta_id` (conta de `crm_contas` cuja `formas` inclui a forma) e troca o `obs` de `auto-rota` para "Recebido no Rota em …", para o `crm_sync_dia` não recriar a conta. Sai das Cobranças do CRM.
+- "Ele pagou uma conta antiga?": para dívidas de antes do app (os dados foram zerados em 12/12), digita o valor e grava um receber já pago.
+- O recebimento fica em `dia.receb[clienteId] = [{v, f, h}]`: sai no pedido impresso ("Pago conta anterior"), no resumo do dia e soma no dinheiro do dia (Caixa). Na lista de paradas, cliente com conta aberta tem a etiqueta "em aberto R$ X".
+- Depois, a venda nova é registrada normalmente em "Houve venda" (pode ser A prazo de novo).
