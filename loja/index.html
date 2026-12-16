@@ -323,7 +323,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
     <div class="dois"><div><label for="fBairro">Bairro</label><input id="fBairro" placeholder="Siqueira Campos"></div><div><label for="fEnd">Rua e número</label><input id="fEnd" autocomplete="street-address" placeholder="Rua Itabaiana, 210"></div></div>
     <fieldset class="met"><legend>Como vai pagar</legend>
       <label><input type="radio" name="met" value="pix" checked><span><b>Pix</b>aprovação na hora</span></label>
-      <label><input type="radio" name="met" value="credito"><span><b>Cartão de crédito</b>à vista ou parcelado</span></label>
+      <label><input type="radio" name="met" value="credito"><span><b>Cartão de crédito</b>à vista ou parcelado · acréscimo de cerca de 4,4% (taxa do cartão)</span></label>
     </fieldset>
     <p class="m" id="entrega" style="margin:0;font-size:13px;color:var(--navy2);font-weight:600"></p>
     <p class="erro" id="erro"></p>
@@ -419,6 +419,8 @@ function zapUrl(txt){return 'https://wa.me/'+zapNum()+'?text='+encodeURIComponen
 const MET={pix:'Pix',credito:'cartão de crédito',debito:'cartão de débito'};
 let pedido=null,poll=null;
 try{pedido=JSON.parse(localStorage.getItem('aguiar-loja-pedido')||'null')}catch(e){}
+// Volta da InfinitePay: confere o pagamento (além do aviso automático) e abre a tela do pedido.
+let voltaPg=null;try{const q=new URLSearchParams(location.search);if(q.get('pg')&&q.get('transaction_nsu')){voltaPg={codigo:q.get('pg'),transaction_nsu:q.get('transaction_nsu'),slug:q.get('slug')||''};history.replaceState(null,'',location.pathname);if(!pedido||pedido.codigo!==voltaPg.codigo)pedido={codigo:voltaPg.codigo,total:0,metodo:q.get('capture_method')==='pix'?'pix':'credito'}}}catch(e){}
 async function rpc(fn,args){const D=window.LOJA_DEMO;if(D)return demoRpc(fn,args);const r=await fetch(CONF.supabaseUrl+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CONF.supabaseKey,Authorization:'Bearer '+CONF.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(args)});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||('Erro '+r.status));return j}
 const DNF=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
 function entregaTxt(st){if(!st||!st.entrega)return 'a combinar (vamos confirmar o dia da rota no seu bairro)';const[y,m,d]=st.entrega.split('-');return DNF[st.entrega_dow]+', '+d+'/'+m+' (dia da nossa rota no seu bairro)'}
@@ -434,6 +436,7 @@ async function telaPagamento(){
     setTimeout(()=>pago({numero:'1001',total:tot,metodo:pedido.metodo,itens:its,nome:$('fNome').value.trim(),pedido_em:new Date().toLocaleDateString('pt-BR'),entrega:iso,entrega_dow:px?px.getDay():null}),1800);return}
   $('pvNum').textContent='Pedido';$('pvTot').textContent=brl(pedido.total);
   $('pvBox').innerHTML='<div class="pv"><div class="espera"><i></i>Preparando o pagamento…</div></div>';
+  if(voltaPg&&voltaPg.codigo===pedido.codigo){try{await fetch(CONF.supabaseUrl+'/functions/v1/loja-pagamento',{method:'POST',headers:{apikey:CONF.supabaseKey,Authorization:'Bearer '+CONF.supabaseKey,'Content-Type':'application/json'},body:JSON.stringify(voltaPg)})}catch(e){}voltaPg=null}
   let st=null;try{st=await rpc('loja_status',{cod:pedido.codigo})}catch(e){}
   if(st){$('pvNum').textContent='Pedido nº '+st.numero;if(st.status==='pago')return pago(st)}
   let pg=null;
@@ -442,7 +445,8 @@ async function telaPagamento(){
     $('pvBox').innerHTML=`<div class="pv"><h3>Pague com Pix</h3>${pg.qr?`<img class="qr" alt="QR Code Pix" src="${esc(pg.qr)}">`:''}<span>Ou copie o código Pix:</span><code id="pvCod">${esc(pg.pix)}</code><button class="btn line" type="button" id="pvCopia">Copiar código Pix</button><div class="espera"><i></i>Aguardando a confirmação do pagamento…</div></div>`;
     $('pvCopia').onclick=async()=>{try{await navigator.clipboard.writeText(pg.pix);$('pvCopia').textContent='Código copiado'}catch(e){$('pvCopia').textContent='Segure no código para copiar'}};
   }else if(pg&&pg.url){
-    $('pvBox').innerHTML=`<div class="pv"><h3>Pague com ${esc(MET[pedido.metodo])}</h3><span>O pagamento é feito no ambiente seguro do nosso parceiro de pagamentos.</span><a class="btn blue" href="${esc(pg.url)}" target="_blank" rel="noopener">Pagar ${brl(pedido.total)}</a><div class="espera"><i></i>Aguardando a confirmação do pagamento…</div></div>`;
+    const tc=+pg.total_cartao||+pedido.total,tp=+pg.total||+pedido.total;
+    $('pvBox').innerHTML=`<div class="pv"><h3>Pague com Pix ou cartão</h3><span>O pagamento é feito no ambiente seguro da InfinitePay. Lá você escolhe:<br><b>Pix: ${brl(tp)}</b> (sem acréscimo)<br><b>Cartão de crédito: ${brl(tc)}</b>${tc>tp?` (inclui ${brl(tc-tp)} da taxa do cartão)`:''}</span><a class="btn blue" href="${esc(pg.url)}" target="_blank" rel="noopener">Ir para o pagamento</a><div class="espera"><i></i>Aguardando a confirmação do pagamento…</div></div>`;
   }else{
     $('pvBox').innerHTML=`<div class="pv"><h3>Pedido registrado</h3><span>O pagamento online está sendo ativado. Seu pedido já foi registrado: envie pelo WhatsApp e a gente combina o pagamento.</span><a class="btn blue" href="${zapNum()?zapUrl('Olá! Fiz o pedido nº '+(st?st.numero:'')+' pelo site ('+brl(pedido.total)+'). Como faço o pagamento?'):'#contato'}" target="_blank" rel="noopener">Enviar pedido pelo WhatsApp</a></div>`;
   }

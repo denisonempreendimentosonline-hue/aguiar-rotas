@@ -1,0 +1,131 @@
+// Pagamento da loja pela InfinitePay (Checkout Integrado).
+// Uma função só, chamada de três jeitos:
+//  1) pelo site, com {codigo}: cria (ou reaproveita) o link de pagamento do pedido;
+//  2) pelo site, ao voltar do pagamento, com {codigo, transaction_nsu, slug}: confere e confirma;
+//  3) pela InfinitePay (webhook, ?evento=webhook): confere no /payment_check e confirma.
+// O webhook da InfinitePay não tem assinatura: nunca confiar no corpo, sempre conferir no /payment_check.
+// Segredos (Supabase > Edge Functions > Secrets): INFINITEPAY_API_KEY (inchk_...). INFINITEPAY_HANDLE é opcional.
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const HANDLE = Deno.env.get("INFINITEPAY_HANDLE") || "vlamir-menezes-aguiar";
+const KEY = Deno.env.get("INFINITEPAY_API_KEY") || "";
+const TAXA = 0.042; // crédito à vista, plano "Em 1 dia útil" (dez/2026)
+const SITE = "https://aguiardistribuicao.com.br/loja/";
+const API = "https://api.checkout.infinitepay.io";
+const URL_SB = Deno.env.get("SUPABASE_URL")!;
+const sb = createClient(URL_SB, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (b: unknown, s = 200) =>
+  new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+const hdr = () => ({ "Content-Type": "application/json", ...(KEY ? { "X-Api-Key": KEY } : {}) });
+
+async function pedidoPor(codigo: string) {
+  if (!codigo || codigo.length < 16) return null;
+  const { data } = await sb.from("crm_pedidos")
+    .select("id,codigo,numero,total,pag_status,pag_metodo,pag_ref,contato,obs,crm_pedido_itens(descricao,qtd,preco)")
+    .eq("codigo", codigo).eq("origem", "site").maybeSingle();
+  return data;
+}
+
+// Cartão leva o acréscimo da taxa; o Pix ganha desconto do mesmo tamanho e sai pelo preço normal.
+function valores(total: number) {
+  const t = Math.round(total * 100);
+  const cartao = KEY ? Math.ceil(t / (1 - TAXA)) : t;
+  const taxa = cartao - t;
+  const pixPct = taxa > 0 ? Math.floor((taxa / cartao) * 10000) / 100 : 0;
+  return { t, cartao, taxa, pixPct };
+}
+
+async function criarLink(p: any) {
+  const v = valores(+p.total);
+  if (p.pag_ref && String(p.pag_ref).startsWith("link:")) {
+    return { url: String(p.pag_ref).slice(5), total: v.t / 100, total_cartao: v.cartao / 100 };
+  }
+  const items = (p.crm_pedido_itens || []).map((i: any) => ({
+    description: String(i.descricao || "Produto").slice(0, 120),
+    quantity: Math.max(1, Math.round(+i.qtd)),
+    price: Math.round(+i.preco * 100),
+  }));
+  if (v.taxa > 0) items.push({ description: "Acréscimo do cartão (no Pix sai sem)", quantity: 1, price: v.taxa });
+  const tel = String(p.contato?.tel || "").replace(/\D/g, "");
+  const body: Record<string, unknown> = {
+    handle: HANDLE,
+    items,
+    order_nsu: p.codigo,
+    redirect_url: SITE + "?pg=" + p.codigo,
+    webhook_url: URL_SB + "/functions/v1/loja-pagamento?evento=webhook",
+    customer: { name: String(p.contato?.nome || "").slice(0, 80), ...(tel.length >= 10 ? { phone_number: "+55" + tel } : {}) },
+  };
+  if (KEY) {
+    const ate = new Date(Date.now() + 3 * 864e5).toISOString();
+    body.options = {
+      single_payment: true,
+      valid_until: ate,
+      payment_methods_enabled: ["credit_card", "pix"],
+      ...(v.pixPct > 0 ? { discounts: { pix: v.pixPct } } : {}),
+    };
+  }
+  const r = await fetch(API + "/links", { method: "POST", headers: hdr(), body: JSON.stringify(body) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j?.url) { console.error("links", r.status, JSON.stringify(j)); throw new Error("link"); }
+  await sb.from("crm_pedidos").update({ pag_ref: "link:" + j.url }).eq("id", p.id).neq("pag_status", "pago");
+  return { url: j.url, total: v.t / 100, total_cartao: v.cartao / 100 };
+}
+
+async function conferir(codigo: string, transaction_nsu: string, slug: string) {
+  const p = await pedidoPor(codigo);
+  if (!p) return { ok: false, motivo: "pedido" };
+  if (p.pag_status === "pago") return { ok: true, pago: true };
+  if (!transaction_nsu || !slug) return { ok: false, motivo: "dados" };
+  const r = await fetch(API + "/payment_check", {
+    method: "POST", headers: hdr(),
+    body: JSON.stringify({ handle: HANDLE, order_nsu: codigo, transaction_nsu, slug }),
+  });
+  const c = await r.json().catch(() => null);
+  if (!c?.success || !c?.paid) return { ok: true, pago: false };
+  const total = +p.total, pagoV = (+c.paid_amount || +c.amount || 0) / 100;
+  // O cliente pode pagar mais que o total (acréscimo do cartão, juros do parcelado): conta o total do pedido.
+  const vPago = pagoV + 0.05 >= total ? total : pagoV;
+  const { data: ok } = await sb.rpc("loja_confirmar_pagamento", { cod: codigo, ref: "infinitepay:" + transaction_nsu, v_pago: vPago });
+  if (ok) {
+    const pix = c.capture_method === "pix";
+    const { data: conta } = await sb.from("crm_contas").select("id").eq("integracao", "gateway").eq("ativo", true).order("ordem").limit(1).maybeSingle();
+    await sb.from("crm_financeiro").update({ conta_id: conta?.id ?? null, forma: pix ? "Pix" : "Cartão" }).eq("pedido_id", p.id).eq("obs", "site-pago");
+    const extra = pix ? "Pix" : `cartão ${c.installments || 1}x, o cliente pagou R$ ${pagoV.toFixed(2).replace(".", ",")} com o acréscimo`;
+    await sb.from("crm_pedidos").update({
+      forma_pagamento: pix ? "Pix" : "Cartão", pag_metodo: pix ? "pix" : "credito",
+      obs: (p.obs ? p.obs + " · " : "") + "Pago na InfinitePay (" + extra + ")",
+    }).eq("id", p.id);
+  }
+  return { ok: true, pago: !!ok };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ erro: "método" }, 405);
+  const u = new URL(req.url);
+  let b: any = {};
+  try { b = await req.json(); } catch { return json({ erro: "corpo" }, 400); }
+  try {
+    if (u.searchParams.get("evento") === "webhook") {
+      const r = await conferir(String(b.order_nsu || ""), String(b.transaction_nsu || ""), String(b.invoice_slug || b.slug || ""));
+      return json({ success: true, message: null, ...r });
+    }
+    const codigo = String(b.codigo || "");
+    if (b.transaction_nsu && b.slug) return json(await conferir(codigo, String(b.transaction_nsu), String(b.slug)));
+    const p = await pedidoPor(codigo);
+    if (!p) return json({ erro: "Pedido não encontrado" }, 404);
+    if (p.pag_status === "pago") return json({ pago: true });
+    // Sem a chave não dá para pôr o acréscimo do cartão nem o desconto do Pix: o site mostra "pagamento em ativação".
+    if (!KEY) return json({ ativando: true });
+    return json(await criarLink(p));
+  } catch (e) {
+    console.error(e);
+    return json({ erro: "Não foi possível preparar o pagamento agora" }, 502);
+  }
+});
