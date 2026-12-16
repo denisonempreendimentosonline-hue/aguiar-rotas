@@ -36,7 +36,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 26**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 27**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -226,3 +226,7 @@ Detalhes do banco: `docs/banco.md`.
 - "Ele pagou uma conta antiga?": para dívidas de antes do app (os dados foram zerados em 12/12), digita o valor e grava um receber já pago.
 - O recebimento fica em `dia.receb[clienteId] = [{v, f, h}]`: sai no pedido impresso ("Pago conta anterior"), no resumo do dia e soma no dinheiro do dia (Caixa). Na lista de paradas, cliente com conta aberta tem a etiqueta "em aberto R$ X".
 - Depois, a venda nova é registrada normalmente em "Houve venda" (pode ser A prazo de novo).
+
+## Saídas no dia certo (versão 27 da Rota, 16/12)
+- No Resumo, "Registrar retirada", "Depositei na Caixa" e o novo quadro **"Despesas da empresa"** (`#despBox`) gravam na data escolhida (`dataReg`), não em hoje. Assim o Denison lança o mês de dezembro dia a dia por "Faltou preencher algum dia?". Os botões mostram "de DD/MM" quando o dia é passado.
+- Despesa: valor, "Saiu de" (Dinheiro em mãos, Inter, Caixa), categoria (Combustível, Compra de mercadoria, Manutenção do carro, Alimentação, Taxas da maquininha, Telefone/internet, Impostos, Outros) e descrição. Grava `crm_financeiro` tipo pagar já paga (`obs 'Registrado no Rota'`). Abaixo, a lista "Saídas de DD/MM" (`saidasDia()`, tudo do tipo pagar com `pago_em` no dia) com "Apagar" nas que vieram da Rota. "Alimentação" entrou também no `CAT_PAGAR` do CRM (cache `aguiar-crm-v2`).

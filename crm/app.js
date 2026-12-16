@@ -156,7 +156,7 @@ const STP={orcamento:'Orçamento',confirmado:'Confirmado',entregue:'Entregue',ca
 const ORI={crm:'CRM',rota:'App Rota',site:'Site'};
 const RES={venda:'Venda',sem_venda:'Sem venda',fechado:'Fechado/ausente',pulou:'Pulou',prosp:'Prospecção',nao_vis:'Não visitado'};
 const FORMAS=['Pix','Dinheiro','Boleto','Cartão','Transferência','A prazo (fiado)'];
-const CAT_PAGAR=['Combustível','Manutenção do carro','Compra de mercadoria','Taxas da maquininha','Aluguel','Telefone/internet','Impostos','Pró-labore','Retirada pessoal','Outros'];
+const CAT_PAGAR=['Combustível','Manutenção do carro','Alimentação','Compra de mercadoria','Taxas da maquininha','Aluguel','Telefone/internet','Impostos','Pró-labore','Retirada pessoal','Outros'];
 
 // ================= navegação =================
 let view=(location.hash||'').slice(1)||'painel';
