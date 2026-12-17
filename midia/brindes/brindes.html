@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Aguiar · brindes personalizados</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0B1F45;--navy2:#1B3E8C;--gold:#E2B24A;--gold2:#F4D488;--gold3:#A87A22}
+*{box-sizing:border-box;margin:0}
+body{background:#ddd;font-family:Inter,sans-serif}
+.cena{width:1000px;height:1000px;position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#fbf8f1 0%,#efe8da 55%,#e2d8c4 100%)}
+.cena .rot{position:absolute;left:0;right:0;bottom:46px;text-align:center;font:600 22px Montserrat;color:#3b3427;letter-spacing:.06em;text-transform:uppercase}
+.cena .rot small{display:block;font:500 17px Inter;letter-spacing:0;text-transform:none;color:#7a6f5c;margin-top:6px}
+.tag{position:absolute;left:44px;top:40px;display:flex;align-items:center;gap:12px;font:700 18px Montserrat;color:var(--navy);letter-spacing:.08em}
+.tag img{height:30px;filter:brightness(.55) saturate(1.4)}
+.sombra{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(40,30,10,.38),rgba(40,30,10,0));filter:blur(6px)}
+
+/* ---------- caneta ---------- */
+.pen{position:absolute;width:760px;height:54px;left:120px;top:0;transform-origin:center}
+.pen .corpo{position:absolute;left:96px;right:120px;top:0;bottom:0;border-radius:6px 30px 30px 6px;background:linear-gradient(180deg,#3a63c4 0%,#1B3E8C 22%,#0B1F45 62%,#050f26 100%)}
+.pen.branca .corpo{background:linear-gradient(180deg,#ffffff 0%,#f4f6fb 25%,#d9dfea 70%,#b8c1d2 100%)}
+.pen .brilho{position:absolute;left:110px;right:140px;top:9px;height:6px;border-radius:6px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0))}
+.pen .ponta{position:absolute;left:0;width:110px;top:7px;bottom:7px;clip-path:polygon(0 50%,100% 0,100% 100%);background:linear-gradient(180deg,#f7e3a6,#d8a640 45%,#8a6219)}
+.pen .ponta:after{content:"";position:absolute;left:0;top:calc(50% - 2px);width:14px;height:4px;background:#555;border-radius:2px}
+.pen .anel{position:absolute;left:96px;width:22px;top:-1px;bottom:-1px;border-radius:3px;background:linear-gradient(180deg,#fbeab8,#e0b24a 40%,#9c701f)}
+.pen .botao{position:absolute;right:0;width:70px;top:9px;bottom:9px;border-radius:4px 18px 18px 4px;background:linear-gradient(180deg,#fbeab8,#e0b24a 40%,#9c701f)}
+.pen .anel2{position:absolute;right:66px;width:58px;top:-2px;bottom:-2px;border-radius:4px;background:linear-gradient(180deg,#fbeab8,#e0b24a 40%,#9c701f)}
+.pen .clip{position:absolute;right:76px;width:250px;top:-16px;height:15px;border-radius:2px 10px 10px 2px;background:linear-gradient(180deg,#fff2c9,#e2b24a 50%,#a07420);box-shadow:0 3px 4px rgba(0,0,0,.25)}
+.pen .impr{position:absolute;left:150px;top:0;bottom:0;display:flex;align-items:center;gap:12px;color:var(--gold);font:700 19px Cinzel;letter-spacing:.14em;white-space:nowrap}
+.pen .impr img{height:30px}
+.pen .impr span{font:600 11px Montserrat;letter-spacing:.24em;color:var(--gold2);opacity:.95}
+.pen.branca .impr{color:var(--navy2)}.pen.branca .impr span{color:var(--navy)}
+
+/* ---------- agenda ---------- */
+.ag{position:absolute;width:470px;height:640px;border-radius:10px 22px 22px 10px;background:linear-gradient(135deg,#1f4597 0%,#12306f 45%,#0B1F45 100%);box-shadow:inset 18px 0 22px -12px rgba(0,0,0,.6),inset -2px 0 0 rgba(255,255,255,.06),0 30px 40px -18px rgba(30,20,0,.55)}
+.ag:before{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(35deg,rgba(255,255,255,.018) 0 2px,rgba(0,0,0,.02) 2px 4px)}
+.ag .lomb{position:absolute;left:0;top:0;bottom:0;width:30px;border-radius:10px 0 0 10px;background:linear-gradient(90deg,#07152f,#0f2a60 60%,#0a1d44)}
+.ag .paginas{position:absolute;right:-9px;top:10px;bottom:10px;width:12px;border-radius:0 6px 6px 0;background:repeating-linear-gradient(180deg,#f8f4ea 0 2px,#e2dccd 2px 3px);z-index:-1}
+.ag .elast{position:absolute;right:46px;top:-2px;bottom:-2px;width:16px;background:linear-gradient(90deg,#9c701f,#e2b24a 40%,#f4d488 55%,#b48428);box-shadow:-2px 0 4px rgba(0,0,0,.35)}
+.ag .frente{position:absolute;left:30px;right:62px;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.ag .frente img{width:250px;filter:drop-shadow(0 1px 0 rgba(0,0,0,.35)) drop-shadow(0 0 1px rgba(255,230,160,.4))}
+.ag .ano{font:700 26px Cinzel;color:var(--gold);letter-spacing:.5em;margin-left:.5em}
+.ag .linha{width:150px;height:1.5px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.ag .slog{font:500 15px Montserrat;color:var(--gold2);letter-spacing:.1em}
+.ag .fita{position:absolute;bottom:-46px;left:120px;width:14px;height:70px;background:linear-gradient(90deg,#a87a22,#e2b24a);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);z-index:-1}
+/* página aberta */
+.pag{position:absolute;width:400px;height:590px;background:#fffdf7;border-radius:4px 10px 10px 4px;box-shadow:0 24px 34px -16px rgba(30,20,0,.45),inset 14px 0 18px -14px rgba(0,0,0,.25);padding:34px 34px 30px 44px}
+.pag .cab{margin-left:50px;display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--navy2);padding-bottom:10px}
+.pag .cab b{font:700 24px Montserrat;white-space:nowrap;color:var(--navy)}
+.pag .cab span{font:600 13px Montserrat;color:var(--navy2);letter-spacing:.12em;text-transform:uppercase}
+.pag .lin{margin-left:50px;padding-left:4px;height:29px;border-bottom:1px solid #d9e0ee;font:400 11px Inter;color:#9aa6bf;padding-top:13px}
+.pag .rod{position:absolute;left:110px;right:34px;bottom:22px;display:flex;justify-content:space-between;align-items:center;font:600 11px Montserrat;color:var(--navy2);letter-spacing:.08em}
+.pag .rod img{height:22px;filter:brightness(.5) saturate(1.5)}
+
+/* ---------- garrafa ---------- */
+.gar{position:absolute;width:250px;height:720px}
+.gar .tampa{position:absolute;left:52px;right:52px;top:0;height:118px;border-radius:16px 16px 6px 6px;background:linear-gradient(90deg,#8a8f98 0%,#e8ebef 22%,#ffffff 32%,#b9bec6 55%,#7d828b 80%,#a7acb4 100%)}
+.gar .tampa:before{content:"";position:absolute;left:36px;right:36px;top:-30px;height:44px;border:9px solid #b9bec6;border-bottom:none;border-radius:22px 22px 0 0}
+.gar .tampa:after{content:"";position:absolute;left:0;right:0;top:28px;height:4px;background:rgba(0,0,0,.12);box-shadow:0 18px 0 rgba(0,0,0,.12),0 36px 0 rgba(0,0,0,.12),0 54px 0 rgba(0,0,0,.12)}
+.gar .gargalo{position:absolute;left:62px;right:62px;top:116px;height:22px;background:linear-gradient(90deg,#9aa0a8,#f2f4f6 30%,#a3a8b0 70%,#80858d)}
+.gar .ombro{position:absolute;left:0;right:0;top:136px;height:70px;border-radius:120px 120px 0 0/70px 70px 0 0;background:linear-gradient(90deg,#071430 0%,#163574 24%,#2a54b0 34%,#163574 52%,#0B1F45 78%,#061127 100%)}
+.gar .corpo{position:absolute;left:0;right:0;top:200px;bottom:0;border-radius:0 0 34px 34px;background:linear-gradient(90deg,#071430 0%,#163574 24%,#2a54b0 34%,#163574 52%,#0B1F45 78%,#061127 100%);overflow:hidden}
+.gar .corpo:before{content:"";position:absolute;left:58px;width:16px;top:10px;bottom:20px;border-radius:10px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.22),rgba(255,255,255,0))}
+.gar .fundo{position:absolute;left:0;right:0;bottom:0;height:36px;background:linear-gradient(90deg,#8a8f98,#e8ebef 25%,#b9bec6 55%,#7d828b);border-radius:0 0 34px 34px}
+.gar .arte{position:absolute;left:0;right:0;top:120px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.gar .arte img{width:170px}
+.gar .arte .s{font:600 12px Montserrat;color:var(--gold2);letter-spacing:.16em;text-align:center;line-height:1.6}
+.gar .arte .ig{position:absolute;top:330px;font:600 12px Montserrat;color:var(--gold);letter-spacing:.06em;opacity:.9}
+.gar.branca .corpo,.gar.branca .ombro{background:linear-gradient(90deg,#b7bfcd 0%,#eef1f6 24%,#ffffff 34%,#eef1f6 52%,#d3d9e3 78%,#aab3c2 100%)}
+.gar.branca .arte .s{color:var(--navy2)}.gar.branca .arte .ig{color:var(--navy2)}
+
+/* ---------- folha de apresentação ---------- */
+.kit{width:1600px;height:1000px}
+.kit h1{position:absolute;left:60px;top:58px;font:700 44px Cinzel;color:var(--navy);letter-spacing:.06em}
+.kit h1 small{display:block;font:500 20px Montserrat;color:#7a6f5c;letter-spacing:.02em;margin-top:8px}
+.kit .legs{position:absolute;left:0;right:0;bottom:40px;display:flex;justify-content:space-around;font:600 17px Montserrat;color:#3b3427;letter-spacing:.06em;text-transform:uppercase}
+.kit .legs span small{display:block;text-transform:none;letter-spacing:0;font:500 14px Inter;color:#7a6f5c;margin-top:4px;text-align:center}
+</style></head><body>
+
+<!-- CANETA -->
+<div class="cena" id="caneta">
+  <div class="tag"><img src="src/aguia-dourada.png" alt="">AGUIAR · BRINDES</div>
+  <div class="sombra" style="left:150px;top:470px;width:720px;height:60px;transform:rotate(-14deg)"></div>
+  <div class="pen" style="top:390px;transform:rotate(-14deg)"><div class="corpo"></div><div class="brilho"></div><div class="ponta"></div><div class="anel"></div><div class="anel2"></div><div class="botao"></div><div class="clip"></div>
+    <div class="impr"><img src="src/aguia-dourada.png" alt="">AGUIAR <span>REPRESENTAÇÕES</span></div></div>
+  <div class="sombra" style="left:200px;top:640px;width:640px;height:50px;transform:rotate(-8deg)"></div>
+  <div class="pen branca" style="top:570px;left:170px;transform:rotate(-8deg) scale(.86)"><div class="corpo"></div><div class="brilho"></div><div class="ponta"></div><div class="anel"></div><div class="anel2"></div><div class="botao"></div><div class="clip"></div>
+    <div class="impr"><img src="src/aguia-dourada.png" alt="">AGUIAR <span>REPRESENTAÇÕES</span></div></div>
+  <div class="rot">Caneta personalizada<small>Corpo azul-marinho ou branco, detalhes dourados · águia + "Aguiar Representações"</small></div>
+</div>
+
+<!-- AGENDA -->
+<div class="cena" id="agenda">
+  <div class="tag"><img src="src/aguia-dourada.png" alt="">AGUIAR · BRINDES</div>
+  <div class="pag" style="left:520px;top:170px;transform:rotate(5deg)">
+    <div class="cab"><b>Segunda, 04</b><span>Janeiro 2027</span></div>
+    ${LINHAS}
+    <div class="rod"><img src="src/aguia-dourada.png" alt=""><span>REPRESENTAÇÃO QUE VOA</span></div>
+  </div>
+  <div class="ag" style="left:90px;top:150px;transform:rotate(-5deg)"><div class="paginas"></div><div class="lomb"></div><div class="fita"></div><div class="elast"></div>
+    <div class="frente"><img src="src/logo-dourado.png" alt=""><div class="linha"></div><div class="ano">2027</div><div class="slog">Representação que voa</div></div></div>
+  <div class="rot">Agenda 2027 personalizada<small>Capa dura azul-marinho, logo em dourado (hot stamping), elástico e fitilho dourados · miolo com a marca</small></div>
+</div>
+
+<!-- GARRAFA -->
+<div class="cena" id="garrafa">
+  <div class="tag"><img src="src/aguia-dourada.png" alt="">AGUIAR · BRINDES</div>
+  <div class="sombra" style="left:250px;top:850px;width:300px;height:50px"></div>
+  <div class="gar" style="left:270px;top:130px"><div class="tampa"></div><div class="gargalo"></div><div class="ombro"></div><div class="corpo"><div class="arte"><img src="src/logo-dourado.png" alt=""><div class="s">REPRESENTAÇÃO<br>QUE VOA</div><div class="ig">@aguiar.representacoes.aju</div></div></div><div class="fundo"></div></div>
+  <div class="sombra" style="left:540px;top:830px;width:240px;height:42px"></div>
+  <div class="gar branca" style="left:540px;top:200px;transform:scale(.86);transform-origin:top left"><div class="tampa"></div><div class="gargalo"></div><div class="ombro"></div><div class="corpo"><div class="arte"><img src="src/logo-dourado.png" alt="" style="filter:brightness(.55) saturate(1.6) hue-rotate(185deg)"><div class="s">REPRESENTAÇÃO<br>QUE VOA</div><div class="ig">@aguiar.representacoes.aju</div></div></div><div class="fundo"></div></div>
+  <div class="rot">Garrafinha térmica 500 ml<small>Inox, azul-marinho fosco com logo dourado ou branca com logo azul · Instagram embaixo</small></div>
+</div>
+
+<!-- KIT -->
+<div class="cena kit" id="kit">
+  <h1>Kit de brindes Aguiar<small>Para presentear clientes da rota · Representação que voa</small></h1>
+  <div class="ag" style="left:520px;top:210px;transform:rotate(-4deg) scale(.95)"><div class="paginas"></div><div class="lomb"></div><div class="fita"></div><div class="elast"></div>
+    <div class="frente"><img src="src/logo-dourado.png" alt=""><div class="linha"></div><div class="ano">2027</div><div class="slog">Representação que voa</div></div></div>
+  <div class="sombra" style="left:1150px;top:850px;width:300px;height:50px"></div>
+  <div class="gar" style="left:1170px;top:150px"><div class="tampa"></div><div class="gargalo"></div><div class="ombro"></div><div class="corpo"><div class="arte"><img src="src/logo-dourado.png" alt=""><div class="s">REPRESENTAÇÃO<br>QUE VOA</div><div class="ig">@aguiar.representacoes.aju</div></div></div><div class="fundo"></div></div>
+  <div class="pen" style="left:-100px;top:520px;transform:rotate(-62deg) scale(.82)"><div class="corpo"></div><div class="brilho"></div><div class="ponta"></div><div class="anel"></div><div class="anel2"></div><div class="botao"></div><div class="clip"></div>
+    <div class="impr"><img src="src/aguia-dourada.png" alt="">AGUIAR <span>REPRESENTAÇÕES</span></div></div>
+  <div class="legs"><span>Caneta<small>metal, gravação dourada</small></span><span>Agenda 2027<small>capa dura, hot stamping</small></span><span>Garrafinha 500 ml<small>inox térmica</small></span></div>
+</div>
+<script>
+const L=Array.from({length:16},(_,i)=>`<div class="lin">${['08:00','','09:00','','10:00','','11:00','','12:00','','14:00','','15:00','','16:00',''][i]}</div>`).join('');
+document.querySelectorAll('.pag').forEach(p=>p.innerHTML=p.innerHTML.replace('${LINHAS}',L));
+</script>
+</body></html>
