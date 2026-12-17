@@ -469,48 +469,61 @@ document.addEventListener('click',async e=>{
   const a=e.target.closest('[data-estped]'),d=e.target.closest('[data-estdes]');if(!a&&!d)return;
   const id=(a||d).dataset[a?'estped':'estdes'],p=produtos.find(x=>x.id===id);if(!p)return;
   if(a){abrirPed(p);return}
-  const jp=(cfg.estoquePedido||{})[id];if(jp&&jp.fin&&!confirm('Desfazer o pedido de '+p.nome+'? O lançamento de '+brl(jp.v)+' some também do Financeiro do CRM.'))return;
+  const jp=(cfg.estoquePedido||{})[id],fins=jp?(jp.fins||(jp.fin?[jp.fin]:[])):[];if(fins.length&&!confirm('Desfazer o pedido de '+p.nome+'? O lançamento de '+brl(jp.v)+' some também do Financeiro do CRM.'))return;
   const m={...(cfg.estoquePedido||{})};delete m[id];
-  try{if(jp&&jp.fin&&sb){const{error}=await sb.from('crm_financeiro').delete().eq('id',jp.fin);if(error)throw error}
+  try{if(fins.length&&sb){const{error}=await sb.from('crm_financeiro').delete().in('id',fins);if(error)throw error}
     await saveCfgKeys({estoquePedido:m});render();toast('Desfeito.')}catch(err){falha(err)}
 });
 // ---------- "Já pedi": data do pedido, quantidade, previsão de chegada e custo (vai para o CRM)
 const unP=(p,n)=>p.unidade?p.unidade+(n===1?'':(/[aeiou]$/i.test(p.unidade)?'s':'es')):'un.';
-const txtPed=(p,jp)=>'pedido em '+fmtData(jp.em).slice(0,5)+(jp.q?' · '+jp.q+' '+unP(p,jp.q):'')+(jp.chega?' · chega '+fmtData(jp.chega).slice(0,5):'')+(jp.v?' · '+brl(jp.v):'');
-let pedProd=null,pedPago=false;
+const txtPed=(p,jp)=>'pedido em '+fmtData(jp.em).slice(0,5)+(jp.q?' · '+jp.q+' '+unP(p,jp.q):'')+(jp.chega?' · chega '+fmtData(jp.chega).slice(0,5):'')+(jp.v?' · '+brl(jp.v)+(jp.pg?' '+PGF[jp.pg]+(jp.np>1?' '+jp.np+'x':''):''):'');
+// formas de pagar o fornecedor: no pedido (já pago), na entrega, a prazo (uma data) ou duplicata (parcelas)
+const PGF={pedido:'pago no pedido',entrega:'pago na entrega',prazo:'a prazo',dup:'duplicata'};
+function parcelasForn(v,pg,em,chega,venc,dias){
+  const base=chega||em;
+  if(pg==='pedido')return[{valor:v,vencimento:em,pago:true}];
+  if(pg==='entrega')return[{valor:v,vencimento:base}];
+  if(pg==='prazo')return[{valor:v,vencimento:venc||base}];
+  const ds=(String(dias||'').match(/\d+/g)||['28']).map(Number).filter(n=>n>=0&&n<=400).slice(0,12);const n=ds.length||1,c=Math.floor(v*100/n)/100;
+  return ds.map((d,k)=>({valor:k<n-1?c:Math.round((v-c*(n-1))*100)/100,vencimento:isoAdd(base,d),parcela:(k+1)+'/'+n}));
+}
+let pedProd=null,pedPg='entrega';
+function setPedPg(pg){pedPg=pg;document.querySelectorAll('#pdPg [data-pg]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pg===pg));$('pdDeW').hidden=pg!=='pedido';$('pdPzW').hidden=pg!=='prazo';$('pdDupW').hidden=pg!=='dup';pedConta()}
 function abrirPed(p){
-  pedProd=p;pedPago=false;
+  pedProd=p;
   $('pdTit').textContent='Pedido ao fornecedor: '+p.nome;
   const f=fornec[p.distribuidor_id];
   $('pdSub').innerHTML=`Estoque agora: <b>${+p.estoque}</b> ${unid(p,+p.estoque)}${f?' · fornecedor: '+esc(f.nome):''}`;
-  $('pdData').value=hoje();$('pdChega').value=isoAdd(hoje(),3);
+  $('pdData').value=hoje();$('pdChega').value=isoAdd(hoje(),3);$('pdVenc').value=isoAdd(hoje(),33);
   const sug=Math.max(1,Math.ceil(porDia(p)*14)-Math.max(0,+p.estoque||0));
   $('pdQtd').value=sug>1?sug:'';$('pdQtdL').textContent='Quantidade pedida ('+(p.unidade||'un.')+')';
   $('pdCu').value=+p.custo>0?(+p.custo).toFixed(2):'';$('pdVal').value='';
-  document.querySelectorAll('#pdPg [data-pg]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.pg==='nao'));$('pdDeW').hidden=true;
   $('pdMsg').textContent='Fica anotado aqui e vai para o CRM: em Notas de entrada (pedidos ao fornecedor) e no Financeiro, como compra de mercadoria.';
-  pedConta();$('dPed').showModal();
+  setPedPg('entrega');$('dPed').showModal();
 }
 function pedConta(){const q=+$('pdQtd').value||0,cu=+$('pdCu').value||0,ce=q*cu,v=+$('pdVal').value||0;
-  $('pdKp').innerHTML=`<div><b>${ce>0?brl(ce):'–'}</b><span>custo estimado${q&&cu?' ('+q+' × '+brl(cu)+')':''}</span></div><div><b>${v>0?brl(v):ce>0?brl(ce):'–'}</b><span>valor gasto${v>0&&ce>0&&Math.abs(v-ce)>0.009?' · '+(v>ce?brl(v-ce)+' a mais':brl(ce-v)+' a menos'):''}</span></div>`}
-['pdQtd','pdCu','pdVal'].forEach(id=>$(id).addEventListener('input',pedConta));
-$('pdPg').addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(!b)return;pedPago=b.dataset.pg==='sim';document.querySelectorAll('#pdPg [data-pg]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('pdDeW').hidden=!pedPago});
+  $('pdKp').innerHTML=`<div><b>${ce>0?brl(ce):'–'}</b><span>custo estimado${q&&cu?' ('+q+' × '+brl(cu)+')':''}</span></div><div><b>${v>0?brl(v):ce>0?brl(ce):'–'}</b><span>valor gasto${v>0&&ce>0&&Math.abs(v-ce)>0.009?' · '+(v>ce?brl(v-ce)+' a mais':brl(ce-v)+' a menos'):''}</span></div>`;
+  if(pedPg==='dup'){const vt=v||ce,ps=parcelasForn(vt,'dup',$('pdData').value||hoje(),$('pdChega').value,null,$('pdDias').value);$('pdParc').innerHTML=vt>0?ps.map(x=>`${x.parcela}: <b>${brl(x.valor)}</b> vence ${fmtData(x.vencimento)}`).join('<br>'):'Digite a quantidade e o custo, ou o valor gasto, para ver as parcelas.'}}
+['pdQtd','pdCu','pdVal','pdDias','pdChega','pdData'].forEach(id=>$(id).addEventListener('input',pedConta));
+$('pdPg').addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(b)setPedPg(b.dataset.pg)});
 $('pdCan').onclick=()=>$('dPed').close();
 $('fPed').addEventListener('submit',async e=>{e.preventDefault();const p=pedProd;if(!p)return;
   const q=+$('pdQtd').value||0;if(q<=0){$('pdMsg').textContent='Digite quantos foram pedidos.';return}
   const em=$('pdData').value||hoje(),chega=$('pdChega').value||null,cu=+$('pdCu').value||0,ce=Math.round(q*cu*100)/100,v=Math.round((+$('pdVal').value||ce)*100)/100;
-  const reg={em,est:+p.estoque,q,chega,cu:cu||null,ce:ce||null,v:v||null};
+  if(pedPg==='prazo'&&!$('pdVenc').value){$('pdMsg').textContent='Escolha o dia do vencimento.';return}
+  const ps=v>0?parcelasForn(v,pedPg,em,chega,$('pdVenc').value,$('pdDias').value):[];
+  const reg={em,est:+p.estoque,q,chega,cu:cu||null,ce:ce||null,v:v||null,pg:pedPg,venc:ps.length?ps[ps.length-1].vencimento:null,np:ps.length};
   $('pdOk').disabled=true;
   try{
-    if(sb&&v>0){
+    if(sb&&ps.length){
       if(!contasCRM){try{const{data}=await sb.rpc('crm_saldos');contasCRM=data||[]}catch(x){}}
-      const de=pedPago?contaPorChave($('pdDe').value):null;
-      const obs='estoque-pedido:'+JSON.stringify({p:p.id,q,u:p.unidade||'un.',em,chega,cu:cu||null,ce:ce||null});
-      const{data,error}=await sb.from('crm_financeiro').insert({tipo:'pagar',descricao:'Pedido ao fornecedor · '+p.nome+' · '+q+' '+unP(p,q),categoria:'Compra de mercadoria',distribuidor_id:p.distribuidor_id||null,valor:v,vencimento:pedPago?em:(chega||em),pago_em:pedPago?em:null,valor_pago:pedPago?v:null,conta_id:de?de.id:null,obs}).select('id').single();
-      if(error)throw error;reg.fin=data.id;contasCRM=null;
+      const de=pedPg==='pedido'?contaPorChave($('pdDe').value):null,g='pf'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      const obs='estoque-pedido:'+JSON.stringify({g,p:p.id,q,u:p.unidade||'un.',em,chega,cu:cu||null,ce:ce||null,pg:pedPg});
+      const{data,error}=await sb.from('crm_financeiro').insert(ps.map(x=>({tipo:'pagar',descricao:'Pedido ao fornecedor · '+p.nome+' · '+q+' '+unP(p,q),categoria:'Compra de mercadoria',distribuidor_id:p.distribuidor_id||null,parcela:x.parcela||null,valor:x.valor,vencimento:x.vencimento,pago_em:x.pago?em:null,valor_pago:x.pago?x.valor:null,conta_id:de?de.id:null,obs}))).select('id');
+      if(error)throw error;reg.fins=(data||[]).map(x=>x.id);reg.g=g;contasCRM=null;
     }
     const m={...(cfg.estoquePedido||{}),[p.id]:reg};await saveCfgKeys({estoquePedido:m});
-    $('dPed').close();render();toast('Anotado: '+esc(p.nome)+', '+q+' '+esc(unP(p,q))+(v>0?' · '+brl(v):'')+(chega?' · chega '+fmtData(chega).slice(0,5):'')+'. Já está no CRM.',6000);
+    $('dPed').close();render();toast('Anotado: '+esc(p.nome)+', '+q+' '+esc(unP(p,q))+(v>0?' · '+brl(v)+' ('+PGF[pedPg]+(ps.length>1?' em '+ps.length+'x':'')+')':'')+(chega?' · chega '+fmtData(chega).slice(0,5):'')+'. Já está no CRM.',6000);
   }catch(err){falha(err)}finally{$('pdOk').disabled=false}
 });
 function avisaEstoque(ids){const l=acabando().filter(p=>ids.includes(p.id));if(!l.length)return;setTimeout(()=>toast('<b>Atenção ao estoque:</b> '+l.map(p=>esc(p.nome)+' ('+(+p.estoque<=0?'acabou':'restam '+(+p.estoque))+')').join(', ')+'. Hora de pedir ao fornecedor.',9000),9500)}
@@ -985,35 +998,60 @@ $('bDesp').onclick=async()=>{
   const de=contaPorChave($('despDe').value),nome=$('despDesc').value.trim(),rot=$('despCat').querySelector('[aria-pressed=true]')?.textContent||despCat;
   $('bDesp').disabled=true;
   try{const{error}=await sb.from('crm_financeiro').insert({tipo:'pagar',descricao:nome||rot,categoria:despCat,valor:v,vencimento:dataReg,pago_em:dataReg,valor_pago:v,conta_id:de?de.id:null,obs:'Registrado no Rota'});if(error)throw error;
-    $('despVal').value='';$('despDesc').value='';contasCRM=null;toast('Despesa de '+brl(v)+' ('+esc(rot)+') registrada'+(passado()?' no dia '+fmtData(dataReg):'')+'.');$('despMsg').textContent='Registrado. Já aparece no Financeiro do CRM.';await saidasDia();await caixa()}
+    $('despVal').value='';$('despDesc').value='';contasCRM=null;gasMes=null;toast('Despesa de '+brl(v)+' ('+esc(rot)+') registrada'+(passado()?' no dia '+fmtData(dataReg):'')+'.');$('despMsg').textContent='Registrado. Já aparece no Financeiro do CRM.';await saidasDia();await caixa()}
   catch(e){falha(e)}finally{$('bDesp').disabled=false}
 };
 async function saidasDia(){
   const el=$('saidasDia');if(!sb){el.innerHTML='';return}
   try{const{data,error}=await sb.from('crm_financeiro').select('id,descricao,categoria,valor,obs').eq('tipo','pagar').eq('pago_em',dataReg).order('id');if(error)throw error;
     const l=data||[];if(!l.length){el.innerHTML=`<p class="note">Nenhuma saída registrada ${passado()?'em '+fmtData(dataReg):'hoje'}.</p>`;return}
-    el.innerHTML=`<h4 style="margin:10px 0 4px">Saídas ${passado()?'de '+fmtData(dataReg):'de hoje'}: ${brl(l.reduce((s,x)=>s+(+x.valor||0),0))}</h4>`+l.map(x=>`<div class="row sp" style="padding:6px 0;border-top:1px solid var(--line)"><span>${esc(x.descricao||x.categoria)} <span class="sub">${esc(x.categoria||'')}</span></span><span class="row" style="gap:6px"><b>${brl(+x.valor)}</b>${/Rota|gasolina-dia/.test(x.obs||'')?`<button class="btn" style="min-height:32px;padding:0 8px" data-dsdel="${esc(x.id)}">Apagar</button>`:''}</span></div>`).join('');
+    el.innerHTML=`<h4 style="margin:10px 0 4px">Saídas ${passado()?'de '+fmtData(dataReg):'de hoje'}: ${brl(l.reduce((s,x)=>s+(+x.valor||0),0))}</h4>`+l.map(x=>`<div class="row sp" style="padding:6px 0;border-top:1px solid var(--line)"><span>${esc(x.descricao||x.categoria)} <span class="sub">${esc(x.categoria||'')}</span></span><span class="row" style="gap:6px"><b>${brl(+x.valor)}</b>${/Rota/.test(x.obs||'')?`<button class="btn" style="min-height:32px;padding:0 8px" data-dsdel="${esc(x.id)}">Apagar</button>`:''}</span></div>`).join('');
   }catch(e){el.innerHTML=''}
 }
 $('saidasDia').addEventListener('click',async e=>{const b=e.target.closest('[data-dsdel]');if(!b)return;if(!confirm('Apagar esta saída? Ela some também do CRM.'))return;
-  try{const{error}=await sb.from('crm_financeiro').delete().eq('id',b.dataset.dsdel);if(error)throw error;contasCRM=null;toast('Saída apagada.');await saidasDia();await retiradas();await caixa()}catch(e){falha(e)}});
-// ---------- gasolina do dia: km ÷ consumo × preço, lançada como despesa da empresa (Combustível)
-const gasMarca=()=>'gasolina-dia:'+dataReg;
-async function renderGas(){
-  const el=$('gasBox');if(!el)return;const kr=kmReal();
-  if(!kr){el.innerHTML='<p class="note">Quando o km do dia estiver preenchido (painel ou GPS), aparece aqui o gasto de gasolina para lançar como despesa da empresa.</p>';return}
-  const l=kr.km/(+cfg.consumo||10),v=Math.round(l*(+cfg.preco||0)*100)/100;
-  let ja=null;if(sb){try{const{data}=await sb.from('crm_financeiro').select('id,valor').eq('obs',gasMarca()).maybeSingle();ja=data}catch(e){}}
-  el.innerHTML=`<div class="row sp" style="gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)"><span><b>Gasolina ${passado()?'do dia':'de hoje'}: ${brl(v)}</b><br><span class="sub">${num(kr.km)} km ÷ ${num(+cfg.consumo||10)} km/l = ${num(l)} L × ${brl(cfg.preco)} (${esc(kr.fonte)})</span>${ja?`<br><span class="tag ok">lançada no CRM: ${brl(+ja.valor)}</span>`:''}</span>
-  ${sb?`<button class="btn ${ja?'':'pri'}" id="bGas" data-v="${v}" data-km="${num(kr.km)}" data-id="${ja?esc(ja.id):''}">${ja?(Math.abs(+ja.valor-v)>0.009?'Atualizar para '+brl(v):'Lançada'):'Lançar como despesa'}</button>`:''}</div>
-  <p class="note">Entra no Financeiro do CRM como despesa da empresa (Combustível), já paga, neste dia. Se usar este botão, não lance o mesmo abastecimento em "Despesas da empresa", para não contar duas vezes.</p>`;
+  try{const{error}=await sb.from('crm_financeiro').delete().eq('id',b.dataset.dsdel);if(error)throw error;contasCRM=null;toast('Saída apagada.');gasMes=null;await saidasDia();renderGas();await retiradas();await caixa()}catch(e){falha(e)}});
+// ---------- gasolina: o que vale é o valor pago no posto (abastecimento). O km serve para comparar e prever.
+const kmDe=d=>{const a=+d.kmIni,b=+d.kmFim;if(a&&b&&b>a)return b-a;return d.gpsKm>0.1?+d.gpsKm:0};
+let gasMes=null,gasMesKey='';
+async function carregaGasMes(force){
+  const ym=dataReg.slice(0,7);if(!sb||(!force&&gasMesKey===ym&&gasMes))return;gasMesKey=ym;
+  try{const[a,b]=await Promise.all([sb.from('dias').select('id,data').gte('id',ym+'-01').lte('id',ym+'-31'),sb.from('crm_financeiro').select('id,valor,valor_pago,pago_em,descricao').eq('tipo','pagar').eq('categoria','Combustível').gte('pago_em',ym+'-01').lte('pago_em',ym+'-31')]);
+    const km={};(a.data||[]).forEach(x=>{const k=kmDe(x.data||{});if(k>0)km[x.id]=k});
+    gasMes={ym,km,ab:(b.data||[]).map(f=>({v:+(f.valor_pago??f.valor)||0,d:f.pago_em,l:+((String(f.descricao||'').match(/([\d,.]+) L/)||[])[1]||'0').replace(',','.')||0}))};
+  }catch(e){gasMes=null}
 }
-document.addEventListener('click',async e=>{const b=e.target.closest('#bGas');if(!b||!sb)return;const v=+b.dataset.v;if(!(v>0))return;
-  if(b.dataset.id&&b.textContent==='Lançada')return;
+const diasUteisMes=ym=>{const[y,m]=ym.split('-').map(Number),n=new Date(y,m,0).getDate();let c=0;for(let d=1;d<=n;d++){const w=new Date(y,m-1,d).getDay();if(w>0&&w<6)c++}return c};
+async function renderGas(){
+  const el=$('gasBox');if(!el)return;
+  const kr=kmReal(),cons=+cfg.consumo||10,pl=+cfg.preco||0,est=kr?kr.km/cons*pl:0;
+  await carregaGasMes();
+  if(el.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return;
+  const keep={abVal:$('abVal')?.value||'',abLit:$('abLit')?.value||'',abDe:$('abDe')?.value||'maos',abMsg:$('abMsg')?.textContent||''};
+  let mes='';
+  if(gasMes){const km={...gasMes.km};const k0=kmDe(dia);if(k0>0)km[dataReg]=k0;else delete km[dataReg];
+    const kmT=Object.values(km).reduce((s,x)=>s+x,0),nd=Object.keys(km).length,pago=gasMes.ab.reduce((s,x)=>s+x.v,0),lit=gasMes.ab.reduce((s,x)=>s+x.l,0),estM=kmT/cons*pl;
+    const nm=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][+gasMes.ym.slice(5)-1];
+    const prev=nd?estM/nd*diasUteisMes(gasMes.ym):0,dif=pago-estM;
+    mes=`<div class="kpis" style="margin:10px 0 4px"><div><b>${brl(pago)}</b><span>abastecido em ${nm}${gasMes.ab.length?' ('+gasMes.ab.length+'x)':''}</span></div><div><b>${num(kmT,0)} km</b><span>rodados em ${nd} dia(s)</span></div><div><b>${brl(estM)}</b><span>o que os km gastariam</span></div><div><b>${prev>0?brl(prev):'–'}</b><span>previsão do mês (pelos km)</span></div></div>
+    <p class="note" style="margin-top:4px">${pago>0&&estM>0?(Math.abs(dif)<estM*0.1?'Abastecido e km estão batendo.':dif>0?`Abasteceu ${brl(dif)} a mais do que os km pedem: pode ter sobrado no tanque, ou o carro está fazendo menos de ${num(cons)} km/l.`:`Abasteceu ${brl(-dif)} a menos do que os km pedem: provavelmente o tanque está mais vazio, logo vem abastecimento.`):''}${lit>0&&kmT>0&&nd>=5?` Consumo real no mês: cerca de <b>${num(kmT/lit)} km/l</b>.`:''} A previsão usa a média por dia de rota × ${diasUteisMes(gasMes.ym)} dias úteis.</p>`}
+  el.innerHTML=`<div style="margin-top:8px;padding-top:10px;border-top:1px solid var(--line)"><h4 style="margin:0 0 4px">Gasolina</h4>
+  <p class="note" style="margin:0">${kr?`Pelos km ${passado()?'do dia':'de hoje'}: ${num(kr.km)} km ÷ ${num(cons)} km/l = ${num(kr.km/cons)} L ≈ <b>${brl(est)}</b> (litro a ${brl(pl)}).`:'Preencha o km do painel para comparar o gasto com o abastecimento.'}</p>
+  <div class="two" style="margin-top:8px"><div><label for="abVal">Abasteci: valor pago (R$)</label><input id="abVal" type="number" step="0.01" inputmode="decimal" placeholder="Ex.: 150"></div>
+  <div><label for="abLit">Litros (opcional)</label><input id="abLit" type="number" step="0.01" inputmode="decimal" placeholder="Ex.: 23,5"></div></div>
+  <div class="two"><div><label for="abDe">Pagou com</label><select id="abDe"><option value="maos">Dinheiro em mãos</option><option value="inter">Banco Inter</option><option value="caixa">Caixa</option></select></div>
+  <div style="align-self:end"><button class="btn dark big" id="bAb">Registrar abastecimento${passado()?' de '+fmtData(dataReg).slice(0,5):''}</button></div></div>
+  <p class="note" id="abMsg">Entra no Financeiro do CRM como despesa da empresa (Combustível). Com os litros, o app atualiza o preço do litro sozinho.</p>${mes}</div>`;
+  $('abVal').value=keep.abVal;$('abLit').value=keep.abLit;$('abDe').value=keep.abDe;if(keep.abMsg)$('abMsg').textContent=keep.abMsg;
+}
+document.addEventListener('click',async e=>{const b=e.target.closest('#bAb');if(!b)return;
+  const v=+$('abVal').value||0,l=+$('abLit').value||0;if(v<=0){$('abMsg').textContent='Digite quanto pagou no posto.';return}
+  if(!sb){$('abMsg').textContent='Sem conexão com o CRM.';return}
+  if(!contasCRM){try{const{data}=await sb.rpc('crm_saldos');contasCRM=data||[]}catch(x){}}
+  const de=contaPorChave($('abDe').value),pl=l>0?Math.round(v/l*100)/100:0;
   b.disabled=true;
-  try{let r;if(b.dataset.id)r=await sb.from('crm_financeiro').update({valor:v,valor_pago:v,descricao:'Gasolina do dia ('+b.dataset.km+' km)'}).eq('id',b.dataset.id);
-    else r=await sb.from('crm_financeiro').insert({tipo:'pagar',descricao:'Gasolina do dia ('+b.dataset.km+' km)',categoria:'Combustível',valor:v,vencimento:dataReg,pago_em:dataReg,valor_pago:v,conta_id:(contaPorChave('maos')||{}).id||null,obs:gasMarca()});
-    if(r.error)throw r.error;contasCRM=null;toast('Gasolina de '+brl(v)+' lançada como despesa da empresa'+(passado()?' no dia '+fmtData(dataReg):'')+'.');await renderGas();await saidasDia();await caixa()}
+  try{const{error}=await sb.from('crm_financeiro').insert({tipo:'pagar',descricao:'Abastecimento'+(l>0?' · '+num(l,2)+' L a '+brl(pl):''),categoria:'Combustível',valor:v,vencimento:dataReg,pago_em:dataReg,valor_pago:v,conta_id:de?de.id:null,obs:'Registrado no Rota'});if(error)throw error;
+    if(pl>2&&pl<20&&Math.abs(pl-(+cfg.preco||0))>0.009){cfg.preco=pl;try{await saveCfgKeys({preco:pl})}catch(x){}}
+    $('abVal').value='';$('abLit').value='';$('abMsg').textContent='Registrado. Já aparece no Financeiro do CRM.';contasCRM=null;gasMes=null;toast('Abastecimento de '+brl(v)+' registrado'+(passado()?' no dia '+fmtData(dataReg):'')+(pl?' · litro a '+brl(pl):'')+'.');await carregaGasMes(true);await renderGas();await saidasDia();await caixa()}
   catch(x){falha(x)}finally{b.disabled=false}});
 function renderResumo(){
   caixa();retiradas();renderDiasResumo();saidasDia();renderGas();
@@ -1065,7 +1103,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 28';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 29';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;

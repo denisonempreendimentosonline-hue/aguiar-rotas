@@ -86,6 +86,7 @@ const transf=[{id:'t1',de_conta:'k1',para_conta:'k2',valor:300,data:ago(2),obs:'
 ped.filter(p=>p.origem==='rota').forEach(p=>{fin.forEach(f=>{if(f.pedido_id===p.id)f.pedido_id=null})});
 const itens=ped.map((p,i)=>({p:p.id,pr:i%3===0?null:prod[i%2].id,d:i%3===0?'Doce de leite (sem custo)':prod[i%2].nome,q:Math.max(1,Math.round(p.total/prod[i%2].preco)),v:+p.total}));
 fin.push({id:'pf1',tipo:'pagar',descricao:'Pedido ao fornecedor · Pirulito Pop · 12 caixas',categoria:'Compra de mercadoria',valor:250,vencimento:ago(-3),obs:'estoque-pedido:'+JSON.stringify({p:'p1',q:12,u:'caixa',em:ago(1),chega:ago(-3),cu:20,ce:240})});
+fin.push(...[1,2,3].map(k=>({id:'pd'+k,tipo:'pagar',descricao:'Pedido ao fornecedor · Bala Goma · 30 pct',categoria:'Compra de mercadoria',parcela:k+'/3',valor:120,vencimento:ago(-20-7*k),pago_em:k===1?ago(0):null,valor_pago:k===1?120:null,obs:'estoque-pedido:'+JSON.stringify({g:'gdemo',p:'p2',q:30,u:'pct',em:ago(2),chega:ago(-2),cu:12,ce:360,pg:'dup'})})));
 fin.push({id:'g4',tipo:'pagar',descricao:'Taxas da maquininha',categoria:'Taxas da maquininha',valor:45,vencimento:ago(2)},{id:'g5',tipo:'pagar',descricao:'Retirada para casa · Contas fixas da casa · conta de luz e farmácia',categoria:'Pró-labore',valor:150,vencimento:ago(1),pago_em:ago(1),valor_pago:150});
 const compras=[{id:'nf1',distribuidor_id:'d1',fornecedor_nome:'Distribuidora Doce Sergipe',numero:'1842',serie:'1',entrada:ago(3),emissao:ago(4),origem:'xml',valor_produtos:780,frete:20,desconto:0,icms:93.6,icms_st:42,ipi:0,total:842,itens:[{n:1,produto_id:'p1',descricao:'PIRULITO POP CX 6X50UN',codigo_forn:'PP50',ncm:'17049020',unidade_nf:'CX',qtd_nf:5,fator:6,qtd:30,valor_total:420,icms:50.4,icms_st:24,ipi:0,custo_unit:15.13,entrou:true},{n:2,produto_id:'p2',descricao:'BALA GOMA 1KG',codigo_forn:'BG1',unidade_nf:'PCT',qtd_nf:20,fator:1,qtd:20,valor_total:360,icms:43.2,icms_st:18,ipi:0,custo_unit:19.4,entrou:true}]}];
 fin.push({id:'g6',tipo:'pagar',descricao:'Nota nº 1842 · Distribuidora Doce Sergipe',categoria:'Compra de mercadoria',distribuidor_id:'d1',parcela:'1/1',valor:842,vencimento:ago(-25),obs:'compra:nf1'});
@@ -793,7 +794,7 @@ function giroProd(){const ini=addDias(hoje(),-30),ok=new Set(S.ped.filter(p=>['c
 function estLimC(p,g){const m=(G().estoqueMin||{})[p.id];if(m!=null&&m!=='')return +m;return Math.max(G().estoqueAviso??5,Math.ceil((g[p.id]||0)/30*7))}
 function acabandoC(){const g=giroProd();return S.prod.filter(p=>p.ativo&&p.estoque!=null&&+p.estoque<=estLimC(p,g)).map(p=>({p,dura:g[p.id]?Math.floor(+p.estoque/(g[p.id]/30)):null,ped:((G().estoquePedido||{})[p.id]&&+p.estoque<=+(G().estoquePedido[p.id].est))?G().estoquePedido[p.id]:null})).sort((a,b)=>(+a.p.estoque)-(+b.p.estoque))}
 function boxEstoque(){const l=acabandoC();if(!l.length)return'';
-  return `<div class="box" style="border:1.5px solid var(--bad)"><h3>Estoque acabando <span class="sub">· ${l.length} produto(s) · fale com o fornecedor</span></h3><ul class="tl">${l.map(x=>{const d=distPor(x.p.distribuidor_id);return`<li><span>${+x.p.estoque<=0?'<span class="tag bad">acabou</span>':'<span class="tag g">'+(+x.p.estoque)+' '+esc(x.p.unidade||'')+'</span>'}</span><span><button class="lnk" data-pr="${esc(x.p.id)}">${esc(x.p.nome)}</button><div class="sub">${x.dura!=null?'dá para uns '+x.dura+' dia(s) · ':''}${d?'fornecedor: '+esc(d.nome):'sem fornecedor no cadastro'}${x.ped?' · <b>pedido em '+fd(x.ped.em)+(x.ped.q?', '+x.ped.q+' '+esc(x.p.unidade||'un.'):'')+(x.ped.chega?', chega '+fd(x.ped.chega):'')+(x.ped.v?', '+brl(x.ped.v):'')+'</b>':''}</div></span></li>`}).join('')}</ul><p class="note" style="margin-bottom:0">Aparece quando sobra ${G().estoqueAviso??5} ou menos, ou menos do que uma semana de venda. O Vlamir vê o mesmo aviso no app Rota.</p></div>`}
+  return `<div class="box" style="border:1.5px solid var(--bad)"><h3>Estoque acabando <span class="sub">· ${l.length} produto(s) · fale com o fornecedor</span></h3><ul class="tl">${l.map(x=>{const d=distPor(x.p.distribuidor_id);return`<li><span>${+x.p.estoque<=0?'<span class="tag bad">acabou</span>':'<span class="tag g">'+(+x.p.estoque)+' '+esc(x.p.unidade||'')+'</span>'}</span><span><button class="lnk" data-pr="${esc(x.p.id)}">${esc(x.p.nome)}</button><div class="sub">${x.dura!=null?'dá para uns '+x.dura+' dia(s) · ':''}${d?'fornecedor: '+esc(d.nome):'sem fornecedor no cadastro'}${x.ped?' · <b>pedido em '+fd(x.ped.em)+(x.ped.q?', '+x.ped.q+' '+esc(x.p.unidade||'un.'):'')+(x.ped.chega?', chega '+fd(x.ped.chega):'')+(x.ped.v?', '+brl(x.ped.v)+(x.ped.pg?' '+(PGF[x.ped.pg]||'')+(x.ped.np>1?' '+x.ped.np+'x':''):''):'')+'</b>':''}</div></span><span class="n"><button class="btn sm" data-pfn="${esc(x.p.id)}">${x.ped?'Novo pedido':'Anotar pedido'}</button></span></li>`}).join('')}</ul><p class="note" style="margin-bottom:0">Aparece quando sobra ${G().estoqueAviso??5} ou menos, ou menos do que uma semana de venda. O Vlamir vê o mesmo aviso no app Rota.</p></div>`}
 
 // ================= DISTRIBUIDORES =================
 let fDist='parceiro',fDistT='todos';
@@ -970,7 +971,7 @@ function dlgProd(p){
     <div><label for="rPre">Preço de venda (R$)</label><input id="rPre" inputmode="decimal" required value="${p.preco!=null?String(p.preco).replace('.',','):''}"></div><div><label for="rCus">Custo (R$)</label><input id="rCus" inputmode="decimal" value="${p.custo!=null?String(p.custo).replace('.',','):''}"></div><div><label for="rEst">Estoque</label><input id="rEst" inputmode="decimal" value="${p.estoque??''}"></div><div><label for="rMin">Avisar quando sobrar</label><input id="rMin" inputmode="numeric" value="${(G().estoqueMin||{})[p.id]??''}" placeholder="Automático (${G().estoqueAviso??5} ou 1 semana)"></div><div><label for="rUe">Unidades por embalagem</label><input id="rUe" inputmode="numeric" value="${p.un_por_emb??''}" placeholder="Ex.: 20"></div><div><label for="rPeso">Peso</label><input id="rPeso" value="${esc(p.peso)}" placeholder="Ex.: 1,1 kg ou 35 g cada"></div><div><label for="rPa">Preço de atacado (R$)</label><input id="rPa" inputmode="decimal" value="${p.preco_atacado!=null?String(p.preco_atacado).replace('.',','):''}"></div><div><label for="rAm">Atacado a partir de (qtd.)</label><input id="rAm" inputmode="numeric" value="${p.atacado_min??''}"></div><div><label for="rNcm">NCM (código fiscal da nota)</label><input id="rNcm" inputmode="numeric" maxlength="10" placeholder="Ex.: 17049020" value="${esc(p.ncm)}"></div></div>
     <label for="rDesc">Descrição (aparece no site)</label><textarea id="rDesc">${esc(p.descricao)}</textarea>
     <div class="row" style="gap:18px;margin-top:10px"><label style="margin:0;font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="rSite" style="width:auto;min-height:0" ${p.no_site?'checked':''}> Mostrar no site</label><label style="margin:0;font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="rAt" style="width:auto;min-height:0" ${p.ativo?'checked':''}> Ativo</label></div>
-    <div class="row sp" style="margin-top:14px">${n?'<span></span>':'<button type="button" class="btn" id="rDel">Excluir</button>'}<div class="row"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Salvar</button></div></div></form>`);
+    <div class="row sp" style="margin-top:14px">${n?'<span></span>':'<div class="row"><button type="button" class="btn" id="rDel">Excluir</button><button type="button" class="btn" data-pfn="'+esc(p.id)+'">Anotar pedido ao fornecedor</button></div>'}<div class="row"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Salvar</button></div></div></form>`);
   $('fPr').onsubmit=async e=>{e.preventDefault();
     const o={nome:val('rNome'),codigo:val('rCod')||null,distribuidor_id:val('rDist')||null,categoria:val('rCat')||null,unidade:val('rUn')||'un',preco:numIn(val('rPre'))??0,custo:numIn(val('rCus')),estoque:numIn(val('rEst')),descricao:val('rDesc')||null,un_por_emb:numIn(val('rUe')),peso:val('rPeso')||null,preco_atacado:numIn(val('rPa')),atacado_min:numIn(val('rAm')),ncm:(val('rNcm')||'').replace(/\D/g,'')||null,no_site:$('rSite').checked,ativo:$('rAt').checked};
     const mn=numIn(val('rMin')),mA=(G().estoqueMin||{})[p.id];
@@ -1217,28 +1218,91 @@ function totNota(E){if(E.origem==='xml')return n2(E.total);return E.itens.reduce
 // ---------- pedidos ao fornecedor (feitos no app Rota, botão "Já pedi" do estoque acabando)
 // ficam em crm_financeiro (Compra de mercadoria) com obs 'estoque-pedido:{json}'
 const PEDF='estoque-pedido:';
-function pedidosForn(){const out=[];
-  S.fin.filter(f=>String(f.obs||'').startsWith(PEDF)).forEach(f=>{let j={};try{j=JSON.parse(f.obs.slice(PEDF.length))}catch(e){}out.push({...j,fin:f,v:+f.valor||0})});
-  const g=G().estoquePedido||{};Object.entries(g).forEach(([pid,x])=>{if(!x.fin||!S.fin.some(f=>f.id===x.fin))if(!x.fin)out.push({p:pid,q:x.q,em:x.em,chega:x.chega,cu:x.cu,ce:x.ce,v:x.v||0,u:null})});
+const PGF={pedido:'pago no pedido',entrega:'pago na entrega',prazo:'a prazo',dup:'duplicata'};
+const objPed=f=>{try{return JSON.parse(String(f.obs).slice(PEDF.length))}catch(e){return{}}};
+// um pedido pode ter várias parcelas (duplicata): agrupa pelas linhas do Financeiro com o mesmo "g"
+function pedidosForn(){const gr={};
+  S.fin.filter(f=>String(f.obs||'').startsWith(PEDF)).forEach(f=>{const j=objPed(f),k=j.g||f.id;(gr[k]=gr[k]||{...j,g:k,fins:[]}).fins.push(f);if(j.ok)gr[k].ok=j.ok});
+  const out=Object.values(gr).map(x=>{x.fins.sort((a,b)=>String(a.vencimento).localeCompare(String(b.vencimento)));x.v=x.fins.reduce((s,f)=>s+(+f.valor||0),0);x.pagas=x.fins.filter(f=>f.pago_em).length;return x});
+  const g=G().estoquePedido||{};Object.entries(g).forEach(([pid,x])=>{if(!x.fin&&!(x.fins&&x.fins.length))out.push({p:pid,q:x.q,em:x.em,chega:x.chega,cu:x.cu,ce:x.ce,v:0,fins:[],pagas:0})});
   return out.sort((a,b)=>String(b.em||'').localeCompare(String(a.em||'')))}
-function boxPedForn(){const l=pedidosForn();if(!l.length)return'';const h=hoje();
-  const abertos=l.filter(x=>!x.ok),gasto=l.filter(x=>String(x.em||'').startsWith(h.slice(0,7))).reduce((s,x)=>s+x.v,0);
-  return`<div class="box" style="margin:12px 0"><div class="row sp"><h3 style="margin:0">Pedidos ao fornecedor</h3><span class="sub">${abertos.length} a chegar · ${brl(gasto)} pedidos em ${MES[+h.slice(5,7)-1]}</span></div>
-  <p class="sub" style="margin:6px 0 0">Feitos pelo Vlamir no app Rota (botão "Já pedi" do estoque acabando): data do pedido, quantidade, previsão de chegada, custo estimado e valor gasto.</p>
-  <div class="scroll"><table class="stack" style="margin-top:8px"><thead><tr><th>Pedido em</th><th>Produto</th><th class="n">Qtd</th><th>Chega</th><th class="n">Custo estimado</th><th class="n">Valor gasto</th><th>Situação</th></tr></thead><tbody>${l.map(x=>{const pr=S.prod.find(p=>p.id===x.p)||{},f=x.fin,un=x.u||pr.unidade||'un.';
-    const pag=f?(f.pago_em?'<span class="tag ok">pago</span>':`<span class="tag">a pagar</span> <button class="btn sm" data-pfb="${esc(f.id)}">Paguei</button>`):'<span class="tag g">sem valor</span>';
-    const che=x.ok?`<span class="tag ok">chegou ${fd(x.ok)}</span>`:(x.chega&&x.chega<h?'<span class="tag bad">atrasado</span> ':'')+(f?`<button class="btn sm pri" data-pfc="${esc(f.id)}">Chegou</button>`:'');
+function boxPedForn(){const l=pedidosForn(),h=hoje();
+  const abertos=l.filter(x=>!x.ok),gasto=l.filter(x=>String(x.em||'').startsWith(h.slice(0,7))).reduce((s,x)=>s+x.v,0),apagar=l.reduce((s,x)=>s+x.fins.filter(f=>!f.pago_em).reduce((t,f)=>t+(+f.valor||0),0),0);
+  const lin=l.map(x=>{const pr=S.prod.find(p=>p.id===x.p)||{},un=x.u||pr.unidade||'un.',n=x.fins.length;
+    const prox=x.fins.find(f=>!f.pago_em);
+    const pag=!n?'<span class="tag g">sem valor</span>':x.pagas===n?'<span class="tag ok">pago</span>':`<span class="tag ${prox&&prox.vencimento<h?'bad':''}">${n>1?x.pagas+' de '+n+' pagas':'a pagar'}</span><div class="sub">${prox?(n>1?prox.parcela+' ':'')+brl(prox.valor)+' vence '+fd(prox.vencimento):''}</div><button class="btn sm" data-pfb="${esc(prox.id)}">Paguei${n>1?' a '+esc(prox.parcela):''}</button>`;
+    const che=x.ok?`<span class="tag ok">chegou ${fd(x.ok)}</span>`:(x.chega&&x.chega<h?'<span class="tag bad">atrasado</span> ':'')+(n?`<button class="btn sm pri" data-pfc="${esc(x.g)}">Chegou</button>`:'');
     const dif=x.ce&&x.v&&Math.abs(x.v-x.ce)>0.009?`<div class="sub">${x.v>x.ce?brl(x.v-x.ce)+' a mais':brl(x.ce-x.v)+' a menos'}</div>`:'';
-    return`<tr><td>${fd(x.em)}</td><td>${esc(pr.nome||'Produto')}${pr.distribuidor_id&&distPor(pr.distribuidor_id)?'<div class="sub">'+esc(distPor(pr.distribuidor_id).nome)+'</div>':''}</td><td class="n">${x.q?x.q+' '+esc(un):'—'}</td><td>${x.chega?fd(x.chega):'—'}</td><td class="n">${x.ce?brl(x.ce):'—'}${x.cu?'<div class="sub">'+brl(x.cu)+' cada</div>':''}</td><td class="n">${x.v?brl(x.v):'—'}${dif}</td><td>${pag} ${che}</td></tr>`}).join('')}</tbody></table></div>
-  <p class="note" style="margin-bottom:0">"Chegou" soma a quantidade ao estoque do produto. Se a mercadoria veio com nota, use "Enviar XML da nota" em vez de "Chegou" (a nota já sobe o estoque); depois apague daqui o lançamento do pedido no Financeiro para não contar a compra duas vezes.</p></div>`}
-function bindPedForn(){const r=$('v-compras');
+    return`<tr><td>${fd(x.em)}</td><td>${esc(pr.nome||'Produto')}${pr.distribuidor_id&&distPor(pr.distribuidor_id)?'<div class="sub">'+esc(distPor(pr.distribuidor_id).nome)+'</div>':''}</td><td class="n">${x.q?x.q+' '+esc(un):'—'}</td><td>${x.chega?fd(x.chega):'—'}</td><td class="n">${x.ce?brl(x.ce):'—'}${x.cu?'<div class="sub">'+brl(x.cu)+' cada</div>':''}</td><td class="n">${x.v?brl(x.v):'—'}${dif}${x.pg?'<div class="sub">'+esc(PGF[x.pg]||'')+(n>1?' · '+n+'x':'')+'</div>':''}</td><td>${pag}</td><td>${che}${n&&!x.ok?` <button class="btn sm" data-pfx="${esc(x.g)}" aria-label="Excluir pedido">×</button>`:''}</td></tr>`}).join('');
+  return`<div class="box" style="margin:12px 0"><div class="row sp"><h3 style="margin:0">Pedidos ao fornecedor</h3><div class="row" style="gap:8px"><span class="sub">${abertos.length} a chegar · ${brl(gasto)} pedidos em ${MES[+h.slice(5,7)-1]}${apagar>0?' · '+brl(apagar)+' a pagar':''}</span><button class="btn sm pri" id="pfNovo">Novo pedido ao fornecedor</button></div></div>
+  <p class="sub" style="margin:6px 0 0">Pedidos feitos e ainda não chegados: pelo app Rota (botão "Já pedi" do estoque acabando) ou aqui. Data, quantidade, previsão de chegada, custo estimado, valor gasto e como vai pagar (no pedido, na entrega, a prazo ou duplicata).</p>
+  ${l.length?`<div class="scroll"><table class="stack" style="margin-top:8px"><thead><tr><th>Pedido em</th><th>Produto</th><th class="n">Qtd</th><th>Chega</th><th class="n">Custo estimado</th><th class="n">Valor gasto</th><th>Pagamento</th><th>Chegada</th></tr></thead><tbody>${lin}</tbody></table></div>
+  <p class="note" style="margin-bottom:0">"Chegou" soma a quantidade ao estoque do produto. Se a mercadoria veio com nota, use "Enviar XML da nota" em vez de "Chegou" (a nota já sobe o estoque) e exclua daqui o pedido (×), para não contar a compra duas vezes.</p>`:'<p class="sub">Nenhum pedido em aberto.</p>'}</div>`}
+function parcelasForn(v,pg,em,chega,venc,dias){const base=chega||em;
+  if(pg==='pedido')return[{valor:v,vencimento:em,pago:true}];if(pg==='entrega')return[{valor:v,vencimento:base}];if(pg==='prazo')return[{valor:v,vencimento:venc||base}];
+  const ds=(String(dias||'').match(/\d+/g)||['28']).map(Number).filter(n=>n>=0&&n<=400).slice(0,12),n=ds.length||1,c=Math.floor(v*100/n)/100;
+  return ds.map((d,k)=>({valor:k<n-1?c:Math.round((v-c*(n-1))*100)/100,vencimento:addDias(base,d),parcela:(k+1)+'/'+n}))}
+function dlgPedForn(pid){
+  const prods=S.prod.filter(p=>p.ativo).sort((a,b)=>String(a.nome).localeCompare(b.nome)),h=hoje();let pg='entrega';
+  const inter=S.contas.find(c=>c.ativo&&c.integracao==='inter');
+  abrirDlg(`${cab('Novo pedido ao fornecedor','O que foi pedido e ainda vai chegar')}<form class="in" id="fPf">
+    <label for="pfProd">Produto</label><select id="pfProd" required><option value="">Escolha o produto</option><option value="__novo">+ Produto novo (não está na lista)</option>${prods.map(p=>`<option value="${esc(p.id)}" ${p.id===pid?'selected':''}>${esc(p.nome)}${p.estoque!=null?' · estoque '+(+p.estoque):''}</option>`).join('')}</select>
+    <div id="pfNovoW" hidden style="border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin-top:8px"><b>Cadastrar o produto novo</b>
+      <label for="pfNome">Nome do produto</label><input id="pfNome" placeholder="Ex.: Doce de leite Saborizo 400 g">
+      <div class="f2"><div><label for="pfUn">Unidade</label><input id="pfUn" value="un" placeholder="un, cx, fardo, pote…"></div><div><label for="pfForn">Fornecedor</label><select id="pfForn"><option value="">—</option>${S.dist.filter(d=>d.situacao==='parceiro').map(d=>`<option value="${esc(d.id)}">${esc(d.nome)}</option>`).join('')}</select></div>
+      <div><label for="pfPre">Preço de venda (R$, opcional)</label><input id="pfPre" inputmode="decimal"></div><div><label for="pfCat">Categoria (opcional)</label><input id="pfCat"></div></div>
+      <p class="sub" style="margin:6px 0 0">Entra no catálogo com estoque 0 e <b>fora do site</b>. Quando chegar, "Chegou" soma ao estoque. Depois complete a ficha em Produtos (foto, preço, site).</p></div>
+    <div class="f2"><div><label for="pfEm">Pedi no dia</label><input id="pfEm" type="date" value="${h}"></div><div><label for="pfCh">Previsão de chegada</label><input id="pfCh" type="date" value="${addDias(h,3)}"></div>
+    <div><label for="pfQ" id="pfQl">Quantidade pedida</label><input id="pfQ" inputmode="numeric" required></div><div><label for="pfCu">Custo de cada (R$)</label><input id="pfCu" inputmode="decimal" placeholder="preço do fornecedor"></div></div>
+    <p id="pfEst" style="margin:8px 0"></p>
+    <label for="pfV">Valor que gastou de verdade (R$)</label><input id="pfV" inputmode="decimal" placeholder="em branco = custo estimado">
+    <label>Como vai pagar ao fornecedor?</label><div class="chips" id="pfPg">${Object.entries({pedido:'Paguei no pedido',entrega:'Pago na entrega',prazo:'A prazo',dup:'Duplicata (parcelado)'}).map(([k,t])=>`<button type="button" class="chip" data-pg="${k}" aria-pressed="${k===pg}">${t}</button>`).join('')}</div>
+    <div id="pfDeW" hidden><label for="pfDe">Saiu de</label><select id="pfDe">${optContas((inter||{}).id,c=>c.tipo!=='maquininha')}</select></div>
+    <div id="pfPzW" hidden><label for="pfVenc">Vence no dia</label><input id="pfVenc" type="date" value="${addDias(h,33)}"></div>
+    <div id="pfDupW" hidden><label for="pfDias">Prazos das parcelas, em dias depois da entrega</label><input id="pfDias" value="28/35/42" placeholder="Ex.: 28/35/42"><p class="sub" id="pfParc" style="margin:6px 0 0"></p></div>
+    <div class="row sp" style="margin-top:14px"><span></span><div class="row"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Salvar o pedido</button></div></div></form>`);
+  const novo=()=>val('pfProd')==='__novo';
+  const pr=()=>novo()?{id:null,nome:val('pfNome'),unidade:val('pfUn')||'un',distribuidor_id:val('pfForn')||null,estoque:0}:S.prod.find(p=>p.id===val('pfProd'));
+  const conta=()=>{const p=pr(),q=numIn(val('pfQ'))||0,cu=numIn(val('pfCu'))||0,ce=q*cu,v=numIn(val('pfV'))||ce;
+    $('pfEst').innerHTML=ce>0?`Custo estimado: <b>${brl(ce)}</b> (${q} × ${brl(cu)})${numIn(val('pfV'))&&Math.abs(v-ce)>0.009?` · gasto ${brl(v)}, ${v>ce?brl(v-ce)+' a mais':brl(ce-v)+' a menos'}`:''}`:'<span class="sub">Digite a quantidade e o custo de cada para ver o custo estimado.</span>';
+    if(pg==='dup')$('pfParc').innerHTML=v>0?parcelasForn(v,'dup',val('pfEm')||h,val('pfCh'),null,val('pfDias')).map(x=>`${x.parcela}: <b>${brl(x.valor)}</b> vence ${fd(x.vencimento)}`).join('<br>'):'';
+    if(p)$('pfQl').textContent='Quantidade pedida ('+(p.unidade||'un.')+')'};
+  $('pfUn').oninput=conta;
+  $('pfProd').onchange=()=>{$('pfNovoW').hidden=!novo();if(novo())setTimeout(()=>$('pfNome').focus(),30);const p=pr();if(p&&+p.custo>0)$('pfCu').value=String(+p.custo).replace('.',',');conta()};
+  ['pfQ','pfCu','pfV','pfDias','pfCh','pfEm'].forEach(id=>$(id).oninput=conta);
+  $('pfPg').querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{pg=b.dataset.pg;$('pfPg').querySelectorAll('[data-pg]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('pfDeW').hidden=pg!=='pedido';$('pfPzW').hidden=pg!=='prazo';$('pfDupW').hidden=pg!=='dup';conta()});
+  if(pid)$('pfProd').onchange();else conta();
+  $('fPf').onsubmit=async e=>{e.preventDefault();let p=pr();if(!p){toast('Escolha o produto');return}
+    if(novo()&&!p.nome){toast('Digite o nome do produto novo');return}
+    const q=numIn(val('pfQ'));if(!q||q<=0){toast('Digite a quantidade pedida');return}
+    const em=val('pfEm')||h,ch=val('pfCh')||null,cu=numIn(val('pfCu'))||0,ce=Math.round(q*cu*100)/100,v=Math.round((numIn(val('pfV'))||ce)*100)/100;
+    if(!(v>0)){toast('Informe o custo de cada ou o valor gasto');return}
+    if(novo()){if(DEMO){toast('Modo de exemplo: nada foi salvo.');return}
+      if(S.prod.some(x=>String(x.nome).trim().toLowerCase()===p.nome.trim().toLowerCase())){toast('Já existe um produto com esse nome. Escolha ele na lista.');return}
+      try{const r=await one(ins('crm_produtos',{nome:p.nome,unidade:p.unidade,distribuidor_id:p.distribuidor_id,categoria:val('pfCat')||null,preco:numIn(val('pfPre'))??0,custo:cu||null,estoque:0,ativo:true,no_site:false}));if(!r||!r.id)throw new Error('sem id');p={...p,id:r.id}}
+      catch(x){toast('Não consegui cadastrar o produto: '+String(x.message||x).slice(0,100));return}}
+    const ps=parcelasForn(v,pg,em,ch,val('pfVenc'),val('pfDias')),g='pf'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    const un=p.unidade||'un.',obs=PEDF+JSON.stringify({g,p:p.id,q,u:un,em,chega:ch,cu:cu||null,ce:ce||null,pg}),ct=pg==='pedido'?val('pfDe')||null:null;
+    const reg={em,est:p.estoque!=null?+p.estoque:null,q,chega:ch,cu:cu||null,ce:ce||null,v,pg,np:ps.length,g};
+    const qs=ps.map(x=>ins('crm_financeiro',{tipo:'pagar',descricao:'Pedido ao fornecedor · '+p.nome+' · '+q+' '+un,categoria:'Compra de mercadoria',distribuidor_id:p.distribuidor_id||null,parcela:x.parcela||null,valor:x.valor,vencimento:x.vencimento,pago_em:x.pago?em:null,valor_pago:x.pago?x.valor:null,conta_id:ct,obs}).replace(/ returning id$/,''));
+    qs.push(`update config set data=jsonb_set(coalesce(data,'{}'::jsonb),'{estoquePedido}',coalesce(data->'estoquePedido','{}'::jsonb)||jsonb_build_object(${L(p.id)},${J(reg)})) where id='geral'`);
+    try{await salvar(qs.join(';\n'),['fin','geral','prod'],(novo()?'Produto cadastrado e pedido':'Pedido')+' de '+p.nome+' anotado'+(ps.length>1?' em '+ps.length+' parcelas':''));fechar()}catch(x){}};
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pfn]');if(b){e.stopPropagation();dlgPedForn(b.dataset.pfn)}},true);
+function bindPedForn(){const r=$('v-compras');if(!r)return;
+  if($('pfNovo'))$('pfNovo').onclick=()=>dlgPedForn();
   r.querySelectorAll('[data-pfb]').forEach(b=>b.onclick=()=>dlgBaixa(S.fin.find(f=>f.id===b.dataset.pfb)));
-  r.querySelectorAll('[data-pfc]').forEach(b=>b.onclick=async()=>{const f=S.fin.find(x=>x.id===b.dataset.pfc);if(!f)return;let j={};try{j=JSON.parse(f.obs.slice(PEDF.length))}catch(e){}
-    const pr=S.prod.find(p=>p.id===j.p);if(!pr){toast('Produto não encontrado.');return}
-    if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent=j.q?'Somar '+j.q+' ao estoque?':'Confirmar?';return}
-    const o=PEDF+JSON.stringify({...j,ok:hoje()});
-    const q=[`update crm_financeiro set obs=${L(o)} where id=${L(f.id)}`,j.q&&pr.estoque!=null?`update crm_produtos set estoque=coalesce(estoque,0)+${L(+j.q)} where id=${L(pr.id)}`:'',`update config set data=data #- ${L('{estoquePedido,'+pr.id+'}')}::text[] where id='geral'`].filter(Boolean).join(';\n');
-    try{await salvar(q,['fin','prod','geral'],j.q&&pr.estoque!=null?'Chegou: '+j.q+' '+(pr.unidade||'un.')+' somados ao estoque de '+pr.nome:'Pedido marcado como chegou')}catch(x){}});
+  const grupo=g=>pedidosForn().find(x=>x.g===g);
+  r.querySelectorAll('[data-pfx]').forEach(b=>b.onclick=async()=>{const x=grupo(b.dataset.pfx);if(!x)return;if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Excluir?';return}
+    const ids=x.fins.map(f=>L(f.id)).join(',');
+    try{await salvar(`delete from crm_financeiro where id in (${ids});\nupdate config set data=data #- ${L('{estoquePedido,'+x.p+'}')}::text[] where id='geral'`,['fin','geral'],'Pedido excluído')}catch(e){}});
+  r.querySelectorAll('[data-pfc]').forEach(b=>b.onclick=async()=>{const x=grupo(b.dataset.pfc);if(!x)return;
+    const pr=S.prod.find(p=>p.id===x.p);if(!pr){toast('Produto não encontrado.');return}
+    if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent=x.q&&pr.estoque!=null?'Somar '+x.q+' ao estoque?':'Confirmar?';return}
+    const q=x.fins.map(f=>`update crm_financeiro set obs=${L(PEDF+JSON.stringify({...objPed(f),ok:hoje()}))} where id=${L(f.id)}`);
+    if(x.q&&pr.estoque!=null)q.push(`update crm_produtos set estoque=coalesce(estoque,0)+${L(+x.q)} where id=${L(pr.id)}`);
+    q.push(`update config set data=data #- ${L('{estoquePedido,'+pr.id+'}')}::text[] where id='geral'`);
+    try{await salvar(q.join(';\n'),['fin','prod','geral'],x.q&&pr.estoque!=null?'Chegou: '+x.q+' '+(pr.unidade||'un.')+' somados ao estoque de '+pr.nome:'Pedido marcado como chegou')}catch(e){}});
 }
 function vCompras(){
   const ym=hoje().slice(0,7),doMes=S.compras.filter(c=>String(c.entrada||'').startsWith(ym));
