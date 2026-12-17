@@ -36,7 +36,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 27**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 28**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -233,3 +233,11 @@ Detalhes do banco: `docs/banco.md`.
 - O webhook (`?evento=webhook`) não tem assinatura: todo aviso é conferido em `/payment_check` antes de chamar `loja_confirmar_pagamento`. A volta do cliente (`?pg=<codigo>&transaction_nsu=&slug=`) também confere. O financeiro vai para a conta "InfinitePay (site)".
 - Não há ambiente de teste: testar com um Pix real pequeno e estornar (feito em 16/12 com um pedido de R$ 1 criado direto no banco, sem produto, para não esbarrar no pedido mínimo).
 - O checkout recebe só o **nome** do cliente: o telefone preenchido fica travado lá e o código por SMS iria para ele.
+
+## Pedido ao fornecedor, Caixa → Inter, retiradas e gasolina (versão 28 da Rota, 17/12)
+- **"Já pedi"** (estoque acabando) abre o diálogo `#dPed`: dia do pedido, previsão de chegada (padrão +3 dias), quantidade (sugere 2 semanas de venda menos o estoque), custo de cada (vem de `crm_produtos.custo`), custo estimado (qtd × custo) e **valor gasto** (em branco = estimado), e "Já pagou?" (Saiu de Inter/Mãos/Caixa). Grava `geral.estoquePedido[id] = {em, est, q, chega, cu, ce, v, fin}` e um `crm_financeiro` tipo pagar, categoria Compra de mercadoria, `obs = 'estoque-pedido:{json}'` (vence na chegada se não pagou). "Desfazer" apaga o lançamento.
+  - No CRM, **Notas de entrada** tem o quadro "Pedidos ao fornecedor" (`boxPedForn`): pedido em, produto, qtd, chega, custo estimado, valor gasto, Paguei, **Chegou** (soma a qtd ao estoque, grava `ok` no JSON do obs e tira o produto de `geral.estoquePedido`). Se a mercadoria vier com nota, lançar pelo XML e apagar o lançamento do pedido, para não contar a compra duas vezes.
+- **Caixa → Inter:** no Resumo da Rota, "Transferi da Caixa para o Inter" grava `crm_transferencias` (obs 'Caixa → Inter registrado no Rota'); o quadro mostra também o saldo da Caixa. No CRM, "Depositar ou transferir" ganhou atalhos (Mãos → Caixa, Caixa → Inter, Mãos → Inter). Cache do CRM `aguiar-crm-v4`.
+- **Retirada para a casa:** campo livre "Em que foi gasto?" na Rota e no CRM. Fica na descrição: `Retirada para casa · <motivo> · <texto>` (o "·" digitado vira vírgula). No CRM, botão **Relatório** nas retiradas: mês ou ano, planilha CSV e PDF (impressão), por motivo e linha a linha.
+- **Gasolina do dia:** no quadro de km do Resumo (`#gasBox`, `renderGas()`), km ÷ consumo × preço, botão "Lançar como despesa" → `crm_financeiro` Combustível já pago, conta Dinheiro em mãos, `obs 'gasolina-dia:<data>'` (um por dia; "Atualizar" se o km mudar; pode apagar em Saídas do dia). Antes disso a gasolina só aparecia no resumo e **não** ia para o CRM. Não somar com o abastecimento lançado à mão nem com a conta fixa "Gasolina do mês".
+- Erro corrigido: `carregarEntregas()` repetia sem parar quando a consulta falhava (sem internet).

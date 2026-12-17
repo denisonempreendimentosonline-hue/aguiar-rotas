@@ -6,7 +6,7 @@
 <title>Aguiar · Rotas</title>
 <meta name="claude:search" content="Aplicativo de roteirização de visitas e entregas para representante comercial: rota do dia otimizada por proximidade, aviso de chegada por GPS, registro de venda ou sem venda em cada parada, quilometragem e custo de combustível. Cabeçalho azul-marinho com águia dourada. Parecido com apps de pré-venda de distribuidoras.">
 <meta name="theme-color" content="#060F24">
-<link rel="manifest" href="manifest.webmanifest?v=27">
+<link rel="manifest" href="manifest.webmanifest?v=28">
 <link rel="icon" href="../icon-64.png">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -183,13 +183,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
       <div class="two"><div><label for="kmIni">Km do painel na saída</label><input id="kmIni" type="number" inputmode="numeric" placeholder="Ex.: 85230"></div>
       <div><label for="kmFim">Km do painel na volta</label><input id="kmFim" type="number" inputmode="numeric" placeholder="Ex.: 85312"></div></div>
       <p class="note" id="kmNote"></p>
+      <div id="gasBox"></div>
     </div>
     <div class="box" id="caixaBox">
-      <h3 style="margin-top:0">Dinheiro em mãos</h3>
+      <h3 style="margin-top:0">Dinheiro em mãos e Caixa</h3>
       <div class="kpis" style="margin:6px 0" id="ckp"></div>
       <div class="two"><div><label for="depVal">Valor depositado na Caixa (R$)</label><input id="depVal" type="number" step="0.01" inputmode="decimal"></div>
       <div style="align-self:end"><button class="btn dark big" id="bDep">Depositei na Caixa</button></div></div>
       <p class="note" id="depMsg">Ao confirmar, o valor sai de "Dinheiro em mãos" e entra na conta Caixa do CRM.</p>
+      <div class="two" style="margin-top:12px"><div><label for="trfVal">Valor que passou da Caixa para o Inter (R$)</label><input id="trfVal" type="number" step="0.01" inputmode="decimal"></div>
+      <div style="align-self:end"><button class="btn dark big" id="bTrf">Transferi da Caixa para o Inter</button></div></div>
+      <p class="note" id="trfMsg">Ao confirmar, o valor sai da Caixa e entra no Banco Inter (PJ) no CRM. Não conta como venda nem como despesa.</p>
     </div>
     <div class="box" id="despBox">
       <h3 style="margin-top:0" id="despTit">Despesas da empresa</h3>
@@ -209,6 +213,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
       <div><label for="retDe">Saiu de</label><select id="retDe"><option value="inter">Banco Inter</option><option value="maos">Dinheiro em mãos</option></select></div></div>
       <label>Para quê?</label>
       <div class="days" id="retMot" style="flex-wrap:wrap"><button type="button" class="chip" data-m="Contas fixas da casa" aria-pressed="true">Contas da casa</button><button type="button" class="chip" data-m="Mercado e compras" aria-pressed="false">Mercado</button><button type="button" class="chip" data-m="Imprevisto" aria-pressed="false">Imprevisto</button><button type="button" class="chip" data-m="Outro" aria-pressed="false">Outro</button></div>
+      <label for="retDesc">Em que foi gasto? (escreva do seu jeito)</label><input id="retDesc" maxlength="200" placeholder="Ex.: conta de luz e farmácia">
       <p><button class="btn dark big" id="bRet">Registrar retirada</button></p>
       <p class="note" id="retMsg">Não é despesa da empresa: sai do lucro e desconta do limite do mês. Aparece no Financeiro do CRM.</p>
     </div>
@@ -348,6 +353,21 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <label for="pvObs">Observação (opcional)</label><input id="pvObs" placeholder="Ex.: falar com o dono, Sr. José">
   <p style="margin-top:12px"><button class="btn" id="pvCan">Fechar</button></p>
 </div></dialog>
+<dialog id="dPed"><form id="fPed" method="dialog" class="in">
+  <h2 id="pdTit">Pedido ao fornecedor</h2>
+  <p class="note" id="pdSub" style="margin-top:0"></p>
+  <div class="two"><div><label for="pdData">Pedi no dia</label><input id="pdData" type="date" required></div>
+  <div><label for="pdChega">Previsão de chegada</label><input id="pdChega" type="date"></div></div>
+  <div class="two"><div><label for="pdQtd" id="pdQtdL">Quantidade pedida</label><input id="pdQtd" type="number" step="1" min="1" inputmode="numeric" required></div>
+  <div><label for="pdCu">Custo de cada (R$)</label><input id="pdCu" type="number" step="0.01" inputmode="decimal" placeholder="preço do fornecedor"></div></div>
+  <div class="kpis" style="margin:10px 0" id="pdKp"></div>
+  <label for="pdVal">Valor que gastou de verdade (R$)</label><input id="pdVal" type="number" step="0.01" inputmode="decimal" placeholder="se ficar em branco, vale o custo estimado">
+  <label>Já pagou?</label>
+  <div class="days" id="pdPg" style="flex-wrap:wrap"><button type="button" class="chip" data-pg="nao" aria-pressed="true">Ainda não (paga na entrega)</button><button type="button" class="chip" data-pg="sim" aria-pressed="false">Já paguei</button></div>
+  <div id="pdDeW" hidden><label for="pdDe">Saiu de</label><select id="pdDe"><option value="inter">Banco Inter</option><option value="maos">Dinheiro em mãos</option><option value="caixa">Caixa</option></select></div>
+  <p class="note" id="pdMsg">Fica anotado aqui e vai para o CRM: em Notas de entrada (pedidos ao fornecedor) e no Financeiro, como compra de mercadoria.</p>
+  <div class="acts"><button type="button" class="btn" id="pdCan">Cancelar</button><button class="btn pri" id="pdOk">Salvar o pedido</button></div>
+</form></dialog>
 <dialog id="dIncCli"><div class="in">
   <h2 id="icTit">Incluir cliente na rota de hoje</h2>
   <p class="note">Procure o cliente. <b>Incluir e ir agora</b> põe ele como a próxima parada. <b>Incluir no caminho</b> encaixa ele na rota, perto de onde você vai passar.</p>
@@ -400,10 +420,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="../config.js?v=27"></script>
+<script src="../config.js?v=28"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=27"></script>
-<script src="app.js?v=27"></script>
-<script src="importar.js?v=27"></script>
+<script src="geo.js?v=28"></script>
+<script src="app.js?v=28"></script>
+<script src="importar.js?v=28"></script>
 </body>
 </html>
