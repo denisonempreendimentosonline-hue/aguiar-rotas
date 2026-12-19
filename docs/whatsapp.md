@@ -46,7 +46,7 @@ Regra do negócio que continua valendo: **pedido é pelo site**. A resposta pron
 ## O que o Denison precisa providenciar
 
 1. **Chip novo da Aguiar (comprado em 19/12)**, fora do aplicativo WhatsApp (ver o aviso acima). Precisa receber SMS ou ligação para o código.
-2. **Conta no Facebook de alguém da família** (o Denison não tem; pode ser a do Vlamir). A Meta exige para entrar em developers.facebook.com e no Gerenciador de Negócios.
+2. **Conta no Facebook:** a conta antiga do próprio Denison (19/12). Ligar a verificação em duas etapas e, depois, pôr o Vlamir como segundo administrador do portfólio, para a empresa não ficar presa a uma conta só.
 3. **Portfólio empresarial na Meta** (business.facebook.com): nome Aguiar Representações, CNPJ 43.684.591/0001-76, site aguiardistribuicao.com.br, e-mail da empresa. Depois pedir a **verificação da empresa** (manda o cartão CNPJ). Sem verificação funciona, mas com limite de conversas novas por dia.
 4. **App na Meta** (developers.facebook.com, Meus apps, Criar app, tipo "Empresa", produto **WhatsApp**). Lá aparecem:
    - **ID do número de telefone** (Phone number ID);
