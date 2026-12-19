@@ -90,7 +90,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
   - **Artifact do claude.ai:** continua usando o conector MCP **Supabase `execute_sql`**. Para atualizar o artifact, republicar `crm/` pelo claude.ai.
   - `#gateDemo` ("Ver com dados de exemplo") segue disponível nos dois modos para testar sem banco.
 - **Abas:**
-  - **Vendas:** Visão geral, Pedidos, Clientes e Novos cadastros;
+  - **Vendas:** Visão geral, **Atendimento** (WhatsApp, 19/12), Pedidos, Clientes e Novos cadastros;
   - **Dinheiro:** Financeiro e Cobranças;
   - **Operação:** Produtos, Agenda e Distribuidores.
 - **Visão geral:**
@@ -132,7 +132,8 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - painel do dia, da semana e do mês por forma de pagamento;
    - lembrete no fim do dia;
    - alertas do extrato do Inter.
-6. **Sugestão ainda aberta:** consultar um contador sobre as atividades do CNPJ, antes da NF-e.
+6. **WhatsApp Business no CRM (19/12): montado, desligado.** Falta o Denison providenciar número, conta da Meta e token permanente, e confirmar a criação das tabelas. Ver `docs/whatsapp.md`.
+7. **Sugestão ainda aberta:** consultar um contador sobre as atividades do CNPJ, antes da NF-e.
 
 ## Regras que não podem ser quebradas
 
@@ -246,3 +247,9 @@ Detalhes do banco: `docs/banco.md`.
 - "Como vai pagar ao fornecedor?" (Rota `#dPed` e CRM `dlgPedForn`): **Paguei no pedido** (já pago, conta escolhida), **Pago na entrega** (vence na previsão de chegada), **A prazo** (data de vencimento) ou **Duplicata** (parcelas por dias depois da entrega, padrão 28/35/42; valor dividido, centavos na última). Cada parcela é uma linha de `crm_financeiro` com `parcela 'k/n'` e o mesmo `g` no JSON do `obs` (`estoque-pedido:{g,p,q,u,em,chega,cu,ce,pg}`); `parcelasForn()` existe igual nos dois apps. `geral.estoquePedido[id]` guarda `fins` (ids), `pg`, `np`, `g`. "Desfazer" na Rota apaga todas as parcelas.
 - **CRM, pedido a qualquer hora:** botão "Novo pedido ao fornecedor" no quadro Pedidos ao fornecedor (Notas de entrada), "Anotar pedido"/"Novo pedido" em cada produto do Estoque acabando (Visão geral) e "Anotar pedido ao fornecedor" na ficha do produto (`data-pfn`). Serve para qualquer produto, acabando ou não. Opção **"+ Produto novo (não está na lista)"**: cadastra em `crm_produtos` (nome, unidade, fornecedor, preço opcional, categoria, custo = custo de cada, estoque 0, ativo, `no_site=false`) e depois grava o pedido.
 - O quadro agrupa as parcelas: "1 de 3 pagas", próxima parcela e vencimento, "Paguei a 2/3", Chegou (todas as linhas recebem `ok`) e × (exclui o pedido inteiro e tira de `geral.estoquePedido`). Cache do CRM `aguiar-crm-v5`.
+
+## Atendimento pelo WhatsApp (CRM, 19/12)
+- Aba **Atendimento** (`#atend`, `vAtend()` e funções `wa*` em `crm/app.js`): conversas, chat, respostas prontas, modelos aprovados (fora das 24 h), Vincular a cliente/novo cadastro, Resolver (grava `crm_interacoes` tipo `whatsapp`). Atualiza a cada 8 s. Demo com conversas de exemplo. Cache do CRM `aguiar-crm-v6`.
+- **Ainda não aplicado no banco:** `supabase/migrations/20261219_whatsapp.sql` (`wa_conversas`, `wa_mensagens`, gatilho `wa_resumo`, `wa_cliente_por_telefone`, cofre `whatsapp_salvar_config/whatsapp_status/whatsapp_segredos`). Testado com rollback em 19/12. Precisa da confirmação do Denison.
+- **Ainda não publicada:** Edge Function `supabase/functions/whatsapp` (verify_jwt desligado; confere assinatura da Meta; ações do CRM só com login autorizado). Credenciais no Vault pelo CRM, nunca no chat.
+- O que falta do Denison e o passo a passo: `docs/whatsapp.md`.

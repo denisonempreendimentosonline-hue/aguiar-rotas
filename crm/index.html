@@ -140,6 +140,24 @@ h3.sec{margin:22px 0 10px;font-size:13px;letter-spacing:.06em;text-transform:upp
 #relPrint header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #1d4db3;padding-bottom:8px;margin-bottom:12px}#relPrint h1{font-size:20px;margin:0;color:#0b2a6b}#relPrint header p{margin:2px 0 0;color:#555}#relPrint .per{text-align:right;color:#555}#relPrint .per b{color:#111;font-size:13px}
 #relPrint .res{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}#relPrint .res div{border:1px solid #ccd6ee;border-radius:6px;padding:6px 8px}#relPrint .res span{display:block;color:#555;font-size:10px}#relPrint .res b{font-size:14px}
 #relPrint h2{font-size:13px;margin:14px 0 6px;color:#0b2a6b}#relPrint table{width:100%;border-collapse:collapse}#relPrint th{text-align:left;background:#eef2fb;font-size:10px;padding:4px 6px}#relPrint td{border-bottom:1px solid #e3e7f0;padding:4px 6px;vertical-align:top}#relPrint .n{text-align:right;white-space:nowrap}#relPrint small{color:#666}#relPrint .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}#relPrint tr{break-inside:avoid}@page{margin:14mm}}
+/* atendimento (WhatsApp) */
+.wa{display:grid;grid-template-columns:minmax(240px,340px) minmax(0,1fr);gap:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;height:min(72vh,760px)}
+.wa-l{border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;min-height:0}.wa-l .chips{margin:8px 0 4px}
+.wa-lista{overflow-y:auto;flex:1;display:grid;align-content:start;gap:2px}
+.wa-it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px;align-items:center;text-align:left;border:0;background:none;color:var(--ink);padding:10px 8px;border-radius:10px;cursor:pointer;font:14px Inter}
+.wa-it:hover{background:rgba(127,178,255,.06)}.wa-it.sel{background:rgba(61,139,255,.16)}
+.wa-tx{display:grid;min-width:0}.wa-tx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wa-tx .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wa-mt{display:grid;justify-items:end;gap:3px}.wa-mt small{color:var(--mute);font-size:11px}.wa-mt em{font-style:normal;background:#25D366;color:#062;font:700 11px Inter;border-radius:99px;min-width:20px;padding:1px 6px;text-align:center}
+.wa-c{display:flex;flex-direction:column;min-height:0}
+.wa-h{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}.wa-volta{display:none}
+.wa-m{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:6px;background:linear-gradient(180deg,rgba(6,15,36,.35),rgba(6,15,36,.6))}
+.wa-b{max-width:78%;padding:8px 11px;border-radius:12px;font-size:14px;background:var(--card2);border:1px solid var(--line);align-self:flex-start;overflow-wrap:anywhere}
+.wa-b.out{align-self:flex-end;background:#1B4FB8;border-color:transparent}.wa-b.err{border-color:var(--bad)}.wa-b a{color:var(--champ)}
+.wa-t{display:block;text-align:right;font-size:11px;color:var(--mute);margin-top:2px}.wa-b.out .wa-t{color:#C9DAFF}.wa-t .lida{color:#7FE3FF}
+.wa-dia{align-self:center;font-size:11.5px;color:var(--mute);background:var(--bg2);border-radius:99px;padding:2px 10px;margin:6px 0}
+.wa-md{color:var(--blue2);display:block;margin-bottom:2px}
+.wa-f{border-top:1px solid var(--line);padding:10px 12px}.wa-f .chips{margin:0 0 6px}
+@media(max-width:900px){.wa{grid-template-columns:minmax(0,1fr);height:calc(100vh - 230px);min-height:460px}.wa .wa-c{display:none}.wa.chat .wa-l{display:none}.wa.chat .wa-c{display:flex}.wa-volta{display:inline-flex}.wa-b{max-width:90%}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -167,6 +185,7 @@ h3.sec{margin:22px 0 10px;font-size:13px;letter-spacing:.06em;text-transform:upp
   <nav class="tabs" role="tablist" aria-label="Seções do CRM">
     <div class="navlbl" role="presentation">VENDAS</div>
     <button role="tab" data-v="painel" aria-selected="true"><i class="ti ti-layout-dashboard" aria-hidden="true"></i>Visão geral</button>
+    <button role="tab" data-v="atend" aria-selected="false"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>Atendimento</button>
     <button role="tab" data-v="pedidos" aria-selected="false"><i class="ti ti-receipt" aria-hidden="true"></i>Pedidos</button>
     <button role="tab" data-v="clientes" aria-selected="false"><i class="ti ti-users" aria-hidden="true"></i>Clientes</button>
     <button role="tab" data-v="funil" aria-selected="false"><i class="ti ti-filter" aria-hidden="true"></i>Novos cadastros</button>
@@ -198,6 +217,7 @@ h3.sec{margin:22px 0 10px;font-size:13px;letter-spacing:.06em;text-transform:upp
     <section id="v-fin" hidden></section>
     <section id="v-cobr" hidden></section>
     <section id="v-tarefas" hidden></section>
+    <section id="v-atend" hidden></section>
   </main>
 </div>
 </div>
