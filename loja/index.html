@@ -218,6 +218,10 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 .cur article{flex:0 0 min(320px,82%);scroll-snap-align:start;background:#0A2A8F;border:1px solid #2C55CF;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:8px}
 .cur span{align-self:flex-start;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--gold);color:var(--navy)}.cur span.dica{background:#7BE0A6}
 .cur h3{margin:0;font-size:18px;color:#fff}.cur p{margin:0;color:#D6E4FF;font-size:15px}
+.jogo{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:16px;align-items:center;margin-top:22px;padding:16px 18px;border-radius:18px;background:linear-gradient(90deg,#0F3BC2,#0A2A8F);border:2px solid var(--gold)}.jogo .mj svg{width:96px;height:auto}.jogo h3{margin:0;font:700 20px/1.2 Cinzel,serif;color:var(--gold)}.jogo p{margin:4px 0 0;color:#D6E4FF;font-size:14.5px}
+@media(max-width:640px){.jogo{grid-template-columns:70px minmax(0,1fr)}.jogo .mj svg{width:70px}.jogo .btn{grid-column:1/-1}}
+.bal .bq{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.masc .bal .bq button{width:auto;height:auto;flex:none;box-shadow:none;white-space:nowrap;border:0;border-radius:999px;min-height:34px;padding:0 12px;font-weight:600;font-size:13px;cursor:pointer;background:#EEF4FF;color:var(--navy2)}.masc .bal .bq button[data-quiz]{background:var(--gold);color:var(--navy)}
+.rod .vi{background:none;border:0;padding:0;color:var(--champ);text-decoration:underline;cursor:pointer;font-size:inherit}
 .navc{display:flex;gap:8px;margin-top:10px}.navc button{width:46px;height:46px;border-radius:12px;border:1px solid #2C55CF;background:transparent;color:#fff;font-size:20px;cursor:pointer}
 .rota{background:#fff}.rgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:32px;align-items:center}
 .big{display:flex;gap:28px;flex-wrap:wrap;margin:6px 0 18px}.big b{display:block;font-size:clamp(34px,4vw,46px);line-height:1;color:var(--navy2)}.big span{color:var(--mute);font-size:14px}
@@ -244,6 +248,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
   <div class="top2"><div class="mini" id="miniMasc"></div><div><h2>Você sabia?</h2><p class="sub">O Titi, nosso entregador, conta curiosidades dos produtos e dá dicas para vender mais na sua prateleira.</p></div></div>
   <div class="cur" id="cur"></div>
   <div class="navc"><button type="button" id="curA" aria-label="Curiosidade anterior">←</button><button type="button" id="curP" aria-label="Próxima curiosidade">→</button></div>
+  <div class="jogo"><div class="mj" id="mascJogo"></div><div><h3>Vem brincar com o Titi!</h3><p>Quiz de 10 perguntas sobre doces, Sergipe e a Aguiar. Responda rápido, junte pontos e bata o seu recorde.</p><p id="quizRec" hidden></p></div><button class="btn gold" type="button" data-quiz>🎮 Jogar o quiz</button></div>
 </div></section>
 <section class="rota"><div class="sec wrap rgrid">
   <div><h2>Nossa rota atende a região toda</h2><p class="sub">O Vlamir roda Aracaju e o interior com o carro da Aguiar toda semana, de segunda a sábado.</p>
@@ -271,7 +276,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
   <div class="wrap">
     <div><b style="font-family:Cinzel,serif;color:var(--gold);letter-spacing:.06em">AGUIAR REPRESENTAÇÕES</b>Doces e bomboniere no atacado para o comércio de Aracaju e região.</div>
     <div><b>Atendimento</b><span id="zapTxt">WhatsApp: em breve</span><br><span id="horTxt">Segunda a sexta, das 8h às 18h</span></div>
-    <div><b>Empresa</b><span id="cnpjTxt">CNPJ 43.684.591/0001-76</span><br>Aracaju · SE</div>
+    <div><b>Empresa</b><span id="cnpjTxt">CNPJ 43.684.591/0001-76</span><br>Aracaju · SE<br><button type="button" class="vi" onclick="window.aguiarIntro&&aguiarIntro(true)">Ver a abertura com som</button></div>
   </div>
 </footer>
 <a class="zapf" id="zapf" href="#contato" target="_blank" rel="noopener" aria-label="Tirar dúvidas no WhatsApp" hidden><svg viewBox="0 0 32 32" width="30" height="30" fill="#fff"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-4-.6-5.7-1.6l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5 1-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.3 14.3 0 0 0 5.5 4.8c2 .9 2.8.9 3.8.8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.2-.3-.3-.6-.4z"/></svg></a>
@@ -342,6 +347,8 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 <script src="ilustra.js"></script>
 <script src="capas.js"></script>
 <script src="titi.js"></script>
+<script src="quiz.js"></script>
+<script src="intro.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -553,7 +560,17 @@ const CUR=[
  ['Dica para vender','Doce perto do caixa','Doces pequenos e baratos são compra por impulso. Deixe-os à vista, perto do caixa e na altura dos olhos.'],
  ['Curiosidade','A mandioca é daqui','A mandioca é nativa da América do Sul e já era cultivada pelos povos indígenas muito antes da chegada dos portugueses.'],
  ['Dica para vender','Biscoito com café','Biscoito de goma e café combinam. Deixar os dois próximos na prateleira ajuda a vender os dois.'],
- ['Curiosidade','Por que "quebra-queixo"?','O doce de coco ganhou o apelido pela textura firme e puxa-puxa, que dá trabalho para mastigar.']];
+ ['Curiosidade','Por que "quebra-queixo"?','O doce de coco ganhou o apelido pela textura firme e puxa-puxa, que dá trabalho para mastigar.'],
+ ['Curiosidade','O amendoim nasce enterrado','A flor do amendoim se curva até o chão e a vagem cresce debaixo da terra. E ele nem é castanha: é parente do feijão.'],
+ ['Dica para vender','Biscoito sempre crocante','Ar e umidade amolecem o biscoito de goma. Mantenha os pacotes fechados, longe do sol e da geladeira.'],
+ ['Curiosidade','Romeu e Julieta','Goiabada com queijo ganhou o nome do casal de Shakespeare porque os dois "nunca se separam".'],
+ ['Dica para vender','Monte um combo','Biscoito de goma + doce de banana ou paçoca num preço fechado faz o cliente levar mais de um produto.'],
+ ['Curiosidade','Sergipe, pequeno e gigante','Sergipe é o menor estado do Brasil em área, mas tem comércio em cada esquina. A Aguiar roda mais de 50 bairros.'],
+ ['Curiosidade','Olho de águia','A águia enxerga umas 4 vezes melhor que a gente e vê um coelho a mais de 2 km. Por isso o Titi não erra endereço!'],
+ ['Dica para vender','Fardo fechado rende mais','Comprar por fardo baixa o preço de cada pacote. Com o atacado da loja, a partir de 6 unidades já tem desconto.'],
+ ['Curiosidade','Tapioca e biscoito são primos','A tapioca e o biscoito de goma vêm da mesma goma da mandioca. Muda só o preparo.'],
+ ['Dica para vender','Etiqueta de preço vende','Produto com preço à vista vende mais: o cliente não precisa perguntar. Uma plaquinha simples já ajuda.'],
+ ['Curiosidade','Pé de moleque tem história','Diz a lenda que as doceiras gritavam "pede, moleque!" para os meninos que roubavam os doces do tabuleiro.']];
 $('cur').innerHTML=CUR.map(c=>`<article><span class="${c[0]==='Curiosidade'?'':'dica'}">${esc(c[0])}</span><h3>${esc(c[1])}</h3><p>${esc(c[2])}</p></article>`).join('');
 const passo=d=>{const el=$('cur'),w=(el.firstElementChild?.offsetWidth||300)+14;el.scrollBy({left:d*w,behavior:'smooth'})};
 $('curA').onclick=()=>passo(-1);$('curP').onclick=()=>passo(1);
@@ -567,12 +584,17 @@ const T=p=>window.titi?titi(p):'';const pose=p=>{$('mascB').innerHTML=T(p)};pose
 let tBal=null,bateu=false,ultN=-1;
 function fala(h,ms,p){pose(p||'oi');const b=$('mascB');b.classList.remove('pula');void b.offsetWidth;b.classList.add('pula');$('balT').innerHTML=h;$('bal').hidden=false;clearTimeout(tBal);tBal=setTimeout(()=>{$('bal').hidden=true;pose('oi')},ms||5500)}
 $('balX').onclick=()=>{$('bal').hidden=true;pose('oi')};
-let ci=0;$('mascB').onclick=()=>{const c=CUR[ci++%CUR.length];fala(`<b>${esc(c[1])}</b><br>${esc(c[2])}`,12000,'ideia')};
+let ci=Math.random()*CUR.length|0;
+function curio(){const c=CUR[ci++%CUR.length];fala(`<b>${esc(c[1])}</b><br>${esc(c[2])}<span class="bq"><button type="button" data-mais>Outra curiosidade</button><button type="button" data-quiz>🎮 Jogar o quiz</button></span>`,14000,'ideia')}
+$('mascB').onclick=curio;$('bal').addEventListener('click',e=>{if(e.target.closest('[data-mais]'))curio();if(e.target.closest('[data-quiz]'))$('bal').hidden=true});
+$('mascJogo').innerHTML=T('festa');
+const mostraRec=()=>{try{const r=JSON.parse(localStorage.getItem('aguiar-quiz')||'{}');if(r.melhor){$('quizRec').hidden=false;$('quizRec').innerHTML=`🏆 Seu recorde: <b>${r.melhor} pontos</b>`}}catch(e){}};mostraRec();
+window.__titiQuiz=(pts,novo)=>{mostraRec()};
 window.__fala=(tot,n)=>{if(ultN<0){ultN=n;return}if(n===ultN)return;const sub=n>ultN;ultN=n;if(!sub||!n)return;
   if(minimo&&tot<minimo){bateu=false;fala(`Boa escolha! Faltam <b>${brl(minimo-tot)}</b> para o pedido mínimo. Que tal um kit pronto?`)}
   else if(!bateu){bateu=true;fala('Pedido mínimo batido! Agora é só fechar no carrinho e pagar por Pix ou cartão.',6500,'festa')}};
 window.__comemora=st=>{bateu=true;fala(`Compra efetivada! Obrigado pela confiança${st.nome?', <b>'+esc(String(st.nome))+'</b>':''}. Entrego ${st.entrega?'<b>'+entregaTxt(st).split(' (')[0]+'</b>':'no dia da rota'}.`,9000,'festa')};
-setTimeout(()=>{if($('bal').hidden)fala('Oi! Eu sou o <b>Titi</b>, o entregador da Aguiar. Quer saber quando a gente passa no seu bairro? Digite ali em cima. Toque em mim para ver uma curiosidade.',9000)},2500);
+setTimeout(function oi(){if(document.getElementById('intro')||document.getElementById('quiz'))return setTimeout(oi,1500);if($('bal').hidden)fala('Oi! Eu sou o <b>Titi</b>, o entregador da Aguiar. Quer saber quando a gente passa no seu bairro? Digite ali em cima. Toque em mim para uma curiosidade ou <b>para jogar o meu quiz</b>!<span class="bq"><button type="button" data-quiz>🎮 Jogar o quiz</button></span>',10000)},2500);
 (async()=>{
   try{
     const [p,i]=await Promise.all([rest('loja_produtos?select=*&order=categoria,nome'),rest('loja_info?select=*').catch(()=>[])]);
