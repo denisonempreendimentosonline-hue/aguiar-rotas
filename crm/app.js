@@ -162,7 +162,7 @@ const CAT_PAGAR=['Combustível','Manutenção do carro','Alimentação','Compra 
 
 // ================= navegação =================
 let view=(location.hash||'').slice(1)||'painel';
-const VIEWS=['painel','clientes','funil','dist','pedidos','produtos','compras','fin','cobr','tarefas'];
+const VIEWS=['atend','painel','clientes','funil','dist','pedidos','produtos','compras','fin','cobr','tarefas'];
 if(!VIEWS.includes(view))view='painel';
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>irPara(b.dataset.v)));
 // busca geral
@@ -180,15 +180,15 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
  document.addEventListener('click',e=>{if(!e.target.closest('.srch'))gr.hidden=true});
 
 }
-const TIT={painel:'Visão geral',clientes:'Carteira de clientes',funil:'Novos cadastros',dist:'Distribuidores',pedidos:'Pedidos',produtos:'Produtos',compras:'Notas de entrada',fin:'Financeiro',cobr:'Cobranças',tarefas:'Agenda'};
-const DESC={compras:'Mercadoria que chegou dos fornecedores: estoque, custo e impostos de cada nota.',painel:'Como estão as vendas, a meta do mês e o dinheiro. Escolha o período e baixe o relatório.',clientes:'Comércios que já compram da Aguiar. Mesma lista do app Rota.',funil:'Comércios que ainda não compram: oportunidades de novos clientes.',dist:'Fornecedores de quem a Aguiar compra, e novas marcas para representar.',pedidos:'Todas as vendas: as registradas no app Rota, as digitadas aqui e, depois, as do site.',produtos:'Catálogo da Aguiar. É daqui que o site vai puxar os produtos.',fin:'Onde está o dinheiro, o que entra e sai nas próximas semanas, despesas.',cobr:'Clientes que estão devendo: quem cobrar, quanto e há quanto tempo.',tarefas:'Lembretes do Aguiar: visitas, ligações, amostras, retornos.'};
+const TIT={atend:'Atendimento',painel:'Visão geral',clientes:'Carteira de clientes',funil:'Novos cadastros',dist:'Distribuidores',pedidos:'Pedidos',produtos:'Produtos',compras:'Notas de entrada',fin:'Financeiro',cobr:'Cobranças',tarefas:'Agenda'};
+const DESC={atend:'Conversas do WhatsApp da Aguiar: responda os clientes direto daqui. Pedidos continuam pelo site.',compras:'Mercadoria que chegou dos fornecedores: estoque, custo e impostos de cada nota.',painel:'Como estão as vendas, a meta do mês e o dinheiro. Escolha o período e baixe o relatório.',clientes:'Comércios que já compram da Aguiar. Mesma lista do app Rota.',funil:'Comércios que ainda não compram: oportunidades de novos clientes.',dist:'Fornecedores de quem a Aguiar compra, e novas marcas para representar.',pedidos:'Todas as vendas: as registradas no app Rota, as digitadas aqui e, depois, as do site.',produtos:'Catálogo da Aguiar. É daqui que o site vai puxar os produtos.',fin:'Onde está o dinheiro, o que entra e sai nas próximas semanas, despesas.',cobr:'Clientes que estão devendo: quem cobrar, quanto e há quanto tempo.',tarefas:'Lembretes do Aguiar: visitas, ligações, amostras, retornos.'};
 function irPara(v){view=v;try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}render();window.scrollTo(0,0)}
 function render(){
   $('pgTit').textContent=TIT[view]||'';$('pgDesc').textContent=DESC[view]||'';
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===view)));
   VIEWS.forEach(v=>$('v-'+v).hidden=v!==view);
   $('dlCli').innerHTML=S.cli.map(c=>`<option value="${esc(c.nome)}${c.cod?' · '+esc(c.cod):''}">`).join('');
-  ({painel:vPainel,clientes:vClientes,funil:vFunil,dist:vDist,pedidos:vPedidos,produtos:vProdutos,compras:vCompras,fin:vFin,cobr:vCobr,tarefas:vTarefas})[view]();
+  ({atend:vAtend,painel:vPainel,clientes:vClientes,funil:vFunil,dist:vDist,pedidos:vPedidos,produtos:vProdutos,compras:vCompras,fin:vFin,cobr:vCobr,tarefas:vTarefas})[view]();
 }
 const chips=(id,opts,cur)=>`<div class="chips" id="${id}">${opts.map(([v,l])=>`<button class="chip" data-v="${esc(v)}" aria-pressed="${v===cur}">${esc(l)}</button>`).join('')}</div>`;
 const onChips=(id,fn)=>{const el=$(id);if(el)el.querySelectorAll('.chip').forEach(b=>b.onclick=()=>fn(b.dataset.v))};
@@ -1176,6 +1176,220 @@ function dlgPromessa(x){
 
 // ================= TAREFAS =================
 let fTar='abertas';
+// ================= ATENDIMENTO (WhatsApp Business) =================
+// Caixa de entrada do WhatsApp da Aguiar dentro do CRM. As mensagens chegam pela Edge Function "whatsapp"
+// (webhook da Meta) e ficam em wa_conversas / wa_mensagens. Responder só funciona no app próprio (login
+// do Supabase): no artifact do claude.ai a tela só mostra as conversas.
+// Regra do negócio: o WhatsApp é para dúvidas; pedidos são feitos no site (resposta pronta "Pedido pelo site").
+const WA_RESP=['Olá! Aqui é da Aguiar Representações. Como posso ajudar?','Os pedidos são feitos pelo nosso site: https://aguiardistribuicao.com.br . Lá você vê os preços, o estoque e o dia de entrega do seu bairro.','O pedido mínimo no site é de R$ 100,00.','Vou verificar e já te retorno.','Obrigado pela preferência! Qualquer dúvida é só chamar.'];
+const WA_MOD=[{nome:'aguiar_retorno',idioma:'pt_BR',texto:'Olá, {{1}}! Aqui é da Aguiar Representações. Estamos retomando o seu atendimento. Pode responder por aqui?'},{nome:'aguiar_entrega',idioma:'pt_BR',texto:'Olá, {{1}}! Seu pedido {{2}} sai para entrega {{3}}. Qualquer dúvida, responda esta mensagem.'},{nome:'aguiar_cobranca',idioma:'pt_BR',texto:'Olá, {{1}}! Lembrete da Aguiar Representações: a conta de {{2}} vence em {{3}}. Se já pagou, desconsidere.'}];
+let WA={ok:null,conv:[],msgs:[],sel:null,filtro:'abertas',busca:'',st:null,cfg:{},carregando:false,mob:'lista'},waTimer=null;
+const waCfg=()=>({pagos:WA.cfg.pagos||{},numero:WA.cfg.numero||'',respostas:(WA.cfg.respostas&&WA.cfg.respostas.length)?WA.cfg.respostas:WA_RESP,modelos:(WA.cfg.modelos&&WA.cfg.modelos.length)?WA.cfg.modelos:WA_MOD});
+const waTel=t=>{const d=tel(t);if(d.length>=12&&d.startsWith('55')){const n=d.slice(4);return'('+d.slice(2,4)+') '+(n.length===9?n.slice(0,5)+'-'+n.slice(5):n.slice(0,4)+'-'+n.slice(4))}return d};
+const waJanela=c=>c&&c.ultima_entrada_em?(Date.now()-Date.parse(c.ultima_entrada_em))<864e5:false;
+const waResta=c=>{if(!waJanela(c))return'';const m=Math.max(0,Math.round((864e5-(Date.now()-Date.parse(c.ultima_entrada_em)))/6e4));return m>=60?Math.floor(m/60)+' h':m+' min'};
+const waHora=iso=>{if(!iso)return'';const d=new Date(iso),h=new Date();return d.toDateString()===h.toDateString()?pad(d.getHours())+':'+pad(d.getMinutes()):pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+const waNome=c=>c.cliente_id&&cliPor(c.cliente_id)?cliPor(c.cliente_id).nome:c.prospect_id&&S.pro.find(p=>p.id===c.prospect_id)?S.pro.find(p=>p.id===c.prospect_id).nome:(c.nome||waTel(c.telefone));
+function waDemo(){const m=n=>new Date(Date.now()-n*6e4).toISOString();const c3=S.cli[2]||{},c7=S.cli[6]||{};
+  const conv=[{id:'w1',telefone:'5579999100003',nome:'Zé do Mercadinho',cliente_id:c3.id,status:'aberta',ultima_msg:'Tem bolachinha Rio Real 35g pra amanhã?',ultima_em:m(4),ultima_entrada_em:m(4),nao_lidas:2},
+   {id:'w2',telefone:'5579988776655',nome:'Padaria Nova Esperança',status:'aberta',ultima_msg:'Vocês entregam no Santa Maria?',ultima_em:m(52),ultima_entrada_em:m(52),nao_lidas:1},
+   {id:'w3',telefone:'5579999100007',nome:'Dona Cida',cliente_id:c7.id,status:'resolvida',ultima_msg:'Obrigado pela preferência! Qualquer dúvida é só chamar.',ultima_em:m(60*30),ultima_entrada_em:m(60*31),nao_lidas:0}];
+  const msgs={w1:[{id:'a1',direcao:'in',texto:'Bom dia! Aqui é o Zé',em:m(9),status:'recebida'},{id:'a2',direcao:'out',texto:'Olá! Aqui é da Aguiar Representações. Como posso ajudar?',em:m(8),status:'lida',enviado_por:'vlamir'},{id:'a3',direcao:'in',texto:'Tem bolachinha Rio Real 35g pra amanhã?',em:m(4),status:'recebida'},{id:'a4',direcao:'in',tipo:'image',texto:'foto da prateleira',midia:{id:'x'},em:m(4),status:'recebida'}],
+   w2:[{id:'b1',direcao:'in',texto:'Vocês entregam no Santa Maria?',em:m(52),status:'recebida'}],
+   w3:[{id:'c1',direcao:'in',texto:'Chegou certinho, obrigada',em:m(60*31),status:'recebida'},{id:'c2',direcao:'out',texto:'Obrigado pela preferência! Qualquer dúvida é só chamar.',em:m(60*30),status:'entregue'}]};
+  return{conv,msgs}}
+let waDemoDados=null;
+async function waCarregar(soLista){
+  if(DEMO){if(!waDemoDados)waDemoDados=waDemo();WA.ok=true;WA.conv=waDemoDados.conv;WA.msgs=WA.sel?(waDemoDados.msgs[WA.sel]||[]):[];WA.st={token:true,phone_id:true,app_secret:true,verify_token:true,demo:true};WA.uso={servico:37,modelo:0};return}
+  try{
+    const r=await one(`select json_build_object('conv',(select coalesce(json_agg(c order by c.ultima_em desc nulls last),'[]') from (select * from wa_conversas order by ultima_em desc nulls last limit 300) c),'cfg',coalesce((select data from config where id='whatsapp'),'{}'::jsonb),'uso',(select json_build_object('servico',count(*) filter (where tipo<>'template'),'modelo',count(*) filter (where tipo='template')) from wa_mensagens where direcao='out' and status<>'falhou' and em>=date_trunc('month',now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo')${WA.sel&&!soLista?`,'msgs',(select coalesce(json_agg(m order by m.em),'[]') from (select id,wa_id,direcao,tipo,texto,midia,status,erro,enviado_por,em from wa_mensagens where conversa_id=${L(WA.sel)} order by em desc limit 300) m)`:''}) x`);
+    const x=(r&&r.x)||{};WA.ok=true;WA.conv=x.conv||[];WA.cfg=x.cfg||{};WA.uso=x.uso||{};if(x.msgs)WA.msgs=x.msgs;
+  }catch(e){if(/wa_conversas|does not exist|não existe/i.test(String(e.message||'')))WA.ok=false;else throw e}
+  if(sb&&WA.st===null){try{const{data,error}=await sb.rpc('whatsapp_status');WA.st=error?{}:(data||{})}catch(e){WA.st={}}}
+}
+async function waFn(body){
+  if(DEMO)throw new Error('Modo de exemplo: nada foi enviado.');
+  if(!sb)throw new Error('Para responder, abra o CRM pelo app próprio (aguiardistribuicao.com.br/crm) com seu e-mail e senha.');
+  const{data,error}=await sb.functions.invoke('whatsapp',{body});
+  if(error){let m=error.message;try{const j=await error.context.json();m=j.erro||m}catch(x){}throw new Error(m)}
+  if(data&&data.erro)throw new Error(data.erro);return data;
+}
+async function vAtend(){
+  const el=$('v-atend');
+  if(WA.ok===null){el.innerHTML='<p class="sub">Carregando conversas…</p>';try{await waCarregar()}catch(e){el.innerHTML=`<div class="warn">${esc(errMsg(e))}</div>`;return}if(view!=='atend')return}
+  const ligado=WA.st&&WA.st.token&&WA.st.phone_id;
+  el.innerHTML=`${WA.ok===false?`<div class="warn"><b>Falta ativar no banco.</b> A estrutura do atendimento (conversas e mensagens) ainda não foi criada no Supabase. Peça ao Claude para aplicar o arquivo <code>supabase/migrations/20261219_whatsapp.sql</code>. Para ver como fica, use "Ver com dados de exemplo" na tela de entrada.</div>`:''}
+  ${WA.ok&&!ligado&&!DEMO?`<div class="warn"><b>WhatsApp ainda não ligado.</b> As conversas aparecem aqui assim que a conta da Meta for conectada. Veja o passo a passo em "Ligar o WhatsApp", no fim desta página.</div>`:''}
+  <div class="wa ${WA.mob==='chat'&&WA.sel?'chat':''}">
+    <div class="wa-l">
+      <div class="row" style="gap:6px"><input id="waBusca" placeholder="Buscar nome ou número" value="${esc(WA.busca)}" style="flex:1"><button class="btn sm pri" id="waNova" title="Começar conversa com um cliente"><i class="ti ti-plus" aria-hidden="true"></i>Nova</button></div>
+      ${chips('waFil',[['abertas','Abertas'],['naolidas','Não lidas'],['todas','Todas']],WA.filtro)}
+      <div id="waLista" class="wa-lista"></div>
+    </div>
+    <div class="wa-c" id="waChat"></div>
+  </div>
+  <div class="grid2" style="margin-top:16px"><div class="box" id="waCfgBox"></div><div class="box" id="waRespBox"></div></div>`;
+  $('waBusca').oninput=e=>{WA.busca=e.target.value;waLista()};
+  onChips('waFil',v=>{WA.filtro=v;document.querySelectorAll('#waFil .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));waLista()});
+  $('waNova').onclick=waNova;
+  waLista();waChat();waBoxCfg();waBoxResp();
+  clearInterval(waTimer);
+  if(WA.ok&&!DEMO)waTimer=setInterval(async()=>{if(view!=='atend'||document.hidden){if(view!=='atend')clearInterval(waTimer);return}
+    if(WA.carregando)return;WA.carregando=true;const n0=WA.msgs.length;try{await waCarregar();waLista();if(WA.msgs.length!==n0)waMsgs()}catch(e){}WA.carregando=false},8000);
+}
+function waLista(){const box=$('waLista');if(!box)return;const q=String(WA.busca||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  let l=WA.conv.filter(c=>WA.filtro==='todas'||(WA.filtro==='naolidas'?c.nao_lidas>0:c.status!=='resolvida'));
+  if(q)l=l.filter(c=>(waNome(c)+' '+c.telefone).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q));
+  box.innerHTML=l.length?l.map(c=>{const n=waNome(c);return`<button class="wa-it${c.id===WA.sel?' sel':''}" data-c="${esc(c.id)}"><span class="av">${esc(n.slice(0,2).toUpperCase())}</span><span class="wa-tx"><b>${esc(n)}</b><span class="sub">${esc(c.ultima_msg||'')}</span></span><span class="wa-mt"><small>${waHora(c.ultima_em)}</small>${c.nao_lidas>0?`<em>${c.nao_lidas}</em>`:''}</span></button>`}).join(''):`<div class="empty">${WA.conv.length?'Nenhuma conversa neste filtro.':'Nenhuma conversa ainda. Quando um cliente mandar mensagem para o WhatsApp da Aguiar, ela aparece aqui.'}</div>`;
+  box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>waAbrir(b.dataset.c));
+}
+async function waAbrir(id){WA.sel=id;WA.mob='chat';WA.msgs=[];$('v-atend').querySelector('.wa').classList.add('chat');waLista();waChat();
+  try{await waCarregar();waLista();waMsgs()}catch(e){toast(errMsg(e))}
+  const c=WA.conv.find(x=>x.id===id);
+  if(c&&c.nao_lidas>0){c.nao_lidas=0;waLista();if(DEMO)return;
+    if(sb)waFn({acao:'lida',conversa_id:id}).catch(()=>{});else sql(`update wa_conversas set nao_lidas=0 where id=${L(id)}`).catch(()=>{})}
+}
+function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x.id===WA.sel);
+  if(!c){box.innerHTML='<div class="empty" style="margin:auto">Escolha uma conversa ao lado.</div>';return}
+  const cli=c.cliente_id&&cliPor(c.cliente_id),pro=c.prospect_id&&S.pro.find(p=>p.id===c.prospect_id),jan=waJanela(c),R=waCfg();
+  const deve=cli?S.fin.filter(f=>f.tipo==='receber'&&f.cliente_id===cli.id&&aberto(f)).reduce((s,f)=>s+(+f.valor||0),0):0;
+  box.innerHTML=`<div class="wa-h"><button class="btn sm wa-volta" id="waVolta" aria-label="Voltar para a lista"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+    <div style="flex:1"><b>${esc(waNome(c))}</b><div class="sub">${esc(waTel(c.telefone))}${c.nome&&cli?' · perfil: '+esc(c.nome):''}</div>
+    <div>${cli?`<span class="tag ok">Cliente${cli.bairro?' · '+esc(cli.bairro):''}</span>${cli.ultVenda?`<span class="tag">última compra ${fd(cli.ultVenda)}</span>`:''}${deve>0?`<span class="tag bad">em aberto ${brl(deve)}</span>`:''}`:pro?'<span class="tag g">Novo cadastro</span>':'<span class="tag">Não vinculado</span>'}${c.status==='resolvida'?'<span class="tag ok">resolvida</span>':''}</div></div>
+    <div class="row" style="gap:6px;justify-content:flex-end">${cli?`<button class="btn sm" id="waFicha"><i class="ti ti-id" aria-hidden="true"></i>Ficha</button>`:pro?`<button class="btn sm" id="waFicha"><i class="ti ti-id" aria-hidden="true"></i>Cadastro</button>`:''}
+    <button class="btn sm" id="waVinc"><i class="ti ti-link" aria-hidden="true"></i>${cli||pro?'Trocar vínculo':'Vincular'}</button>
+    <button class="btn sm" id="waRes">${c.status==='resolvida'?'Reabrir':'<i class="ti ti-check" aria-hidden="true"></i>Resolver'}</button></div></div>
+  <div class="wa-m" id="waMsgs"></div>
+  <div class="wa-f">${jan?`<div class="sub" style="margin-bottom:6px"><i class="ti ti-clock" aria-hidden="true"></i> Pode responder livremente por mais ${waResta(c)}.</div>`:(R.pagos.ligado?`<div class="warn" style="margin:0 0 8px">Passou de 24 h desde a última mensagem do cliente. Agora só dá para mandar um <b>modelo aprovado</b> (pago, cerca de R$ 0,05). Quando ele responder, volta a ser grátis.</div>`:`<div class="warn" style="margin:0 0 8px">Passou de 24 h desde a última mensagem do cliente. Para <b>não ter custo</b>, a mensagem paga está desligada. Peça para ele chamar a Aguiar: toque em <b>Convidar pelo meu WhatsApp</b> e mande pelo seu celular. Quando ele responder aqui, volta a ser grátis.</div>`)}
+    <div class="chips" id="waRP">${R.respostas.map((t,i)=>`<button class="chip" data-r="${i}" title="${esc(t)}">${esc(t.length>34?t.slice(0,32)+'…':t)}</button>`).join('')}</div>
+    <div class="row" style="gap:8px;align-items:flex-end"><textarea id="waTxt" rows="2" placeholder="${jan?'Escreva a resposta':(R.pagos.ligado?'Janela fechada: use Modelo':'Janela fechada: use o convite')}" style="flex:1;min-height:48px" ${jan?'':'disabled'}></textarea>
+    ${R.pagos.ligado?`<button class="btn" id="waMod" title="Mensagem paga: modelo aprovado pela Meta"><i class="ti ti-template" aria-hidden="true"></i>Modelo</button>`:jan?'':`<button class="btn" id="waConv" title="Abre o seu WhatsApp com um convite pronto (grátis)"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>Convidar pelo meu WhatsApp</button>`}
+    <button class="btn pri" id="waEnv" ${jan?'':'disabled'}><i class="ti ti-send" aria-hidden="true"></i>Enviar</button></div></div>`;
+  waMsgs();
+  $('waVolta').onclick=()=>{WA.mob='lista';$('v-atend').querySelector('.wa').classList.remove('chat')};
+  if($('waFicha'))$('waFicha').onclick=()=>cli?fichaCliente(cli.id):dlgProspect(pro);
+  $('waVinc').onclick=()=>waVincular(c);
+  $('waRes').onclick=()=>waResolver(c);
+  if($('waMod'))$('waMod').onclick=()=>waModelo(c);
+  if($('waConv'))$('waConv').onclick=()=>waConvite(c.telefone,waNome(c));
+  box.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const t=$('waTxt');if(t.disabled)return;t.value=(t.value?t.value+' ':'')+R.respostas[+b.dataset.r];t.focus()});
+  const env=async()=>{const t=$('waTxt'),txt=t.value.trim();if(!txt)return;$('waEnv').disabled=true;
+    try{if(DEMO){WA.msgs.push({id:'d'+Date.now(),direcao:'out',texto:txt,em:new Date().toISOString(),status:'enviada'});t.value='';waMsgs();toast('Modo de exemplo: nada foi enviado de verdade.');return}
+      await waFn({acao:'enviar',conversa_id:c.id,texto:txt});t.value='';await waCarregar();waLista();waMsgs()}
+    catch(e){toast(e.message||String(e),6000)}finally{$('waEnv').disabled=!waJanela(c)}};
+  $('waEnv').onclick=env;
+  $('waTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!/Android|iPhone/i.test(navigator.userAgent)){e.preventDefault();env()}});
+}
+const WA_ST={enviando:'⏳',enviada:'✓',entregue:'✓✓',lida:'✓✓',falhou:'⚠'};
+function waMsgs(){const box=$('waMsgs');if(!box)return;let dia='';
+  box.innerHTML=WA.msgs.length?WA.msgs.map(m=>{const d=String(m.em).slice(0,10);const sep=d!==dia?(dia=d,`<div class="wa-dia">${fd(new Date(m.em).toISOString().slice(0,10))===fd(hoje())?'Hoje':new Date(m.em).toLocaleDateString('pt-BR')}</div>`):'';
+    const mid=m.midia&&m.midia.id?`<button class="lnk wa-md" data-md="${esc(m.midia.id)}" data-mime="${esc(m.midia.mime||'')}"><i class="ti ti-${m.tipo==='image'?'photo':m.tipo==='audio'?'microphone':m.tipo==='video'?'video':'file'}" aria-hidden="true"></i> ${m.tipo==='image'?'Ver foto':m.tipo==='audio'?'Ouvir áudio':m.tipo==='video'?'Ver vídeo':'Abrir arquivo'}${m.midia.nome?' · '+esc(m.midia.nome):''}</button>`:'';
+    return`${sep}<div class="wa-b ${m.direcao==='out'?'out':'in'}${m.status==='falhou'?' err':''}">${m.tipo==='template'?'<small class="sub">Modelo</small><br>':''}${mid}${m.texto?`<div>${esc(m.texto).replace(/\n/g,'<br>').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>`:''}<small class="wa-t">${waHora(m.em)}${m.direcao==='out'?` <span class="${m.status==='lida'?'lida':''}" title="${esc(m.status)}">${WA_ST[m.status]||''}</span>`:''}${m.enviado_por?' · '+esc(String(m.enviado_por).split('@')[0]):''}</small>${m.erro?`<small class="wa-t" style="color:var(--bad)">${esc(m.erro)}</small>`:''}</div>`}).join(''):'<div class="sub" style="margin:auto">Sem mensagens.</div>';
+  box.scrollTop=box.scrollHeight;
+  box.querySelectorAll('[data-md]').forEach(b=>b.onclick=async()=>{if(DEMO){toast('Modo de exemplo: sem arquivo.');return}if(!sb){toast('Abra pelo app próprio para ver arquivos.');return}
+    b.disabled=true;try{const{data:s}=await sb.auth.getSession();const r=await fetch(window.AGUIAR_CONFIG.supabaseUrl+'/functions/v1/whatsapp',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.session.access_token,apikey:window.AGUIAR_CONFIG.supabaseKey},body:JSON.stringify({acao:'midia',id:b.dataset.md})});
+      if(!r.ok)throw new Error((await r.json().catch(()=>({}))).erro||'Não foi possível baixar');const u=URL.createObjectURL(await r.blob());window.open(u,'_blank')}catch(e){toast(e.message)}b.disabled=false});
+}
+function waVincular(c){
+  abrirDlg(`${cab('Vincular conversa',esc(waTel(c.telefone))+(c.nome?' · '+esc(c.nome):''))}<div class="in">
+    <label for="waCli">Cliente da carteira</label><input id="waCli" list="dlCli" placeholder="Digite o nome ou o código" autocomplete="off">
+    <div class="row" style="margin-top:12px;gap:8px"><button class="btn pri" id="waVOk">Vincular ao cliente</button>${c.cliente_id||c.prospect_id?'<button class="btn" id="waVTira">Tirar vínculo</button>':''}</div>
+    <h3 style="margin-top:22px">Ainda não é cliente?</h3><p class="note">Cadastra este contato em Novos cadastros (comércio que ainda não compra).</p>
+    <label for="waPNome">Nome do comércio</label><input id="waPNome" value="${esc(c.nome||'')}"><label for="waPBai">Bairro</label><input id="waPBai">
+    <div class="row" style="margin-top:12px"><button class="btn" id="waPOk">Cadastrar como novo cadastro</button></div></div>`);
+  const grava=async o=>{if(DEMO){Object.assign(c,o);fechar();waLista();waChat();toast('Modo de exemplo: nada foi salvo.');return}
+    try{await sql(upd('wa_conversas',c.id,o));Object.assign(c,o);fechar();waLista();waChat();toast('Conversa vinculada.')}catch(e){toast(errMsg(e),6000)}};
+  $('waVOk').onclick=()=>{const v=val('waCli'),cod=v.split(' · ').pop();const cl=S.cli.find(x=>x.nome===v.split(' · ')[0]&&(!v.includes(' · ')||String(x.cod)===cod))||S.cli.find(x=>x.nome===v);if(!cl){toast('Escolha um cliente da lista.');return}grava({cliente_id:cl.id,prospect_id:null})};
+  if($('waVTira'))$('waVTira').onclick=()=>grava({cliente_id:null,prospect_id:null});
+  $('waPOk').onclick=async()=>{const nome=val('waPNome');if(!nome){toast('Digite o nome do comércio.');return}
+    if(DEMO){grava({prospect_id:'demo'});return}
+    const id='p'+Date.now().toString(36);
+    try{await sql(`insert into prospects(id,data) values(${L(id)},${J({id,nome,bairro:val('waPBai')||null,tel:c.telefone,status:'novo',etapa:'contato',desde:hoje(),fonte:'WhatsApp'})})`);await carregar(['pro']);await grava({prospect_id:id,cliente_id:null})}catch(e){toast(errMsg(e),6000)}};
+}
+async function waResolver(c){const novo=c.status==='resolvida'?'aberta':'resolvida';
+  if(DEMO){c.status=novo;waLista();waChat();return}
+  try{const q=[upd('wa_conversas',c.id,{status:novo,nao_lidas:0})];
+    if(novo==='resolvida'&&c.cliente_id)q.push(ins('crm_interacoes',{cliente_id:c.cliente_id,tipo:'whatsapp',resumo:'Atendimento pelo WhatsApp: '+String(c.ultima_msg||'').slice(0,120)}).replace(/ returning id$/,''));
+    await sql(q.join(';\n'));c.status=novo;c.nao_lidas=0;waLista();waChat();toast(novo==='resolvida'?'Conversa resolvida.':'Conversa reaberta.');if(novo==='resolvida'&&c.cliente_id)carregar(['int']).catch(()=>{})}catch(e){toast(errMsg(e),6000)}}
+function waModelo(c,telefone){const M=waCfg().modelos;const nomeC=c?waNome(c):'';
+  abrirDlg(`${cab('Enviar modelo aprovado',c?esc(nomeC)+' · '+esc(waTel(c.telefone)):esc(waTel(telefone)))}<div class="in">
+    <p class="note">Modelos são mensagens que a Meta aprova antes. Servem para falar com o cliente quando ele não escreveu nas últimas 24 h. Cada modelo é criado no Gerenciador do WhatsApp com <b>o mesmo nome</b> daqui.</p>
+    <label for="waMN">Modelo</label><select id="waMN">${M.map((m,i)=>`<option value="${i}">${esc(m.nome)}</option>`).join('')}</select>
+    <div id="waMV"></div><label>Prévia</label><div class="card" id="waMP" style="white-space:pre-wrap"></div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="waMOk"><i class="ti ti-send" aria-hidden="true"></i>Enviar modelo</button></div></div>`);
+  const nv=t=>Math.max(0,...[...String(t).matchAll(/\{\{(\d+)\}\}/g)].map(x=>+x[1]));
+  const desenha=()=>{const m=M[+$('waMN').value];const n=nv(m.texto);$('waMV').innerHTML=Array.from({length:n},(_,i)=>`<label for="waV${i}">Variável {{${i+1}}}</label><input id="waV${i}" value="${i===0?esc(nomeC.split(' ')[0]||''):''}">`).join('');
+    const prev=()=>{$('waMP').textContent=m.texto.replace(/\{\{(\d+)\}\}/g,(_,k)=>val('waV'+(k-1))||'{{'+k+'}}')};prev();$('waMV').querySelectorAll('input').forEach(i=>i.oninput=prev)};
+  $('waMN').onchange=desenha;desenha();
+  $('waMOk').onclick=async()=>{const m=M[+$('waMN').value];const vars=Array.from({length:nv(m.texto)},(_,i)=>val('waV'+i));if(vars.some(v=>!v)){toast('Preencha todas as variáveis.');return}
+    $('waMOk').disabled=true;
+    try{await waFn({acao:'modelo',...(c?{conversa_id:c.id}:{telefone}),nome:m.nome,idioma:m.idioma||'pt_BR',variaveis:vars,previa:$('waMP').textContent});fechar();toast('Modelo enviado.');await waCarregar();if(!c){const n=WA.conv.find(x=>x.telefone===tel(telefone));if(n)WA.sel=n.id}vAtend()}
+    catch(e){toast(e.message||String(e),6000);$('waMOk').disabled=false}};
+}
+function waNova(){
+  abrirDlg(`${cab('Nova conversa','Começa sempre com um modelo aprovado: a Meta não deixa a empresa puxar conversa com texto livre.')}<div class="in">
+    <label for="waNC">Cliente</label><input id="waNC" list="dlCli" placeholder="Digite o nome ou o código" autocomplete="off">
+    <label for="waNT">ou número com DDD</label><input id="waNT" inputmode="tel" placeholder="79 99999-9999">
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="waNOk">Continuar</button></div></div>`);
+  $('waNC').oninput=()=>{const v=val('waNC');const cl=S.cli.find(x=>v.startsWith(x.nome)&&x.tel);if(cl)$('waNT').value=cl.tel};
+  $('waNOk').onclick=()=>{let t=tel(val('waNT'));if(t.length<10){toast('Digite o número com DDD.');return}if(!t.startsWith('55'))t='55'+t;
+    const ja=WA.conv.find(c=>c.telefone===t||c.telefone.slice(-8)===t.slice(-8));if(ja){fechar();WA.sel=ja.id;vAtend().then(()=>waAbrir(ja.id));return}
+    if(waCfg().pagos.ligado)waModelo(null,t);else{fechar();waConvite(t,val('waNC').split(' · ')[0])}};
+}
+// Jeito grátis de puxar conversa: abre o WhatsApp de quem está usando o CRM com um convite pronto.
+// O cliente chama o número da Aguiar e a janela de 24 h abre sem custo.
+function waConvite(telefone,nome){const n=tel(waCfg().numero);const pn=String(nome||'').split(' ')[0];
+  const txt=`Olá${pn?', '+pn:''}! Aqui é da Aguiar Representações. Agora temos um WhatsApp só para atendimento${n?': https://wa.me/'+(n.startsWith('55')?n:'55'+n):''}. Salve o número e mande um "oi" por lá para falar com a gente. Os pedidos continuam pelo site: https://aguiardistribuicao.com.br`;
+  if(!n)toast('Dica: toque em "Testar conexão" no quadro Ligar o WhatsApp para o convite levar o número da Aguiar.',6000);
+  window.open(wa(telefone)+'?text='+encodeURIComponent(txt),'_blank')}
+function waBoxCfg(){const b=$('waCfgBox');if(!b)return;const st=WA.st||{};const url=(window.AGUIAR_CONFIG&&window.AGUIAR_CONFIG.supabaseUrl||'https://'+PID+'.supabase.co')+'/functions/v1/whatsapp';
+  const it=(k,l)=>`<li><span>${l}</span>${st[k]?'<span class="tag ok">salvo</span>':'<span class="tag bad">falta</span>'}</li>`;
+  b.innerHTML=`<h3>Ligar o WhatsApp</h3>${DEMO?'<p class="sub">Modo de exemplo.</p>':''}
+    <ul class="mlist">${it('token','Token permanente da Meta')}${it('phone_id','ID do número de telefone')}${it('waba_id','ID da conta do WhatsApp Business')}${it('app_secret','Chave secreta do app')}${it('verify_token','Senha do webhook')}</ul>
+    <h3 style="margin-top:14px">Custo deste mês</h3>
+    <ul class="mlist"><li><span>Respostas (grátis até 1.000)</span><b>${(WA.uso&&WA.uso.servico)||0} de 1.000</b></li><li><span>Mensagens pagas (modelos)</span><b>${(WA.uso&&WA.uso.modelo)||0}${waCfg().pagos.ligado?' de '+(+waCfg().pagos.limite||0):''} · cerca de ${brl(((WA.uso&&WA.uso.modelo)||0)*0.05)}</b></li></ul>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="waPag" style="width:auto;min-height:0" ${waCfg().pagos.ligado?'checked':''}> Permitir mensagens pagas (puxar conversa fora das 24 h)</label>
+    <div id="waPagL" ${waCfg().pagos.ligado?'':'hidden'}><label for="waPagN">Limite por mês</label><input id="waPagN" inputmode="numeric" value="${esc(waCfg().pagos.limite??20)}" style="max-width:120px"><p class="note">Cada uma custa cerca de R$ 0,05 (aviso de entrega, cobrança). Passou do limite, o CRM não deixa enviar.</p></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="waPagOk" type="button">Salvar</button></div>
+    <p class="note">Desligado = custo zero: o CRM responde quem chamou e, para chamar alguém, usa o convite pelo seu WhatsApp.</p>
+    <p class="note">Endereço do webhook (colar no app da Meta, em WhatsApp, Configuração):<br><code style="word-break:break-all">${esc(url)}</code> <button class="btn sm" id="waCopia" type="button">Copiar</button></p>
+    ${sb?`<details${st.token?'':' open'}><summary class="lnk" style="margin:6px 0">${st.token?'Trocar os dados de acesso':'Salvar os dados de acesso'}</summary>
+      <p class="note">Tudo vai direto para o cofre do banco e não aparece mais aqui. Deixe em branco o que não quer trocar.</p>
+      <label for="waKTok">Token permanente</label><input id="waKTok" type="password" autocomplete="off" spellcheck="false">
+      <div class="f2"><div><label for="waKPh">ID do número</label><input id="waKPh" inputmode="numeric" autocomplete="off"></div><div><label for="waKWa">ID da conta (WABA)</label><input id="waKWa" inputmode="numeric" autocomplete="off"></div></div>
+      <label for="waKSec">Chave secreta do app (App Secret)</label><input id="waKSec" type="password" autocomplete="off" spellcheck="false">
+      <label for="waKVer">Senha do webhook (Verify token)</label><div class="row" style="gap:6px"><input id="waKVer" autocomplete="off" style="flex:1"><button class="btn sm" id="waKGer" type="button">Gerar</button></div>
+      <div class="row" style="margin-top:12px;gap:8px"><button class="btn pri" id="waKOk" type="button">Salvar no cofre</button><button class="btn" id="waKTes" type="button"${st.token?'':' disabled'}>Testar conexão</button></div></details>`
+    :`<p class="note">Para salvar o token da Meta, abra o CRM pelo app próprio (aguiardistribuicao.com.br/crm). Por aqui ele passaria pelo chat.</p>`}`;
+  $('waPag').onchange=()=>{$('waPagL').hidden=!$('waPag').checked};
+  $('waPagOk').onclick=async()=>{const pagos={ligado:$('waPag').checked,limite:Math.max(0,Math.round(numIn($('waPagN').value)||0))};
+    if(DEMO){WA.cfg={...WA.cfg,pagos};waBoxCfg();waChat();toast('Modo de exemplo: nada foi salvo.');return}
+    try{await sql(`insert into config(id,data) values ('whatsapp',${J({pagos})}) on conflict (id) do update set data=coalesce(config.data,'{}'::jsonb)||excluded.data`);WA.cfg={...WA.cfg,pagos};waBoxCfg();waChat();toast(pagos.ligado?'Mensagens pagas liberadas até '+pagos.limite+' por mês.':'Mensagens pagas desligadas: custo zero.')}catch(e){toast(errMsg(e),6000)}};
+  $('waCopia').onclick=()=>navigator.clipboard.writeText(url).then(()=>toast('Endereço copiado.')).catch(()=>{});
+  if(!sb)return;
+  $('waKGer').onclick=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);$('waKVer').value='aguiar-'+[...a].map(x=>x.toString(36).padStart(2,'0')).join('').slice(0,24);toast('Copie esta senha: ela vai também no app da Meta.')};
+  $('waKOk').onclick=async()=>{const cfg={token:val('waKTok'),phone_id:val('waKPh'),waba_id:val('waKWa'),app_secret:val('waKSec'),verify_token:val('waKVer')};
+    if(!Object.values(cfg).some(Boolean)){toast('Preencha pelo menos um campo.');return}
+    if(cfg.phone_id&&!/^\d{6,}$/.test(cfg.phone_id)){toast('O ID do número tem só dígitos.');return}
+    $('waKOk').disabled=true;try{const{error}=await sb.rpc('whatsapp_salvar_config',{cfg});if(error)throw error;WA.st=null;await waCarregar();waBoxCfg();vAtend();toast('Salvo no cofre.')}catch(e){toast('Não foi possível salvar: '+String(e.message||e).slice(0,140),6000);$('waKOk').disabled=false}};
+  $('waKTes').onclick=async()=>{$('waKTes').disabled=true;try{const r=await waFn({acao:'testar'});if(r.numero&&tel(r.numero)!==tel(waCfg().numero)){sql(`insert into config(id,data) values ('whatsapp',${J({numero:tel(r.numero)})}) on conflict (id) do update set data=coalesce(config.data,'{}'::jsonb)||excluded.data`).then(()=>{WA.cfg={...WA.cfg,numero:tel(r.numero)}}).catch(()=>{})}toast('Conectado: '+(r.nome||'')+' '+(r.numero||'')+(r.qualidade?' · qualidade '+r.qualidade:''),7000)}catch(e){toast(e.message,7000)}$('waKTes').disabled=false};
+}
+function waBoxResp(){const b=$('waRespBox');if(!b)return;const R=waCfg();
+  b.innerHTML=`<h3>Respostas prontas e modelos</h3><p class="note">Respostas prontas aparecem como botões em cima da caixa de texto. Modelos são as mensagens aprovadas pela Meta para quando passou de 24 h.</p>
+    <ul class="mlist">${R.respostas.map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ul>
+    <h3 style="margin-top:14px">Modelos</h3><ul class="mlist">${R.modelos.map(m=>`<li><span><b style="color:var(--ink)">${esc(m.nome)}</b><br>${esc(m.texto)}</span></li>`).join('')}</ul>
+    <div class="row" style="margin-top:10px"><button class="btn" id="waREd">Editar</button></div>`;
+  $('waREd').onclick=()=>{abrirDlg(`${cab('Respostas prontas e modelos')}<div class="in">
+    <label for="waRT">Respostas prontas (uma por linha)</label><textarea id="waRT" rows="7">${esc(R.respostas.join('\n'))}</textarea>
+    <label for="waMT">Modelos (um por linha: nome | texto). Use {{1}}, {{2}}… onde entra o nome, a data etc.</label><textarea id="waMT" rows="6">${esc(R.modelos.map(m=>m.nome+' | '+m.texto).join('\n'))}</textarea>
+    <p class="note">O nome do modelo tem que ser igual ao cadastrado na Meta (letras minúsculas, números e _).</p>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="waROk">Salvar</button></div></div>`);
+    $('waROk').onclick=async()=>{const respostas=$('waRT').value.split('\n').map(s=>s.trim()).filter(Boolean);
+      const modelos=$('waMT').value.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{const i=s.indexOf('|');return{nome:s.slice(0,i).trim().toLowerCase(),idioma:'pt_BR',texto:s.slice(i+1).trim()}}).filter(m=>/^[a-z0-9_]+$/.test(m.nome)&&m.texto);
+      if(DEMO){WA.cfg={respostas,modelos};fechar();waBoxResp();waChat();toast('Modo de exemplo: nada foi salvo.');return}
+      try{await sql(`insert into config(id,data) values ('whatsapp',${J({respostas,modelos})}) on conflict (id) do update set data=coalesce(config.data,'{}'::jsonb)||excluded.data`);WA.cfg={...WA.cfg,respostas,modelos};fechar();waBoxResp();waChat();toast('Salvo.')}catch(e){toast(errMsg(e),6000)}}};
+}
+
 function vTarefas(){
   const h=hoje();
   const l=S.tar.filter(t=>fTar==='feitas'?t.feita:!t.feita);
@@ -1463,8 +1677,8 @@ async function iniciar(){
   }
 }
 $('gateCopy').onclick=async()=>{try{await navigator.clipboard.writeText(diagTxt);toast('Diagnóstico copiado. Cole na conversa com o Claude.')}catch(e){$('gateDet').textContent=diagTxt}};
-$('gateDemo').onclick=async()=>{DEMO=true;await carregar();$('gate').hidden=true;$('app').hidden=false;$('demoBar').hidden=false;render()};
-$('demoSair').onclick=()=>{DEMO=false;$('demoBar').hidden=true;$('app').hidden=true;$('gate').hidden=false;$('sair')&&($('sair').hidden=true);iniciar()};
+$('gateDemo').onclick=async()=>{DEMO=true;WA.ok=null;WA.sel=null;waDemoDados=null;await carregar();$('gate').hidden=true;$('app').hidden=false;$('demoBar').hidden=false;render()};
+$('demoSair').onclick=()=>{DEMO=false;WA.ok=null;WA.sel=null;WA.st=null;$('demoBar').hidden=true;$('app').hidden=true;$('gate').hidden=false;$('sair')&&($('sair').hidden=true);iniciar()};
 $('gateRetry').onclick=iniciar;
 if($('login')){
   $('login').onsubmit=async e=>{e.preventDefault();const em=$('lEmail').value.trim().toLowerCase(),pw=$('lSenha').value;if(!em||!pw){$('lMsg').textContent='Preencha o e-mail e a senha.';return}

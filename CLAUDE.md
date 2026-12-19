@@ -90,7 +90,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
   - **Artifact do claude.ai:** continua usando o conector MCP **Supabase `execute_sql`**. Para atualizar o artifact, republicar `crm/` pelo claude.ai.
   - `#gateDemo` ("Ver com dados de exemplo") segue disponível nos dois modos para testar sem banco.
 - **Abas:**
-  - **Vendas:** Visão geral, Pedidos, Clientes e Novos cadastros;
+  - **Vendas:** Visão geral, **Atendimento** (WhatsApp, 19/12), Pedidos, Clientes e Novos cadastros;
   - **Dinheiro:** Financeiro e Cobranças;
   - **Operação:** Produtos, Agenda e Distribuidores.
 - **Visão geral:**
@@ -132,7 +132,8 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - painel do dia, da semana e do mês por forma de pagamento;
    - lembrete no fim do dia;
    - alertas do extrato do Inter.
-6. **Sugestão ainda aberta:** consultar um contador sobre as atividades do CNPJ, antes da NF-e.
+6. **WhatsApp Business no CRM (19/12): API oficial, banco e função ativados.** Falta a conta da Meta (chip novo fora do app WhatsApp) e colar o token no CRM. Custo zero: mensagens pagas desligadas. Ver `docs/whatsapp.md`.
+7. **Sugestão ainda aberta:** consultar um contador sobre as atividades do CNPJ, antes da NF-e.
 
 ## Regras que não podem ser quebradas
 
@@ -249,3 +250,11 @@ Detalhes do banco: `docs/banco.md`.
 
 ## Emissor de notas no Firefox (versão 30 da Rota, 19/12)
 - No Chrome do celular o PDF da nota da Sefaz não baixa. O botão "Abrir emissor no Firefox" (Rota, aba Notas, `#nfPortal`; CRM, Pedidos, quadro "Notas fiscais" `#pdNfPortal`, que aparece quando há nota pendente ou no filtro "Nota pendente") usa `linkFirefox(u)`: no Android, `intent://...;scheme=https;package=org.mozilla.firefox` com volta para a Play Store do Firefox; no iPhone, `firefox://open-url?url=`; no computador ou já no Firefox, o link normal. O link vem de `config geral.nfUrl` (Ajustes da Rota). "Abrir no navegador normal" fica como alternativa. O PDF baixado vai para Downloads e é escolhido em "PDF da nota". Cache do CRM `aguiar-crm-v6`.
+
+## Atendimento pelo WhatsApp (CRM, 19/12)
+- Aba **Atendimento** (`#atend`, `vAtend()` e funções `wa*` em `crm/app.js`): conversas, chat, respostas prontas, modelos aprovados (fora das 24 h), Vincular a cliente/novo cadastro, Resolver (grava `crm_interacoes` tipo `whatsapp`). Atualiza a cada 8 s. Demo com conversas de exemplo. Cache do CRM `aguiar-crm-v7`.
+- **Decisão do Denison (19/12):** API oficial da Meta (sem risco de banimento), uso principalmente receptivo e **custo zero**. Não usar APIs não oficiais (Evolution, WAHA, Z-API).
+- **Aplicado no banco em 19/12** (migração `whatsapp_atendimento` = `supabase/migrations/20261219_whatsapp.sql`): `wa_conversas`, `wa_mensagens`, gatilho `wa_resumo`, `wa_cliente_por_telefone`, cofre `whatsapp_salvar_config/whatsapp_status/whatsapp_segredos`; `config whatsapp.pagos = {ligado:false, limite:0}`.
+- **Publicada em 19/12:** Edge Function `whatsapp` (verify_jwt desligado; confere assinatura da Meta; ações do CRM só com login autorizado). Credenciais no Vault pelo CRM, nunca no chat.
+- **Trava de custo no servidor:** respostas param em 990/mês (grátis até 1.000); modelos só com `pagos.ligado` e até `pagos.limite`. Sem pagos, o CRM oferece "Convidar pelo meu WhatsApp" (`waConvite`, wa.me pelo celular do usuário com o link do número da Aguiar, guardado em `config whatsapp.numero` no "Testar conexão").
+- O que falta do Denison e o passo a passo: `docs/whatsapp.md`.
