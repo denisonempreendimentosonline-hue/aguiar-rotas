@@ -132,7 +132,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - painel do dia, da semana e do mês por forma de pagamento;
    - lembrete no fim do dia;
    - alertas do extrato do Inter.
-6. **WhatsApp Business no CRM (19/12): montado, desligado.** Falta o Denison providenciar número, conta da Meta e token permanente, e confirmar a criação das tabelas. Ver `docs/whatsapp.md`.
+6. **WhatsApp Business no CRM (19/12): API oficial, banco e função ativados.** Falta a conta da Meta (chip novo fora do app WhatsApp) e colar o token no CRM. Custo zero: mensagens pagas desligadas. Ver `docs/whatsapp.md`.
 7. **Sugestão ainda aberta:** consultar um contador sobre as atividades do CNPJ, antes da NF-e.
 
 ## Regras que não podem ser quebradas
@@ -250,6 +250,8 @@ Detalhes do banco: `docs/banco.md`.
 
 ## Atendimento pelo WhatsApp (CRM, 19/12)
 - Aba **Atendimento** (`#atend`, `vAtend()` e funções `wa*` em `crm/app.js`): conversas, chat, respostas prontas, modelos aprovados (fora das 24 h), Vincular a cliente/novo cadastro, Resolver (grava `crm_interacoes` tipo `whatsapp`). Atualiza a cada 8 s. Demo com conversas de exemplo. Cache do CRM `aguiar-crm-v6`.
-- **Ainda não aplicado no banco:** `supabase/migrations/20261219_whatsapp.sql` (`wa_conversas`, `wa_mensagens`, gatilho `wa_resumo`, `wa_cliente_por_telefone`, cofre `whatsapp_salvar_config/whatsapp_status/whatsapp_segredos`). Testado com rollback em 19/12. Precisa da confirmação do Denison.
-- **Ainda não publicada:** Edge Function `supabase/functions/whatsapp` (verify_jwt desligado; confere assinatura da Meta; ações do CRM só com login autorizado). Credenciais no Vault pelo CRM, nunca no chat.
+- **Decisão do Denison (19/12):** API oficial da Meta (sem risco de banimento), uso principalmente receptivo e **custo zero**. Não usar APIs não oficiais (Evolution, WAHA, Z-API).
+- **Aplicado no banco em 19/12** (migração `whatsapp_atendimento` = `supabase/migrations/20261219_whatsapp.sql`): `wa_conversas`, `wa_mensagens`, gatilho `wa_resumo`, `wa_cliente_por_telefone`, cofre `whatsapp_salvar_config/whatsapp_status/whatsapp_segredos`; `config whatsapp.pagos = {ligado:false, limite:0}`.
+- **Publicada em 19/12:** Edge Function `whatsapp` (verify_jwt desligado; confere assinatura da Meta; ações do CRM só com login autorizado). Credenciais no Vault pelo CRM, nunca no chat.
+- **Trava de custo no servidor:** respostas param em 990/mês (grátis até 1.000); modelos só com `pagos.ligado` e até `pagos.limite`. Sem pagos, o CRM oferece "Convidar pelo meu WhatsApp" (`waConvite`, wa.me pelo celular do usuário com o link do número da Aguiar, guardado em `config whatsapp.numero` no "Testar conexão").
 - O que falta do Denison e o passo a passo: `docs/whatsapp.md`.

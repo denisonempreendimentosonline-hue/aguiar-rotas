@@ -1,6 +1,21 @@
 # Atendimento pelo WhatsApp Business no CRM
 
-Montado em 19/12/2026. **Ainda desligado**: falta a conta da Meta e a confirmação para criar as tabelas no banco.
+Montado em 19/12/2026 com a **API oficial da Meta** (escolha do Denison: a mais segura, sem risco de banimento).
+**Banco e servidor já ativados em 19/12** (tabelas criadas, função `whatsapp` publicada). Falta só a conta da Meta e colar os dados no CRM.
+
+## Custo zero (decisão do Denison, 19/12)
+- Uso principal: **receptivo** (o cliente chama, a Aguiar responde). Responder em até 24 h é grátis até 1.000 respostas por mês.
+- **Trava no servidor:** o CRM para de responder em 990 no mês (folga antes da 1.001ª, que seria paga). Volta no dia 1º.
+- **Mensagens pagas (modelos) vêm desligadas.** Para chamar um cliente que não escreveu nas últimas 24 h, o CRM mostra **"Convidar pelo meu WhatsApp"**: abre o WhatsApp pessoal de quem está usando, com um convite pronto e o link do número da Aguiar. O cliente chama, e a conversa segue grátis pelo CRM.
+- Se um dia quiser mandar aviso de entrega ou cobrança fora das 24 h: Atendimento, quadro "Ligar o WhatsApp", marcar **"Permitir mensagens pagas"** e pôr um limite por mês (cerca de R$ 0,05 cada). O servidor confere o limite. Fica em `config` id `whatsapp` → `pagos {ligado, limite}`.
+- O contador "Custo deste mês" mostra respostas usadas (de 1.000) e mensagens pagas.
+
+## ⚠️ O chip novo
+Para a API oficial, o número **não pode estar ativo no aplicativo WhatsApp / WhatsApp Business do celular**. A Meta recusa o cadastro de número que está em uso no app.
+- Se o chip ainda não foi ativado no app: **não ativar**. Basta o chip num celular para receber o SMS (ou ligação) com o código da Meta.
+- Se já ativou: tudo bem. No app, **Configurações > Conta > Apagar minha conta** com esse número, esperar uns minutos e então cadastrar o número na Meta.
+- Existe um modo "coexistência" (app e API juntos), mas o cadastro passa por empresas parceiras da Meta. Não é o caminho deste projeto.
+- Depois de ligado, o atendimento é feito **pelo CRM** (funciona no celular, instalado como app).
 
 ## Como vai funcionar
 
@@ -22,6 +37,7 @@ Regra do negócio que continua valendo: **pedido é pelo site**. A resposta pron
 
 ## Quanto custa (Meta, dez/2026, conferir na hora de ligar)
 - Respostas dentro das 24 horas: as **primeiras 1.000 por mês são grátis** (por número). Depois disso, cobra por mensagem.
+- Sem mensagens pagas ligadas, **o custo é zero**.
 - Modelo de utilidade (retorno, entrega, cobrança) fora das 24 horas: cerca de **US$ 0,008 por mensagem** no Brasil.
 - Modelo de marketing (promoção): cerca de **US$ 0,07 por mensagem**. Evitar no começo.
 - Para não travar, precisa ter **forma de pagamento cadastrada** na Meta (Billing Hub). Compras e cartão: feitos pelo Denison.
@@ -29,10 +45,7 @@ Regra do negócio que continua valendo: **pedido é pelo site**. A resposta pron
 
 ## O que o Denison precisa providenciar
 
-1. **Número de WhatsApp para a empresa.** Duas opções:
-   - **Recomendado: um chip novo só para a Aguiar.** Ele fica ligado ao CRM (não dá para usar no aplicativo do celular ao mesmo tempo, só pelo CRM, que funciona no celular também).
-   - Usar o número que o Vlamir já usa no WhatsApp Business. A Meta permite manter o aplicativo junto ("coexistência"), mas o cadastro é mais chato e exige o app WhatsApp Business atualizado. Se for por aqui, avisar o Claude antes.
-   - O número precisa receber SMS ou ligação para o código de confirmação.
+1. **Chip novo da Aguiar (comprado em 19/12)**, fora do aplicativo WhatsApp (ver o aviso acima). Precisa receber SMS ou ligação para o código.
 2. **Conta no Facebook de alguém da família** (o Denison não tem; pode ser a do Vlamir). A Meta exige para entrar em developers.facebook.com e no Gerenciador de Negócios.
 3. **Portfólio empresarial na Meta** (business.facebook.com): nome Aguiar Representações, CNPJ 43.684.591/0001-76, site aguiardistribuicao.com.br, e-mail da empresa. Depois pedir a **verificação da empresa** (manda o cartão CNPJ). Sem verificação funciona, mas com limite de conversas novas por dia.
 4. **App na Meta** (developers.facebook.com, Meus apps, Criar app, tipo "Empresa", produto **WhatsApp**). Lá aparecem:
@@ -46,13 +59,13 @@ Regra do negócio que continua valendo: **pedido é pelo site**. A resposta pron
 
 ## Passo a passo para ligar (quando tiver os itens acima)
 
-1. Denison confirma e o Claude aplica no Supabase o arquivo `supabase/migrations/20261219_whatsapp.sql` (tabelas `wa_conversas` e `wa_mensagens`, gatilho e funções do cofre) e publica a Edge Function `supabase/functions/whatsapp` com **verify_jwt desligado** (a Meta não manda login; quem usa o CRM é conferido dentro da função).
+1. ~~Aplicar a estrutura e publicar a função~~ **feito em 19/12** (`supabase/migrations/20261219_whatsapp.sql`, função `whatsapp` com verify_jwt desligado; testado: recusa quem não tem login e aviso sem assinatura da Meta).
 2. No CRM (app próprio, aguiardistribuicao.com.br/crm), aba **Atendimento**, quadro **Ligar o WhatsApp**: colar token, ID do número, ID da conta, App Secret e tocar em **Gerar** na senha do webhook. **Salvar no cofre**. Depois **Testar conexão** (mostra o nome e o número).
 3. No app da Meta, WhatsApp, **Configuração**, Webhook:
    - URL de retorno: `https://rnkbibcxpojvisygxqnp.supabase.co/functions/v1/whatsapp` (botão Copiar no CRM);
    - Token de verificação: a mesma senha gerada no CRM;
    - Em "Campos do webhook", assinar **messages**.
-4. Criar os 3 modelos acima no Gerenciador do WhatsApp e esperar a aprovação (minutos a 1 dia).
+4. (Opcional, só se for liberar mensagens pagas) criar os 3 modelos acima no Gerenciador do WhatsApp.
 5. Teste: mandar "oi" de outro celular para o número da Aguiar. Aparece no CRM em segundos (a tela atualiza sozinha a cada 8 s). Responder pelo CRM.
 
 ## Onde fica cada coisa (técnico)

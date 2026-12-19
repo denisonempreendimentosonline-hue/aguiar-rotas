@@ -1,5 +1,5 @@
 // Atendimento pelo WhatsApp Business (Cloud API da Meta) dentro do CRM.
-// AINDA NÃO PUBLICADA: depende da estrutura em supabase/migrations/20261219_whatsapp.sql.
+// Publicada em 19/12/2026. Estrutura do banco: supabase/migrations/20261219_whatsapp.sql (aplicada).
 // Publicar com verify_jwt DESLIGADO (a Meta não manda JWT); quem usa o CRM é conferido aqui dentro.
 //
 // Uma função só, chamada de três jeitos:
@@ -178,8 +178,27 @@ async function acaoCrm(req: Request, body: any) {
     return json({ ok: true });
   }
 
+  // Trava de custo (decisão do Denison, 19/12): sem gasto extra.
+  //  - respostas dentro das 24 h: grátis até 1.000 por mês (por número). Parar em 990, com folga;
+  //  - modelos (puxar conversa fora das 24 h): pagos. Só saem se ligados no CRM, até o limite do mês.
+  // config id 'whatsapp' → pagos: {ligado: bool, limite: n, servico_extra: bool}
+  const { data: cfgW } = await sb.from("config").select("data").eq("id", "whatsapp").maybeSingle();
+  const pagos = (cfgW?.data?.pagos || {}) as { ligado?: boolean; limite?: number; servico_extra?: boolean };
+  const agora = new Date(Date.now() - 3 * 3600e3); // mês pelo horário de Brasília
+  const iniMes = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1, 3)).toISOString();
+  const conta = async (t: "template" | "servico") => {
+    let q = sb.from("wa_mensagens").select("id", { count: "exact", head: true })
+      .eq("direcao", "out").neq("status", "falhou").gte("em", iniMes);
+    q = t === "template" ? q.eq("tipo", "template") : q.neq("tipo", "template");
+    const { count } = await q;
+    return count || 0;
+  };
+
   let payload: Record<string, unknown>, texto: string, tipo: string;
   if (body.acao === "enviar") {
+    if (!pagos.servico_extra && (await conta("servico")) >= 990) {
+      return json({ erro: "Chegou no limite grátis do mês (1.000 respostas). Para não gerar custo, as respostas pelo CRM voltam no dia 1º.", custo: true }, 400);
+    }
     texto = String(body.texto || "").trim().slice(0, 4096);
     if (!texto) return json({ erro: "Mensagem vazia." }, 400);
     const aberta = conv.ultima_entrada_em && Date.now() - Date.parse(conv.ultima_entrada_em) < 24 * 3600e3;
@@ -187,6 +206,8 @@ async function acaoCrm(req: Request, body: any) {
     tipo = "text";
     payload = { type: "text", text: { body: texto, preview_url: true } };
   } else if (body.acao === "modelo") {
+    if (!pagos.ligado) return json({ erro: "Mensagem paga desligada (sem custo). Peça para o cliente chamar no WhatsApp, ou ligue \"Permitir mensagens pagas\" no CRM.", custo: true }, 400);
+    if ((await conta("template")) >= (+(pagos.limite ?? 0) || 0)) return json({ erro: "Chegou no limite de mensagens pagas deste mês, definido no CRM.", custo: true }, 400);
     const vars: string[] = (body.variaveis || []).map((v: unknown) => String(v ?? ""));
     tipo = "template";
     texto = String(body.previa || `[modelo ${body.nome}]`);

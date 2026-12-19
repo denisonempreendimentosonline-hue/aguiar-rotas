@@ -1,5 +1,5 @@
 -- Atendimento pelo WhatsApp Business dentro do CRM (19/12/2026)
--- AINDA NÃO APLICADO: mudança de estrutura, precisa da confirmação do Denison.
+-- APLICADO em 19/12/2026 (migração whatsapp_atendimento), com config whatsapp.pagos desligado.
 -- Para testar sem gravar: rodar tudo dentro de "do $$ begin ... raise exception 'teste ok'; end $$".
 --
 -- O que cria:
