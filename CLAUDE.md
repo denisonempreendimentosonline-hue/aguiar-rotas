@@ -36,7 +36,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 29**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 30**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -246,3 +246,6 @@ Detalhes do banco: `docs/banco.md`.
 - "Como vai pagar ao fornecedor?" (Rota `#dPed` e CRM `dlgPedForn`): **Paguei no pedido** (já pago, conta escolhida), **Pago na entrega** (vence na previsão de chegada), **A prazo** (data de vencimento) ou **Duplicata** (parcelas por dias depois da entrega, padrão 28/35/42; valor dividido, centavos na última). Cada parcela é uma linha de `crm_financeiro` com `parcela 'k/n'` e o mesmo `g` no JSON do `obs` (`estoque-pedido:{g,p,q,u,em,chega,cu,ce,pg}`); `parcelasForn()` existe igual nos dois apps. `geral.estoquePedido[id]` guarda `fins` (ids), `pg`, `np`, `g`. "Desfazer" na Rota apaga todas as parcelas.
 - **CRM, pedido a qualquer hora:** botão "Novo pedido ao fornecedor" no quadro Pedidos ao fornecedor (Notas de entrada), "Anotar pedido"/"Novo pedido" em cada produto do Estoque acabando (Visão geral) e "Anotar pedido ao fornecedor" na ficha do produto (`data-pfn`). Serve para qualquer produto, acabando ou não. Opção **"+ Produto novo (não está na lista)"**: cadastra em `crm_produtos` (nome, unidade, fornecedor, preço opcional, categoria, custo = custo de cada, estoque 0, ativo, `no_site=false`) e depois grava o pedido.
 - O quadro agrupa as parcelas: "1 de 3 pagas", próxima parcela e vencimento, "Paguei a 2/3", Chegou (todas as linhas recebem `ok`) e × (exclui o pedido inteiro e tira de `geral.estoquePedido`). Cache do CRM `aguiar-crm-v5`.
+
+## Emissor de notas no Firefox (versão 30 da Rota, 19/12)
+- No Chrome do celular o PDF da nota da Sefaz não baixa. O botão "Abrir emissor no Firefox" (Rota, aba Notas, `#nfPortal`; CRM, Pedidos, quadro "Notas fiscais" `#pdNfPortal`, que aparece quando há nota pendente ou no filtro "Nota pendente") usa `linkFirefox(u)`: no Android, `intent://...;scheme=https;package=org.mozilla.firefox` com volta para a Play Store do Firefox; no iPhone, `firefox://open-url?url=`; no computador ou já no Firefox, o link normal. O link vem de `config geral.nfUrl` (Ajustes da Rota). "Abrir no navegador normal" fica como alternativa. O PDF baixado vai para Downloads e é escolhido em "PDF da nota". Cache do CRM `aguiar-crm-v6`.

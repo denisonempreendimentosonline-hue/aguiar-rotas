@@ -6,7 +6,7 @@
 <title>Aguiar · Rotas</title>
 <meta name="claude:search" content="Aplicativo de roteirização de visitas e entregas para representante comercial: rota do dia otimizada por proximidade, aviso de chegada por GPS, registro de venda ou sem venda em cada parada, quilometragem e custo de combustível. Cabeçalho azul-marinho com águia dourada. Parecido com apps de pré-venda de distribuidoras.">
 <meta name="theme-color" content="#060F24">
-<link rel="manifest" href="manifest.webmanifest?v=29">
+<link rel="manifest" href="manifest.webmanifest?v=30">
 <link rel="icon" href="../icon-64.png">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -224,8 +224,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <section id="v-notas" hidden>
     <h2>Notas fiscais</h2>
     <p class="note">Cada venda registrada na rota fica aqui esperando a nota. Emita no portal, marque como emitida e envie ao cliente.</p>
-    <div class="acts"><a class="btn pri" id="nfPortal" target="_blank" rel="noopener">Abrir emissor de notas</a><button class="btn" id="nfAtual">Atualizar</button></div>
-    <p class="note">Se o portal não abrir direito no celular: no Chrome, toque nos três pontinhos e marque <b>Site para computador</b>.</p>
+    <div class="acts"><a class="btn pri" id="nfPortal" target="_blank" rel="noopener">Abrir emissor no Firefox</a><button class="btn" id="nfAtual">Atualizar</button></div>
+    <p class="note" id="nfFxNota">O portal abre no <b>Firefox</b>, porque no Chrome do celular o PDF da nota não baixa. Se o Firefox não estiver instalado, abre a Play Store para instalar (é grátis). Depois de emitir, toque em <b>Baixar</b> no Firefox: o PDF vai para a pasta <b>Downloads</b>. Volte aqui, abra a venda e escolha o arquivo em "PDF da nota".</p>
+    <p class="note">Se o portal não abrir direito: no Firefox, toque nos três pontinhos e ligue <b>Site para computador</b>. <a href="#" id="nfOutro">Abrir no navegador normal</a></p>
     <div class="days" id="nfFil" style="margin-top:8px"></div>
     <div id="nfList" style="margin-top:8px"></div>
   </section>
@@ -340,7 +341,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div id="nfCampos"></div>
   <h3>Produtos</h3><div id="nfItens"></div>
   <label for="nfNum">Número da nota (depois de emitir)</label><input id="nfNum" inputmode="numeric">
-  <label for="nfPdf">PDF da nota (baixado do portal)</label><input id="nfPdf" type="file" accept="application/pdf,image/*">
+  <label for="nfPdf">PDF da nota (baixado do portal, fica na pasta Downloads)</label><input id="nfPdf" type="file" accept="application/pdf,image/*">
   <p class="note" id="nfArq"></p>
   <div class="acts"><button class="btn pri" id="nfEmit">Marcar como emitida</button><button class="btn dark" id="nfEnv">Enviar ao cliente</button></div>
   <div class="acts"><button class="btn" id="nfDisp">Não precisa de nota</button><button class="btn" id="nfNunca">Este cliente não emite nota</button><button class="btn" id="nfFech">Fechar</button></div>
@@ -422,10 +423,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="../config.js?v=29"></script>
+<script src="../config.js?v=30"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=29"></script>
-<script src="app.js?v=29"></script>
-<script src="importar.js?v=29"></script>
+<script src="geo.js?v=30"></script>
+<script src="app.js?v=30"></script>
+<script src="importar.js?v=30"></script>
 </body>
 </html>

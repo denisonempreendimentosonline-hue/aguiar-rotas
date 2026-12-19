@@ -810,7 +810,13 @@ $('aBusca').addEventListener('input',renderProds);
 
 // ---------- notas fiscais
 const NFST={pendente:'Pendente',emitida:'Emitida, falta enviar',enviada:'Enviada',dispensada:'Sem nota'};
-function nfLink(){$('nfPortal').href=cfg.nfUrl||'https://www.sefaz.se.gov.br/'}
+// Abre o portal da Sefaz no Firefox (no Chrome do celular o PDF da nota não baixa)
+function linkFirefox(u){const ua=navigator.userAgent||'';
+  if(/Android/i.test(ua)&&!/Firefox/i.test(ua))return'intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=org.mozilla.firefox;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=org.mozilla.firefox')+';end';
+  if(/iPhone|iPad|iPod/i.test(ua)&&!/FxiOS/i.test(ua))return'firefox://open-url?url='+encodeURIComponent(u);
+  return u}
+function nfLink(){const u=cfg.nfUrl||'https://www.sefaz.se.gov.br/',fx=linkFirefox(u),a=$('nfPortal');a.href=fx;a.textContent=fx===u?'Abrir emissor de notas':'Abrir emissor no Firefox';$('nfFxNota').hidden=fx===u&&!/Firefox|FxiOS/i.test(navigator.userAgent);$('nfOutro').href=u;$('nfOutro').target='_blank';$('nfOutro').rel='noopener'}
+$('nfPortal').addEventListener('click',e=>{const h=$('nfPortal').href;if(/^(intent|firefox):/.test(h)){e.preventDefault();location.href=h}});
 async function carregarNotas(){
   if(!sb){$('nfList').innerHTML='<div class="empty">As notas aparecem aqui quando o app está conectado.</div>';return}
   $('nfList').innerHTML='<p class="note">Carregando…</p>';
@@ -1074,7 +1080,7 @@ $('cAqui').onclick=()=>navigator.geolocation&&navigator.geolocation.getCurrentPo
 $('bIna').onclick=async()=>{const n=+$('cIna').value||180;cfg.inativoDias=n;const alvo=clientes.filter(c=>ativo(c)&&c.ultVenda&&diasDesde(c.ultVenda)>n).map(c=>({...c,status:'inativo'}));try{await store.saveMany(alvo);await store.saveCfg();toast(alvo.length+' cliente(s) marcados como inativos.');render()}catch(e){falha(e)}};
 
 // ---------- eventos gerais
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['rota','clientes','negocios','resumo','notas','ajustes'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);if(b.dataset.v==='notas')carregarNotas();if(b.dataset.v==='rota')requestAnimationFrame(draw);window.scrollTo(0,0)});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['rota','clientes','negocios','resumo','notas','ajustes'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);if(b.dataset.v==='notas'){nfLink();carregarNotas()}if(b.dataset.v==='rota')requestAnimationFrame(draw);window.scrollTo(0,0)});
 $('days').addEventListener('click',async e=>{const b=e.target.closest('[data-d]');if(b){const d=+b.dataset.d;if(passado())await setData(hoje());diaSem=d;render()}});
 document.addEventListener('change',e=>{if(e.target.classList.contains('dReg')&&e.target.value)setData(e.target.value)});
 document.addEventListener('click',e=>{if(e.target.closest('[data-hoje]'))setData(hoje());const rd=e.target.closest('[data-rd]');if(rd)setData(rd.dataset.rd)});
@@ -1103,7 +1109,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 29';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 30';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
