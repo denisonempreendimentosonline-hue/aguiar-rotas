@@ -413,7 +413,7 @@ async function boxSite(){const b=$('ipBox');if(!b)return;
   const tem=st&&st.tem;
   b.innerHTML=`<h3>Pagamento no site (InfinitePay)</h3>${tem?`<p style="margin:0 0 8px"><span class="tag ok">ligado</span> Chave salva${st.em?' em '+new Date(st.em).toLocaleDateString('pt-BR'):''}. O site já aceita Pix e cartão.</p>`:`<p style="margin:0 0 8px"><span class="tag bad">desligado</span> Falta a chave da InfinitePay. Enquanto isso o site mostra "pagamento em ativação".</p>`}
   <p class="note">Pegue a chave no app da InfinitePay: Vendas, Checkout, Configurações, API Keys. Cole abaixo. Ela fica guardada no cofre do banco e não aparece mais aqui.</p>
-  <div class="row" style="gap:8px;flex-wrap:wrap"><input id="ipKey" type="password" autocomplete="off" spellcheck="false" placeholder="Cole a chave aqui" style="flex:1;min-width:220px"><button class="btn pri" id="ipSalva" type="button">${tem?'Trocar a chave':'Salvar a chave'}</button></div>`;
+  <div class="row" style="gap:8px;flex-wrap:wrap"><input id="ipKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="Cole a chave aqui" style="flex:1;min-width:220px"><button class="btn pri" id="ipSalva" type="button">${tem?'Trocar a chave':'Salvar a chave'}</button></div>`;
   $('ipSalva').onclick=async()=>{const k=$('ipKey').value.trim();if(k.length<10){toast('Cole a chave inteira da InfinitePay.');return}
     $('ipSalva').disabled=true;try{const{error}=await sb.rpc('infinitepay_salvar_chave',{k});if(error)throw error;$('ipKey').value='';toast('Chave salva no cofre. Pagamento do site ligado.');boxSite()}catch(e){toast('Não foi possível salvar: '+String(e.message||e).slice(0,120));$('ipSalva').disabled=false}};
 }
@@ -1355,9 +1355,9 @@ function waBoxCfg(){const b=$('waCfgBox');if(!b)return;const st=WA.st||{};const 
     <p class="note">Endereço do webhook (colar no app da Meta, em WhatsApp, Configuração):<br><code style="word-break:break-all">${esc(url)}</code> <button class="btn sm" id="waCopia" type="button">Copiar</button></p>
     ${sb?`<details${st.token?'':' open'}><summary class="lnk" style="margin:6px 0">${st.token?'Trocar os dados de acesso':'Salvar os dados de acesso'}</summary>
       <p class="note">Tudo vai direto para o cofre do banco e não aparece mais aqui. Deixe em branco o que não quer trocar.</p>
-      <label for="waKTok">Token permanente</label><input id="waKTok" type="password" autocomplete="off" spellcheck="false">
+      <label for="waKTok">Token permanente</label><input id="waKTok" type="password" autocomplete="new-password" spellcheck="false">
       <div class="f2"><div><label for="waKPh">ID do número</label><input id="waKPh" inputmode="numeric" autocomplete="off"></div><div><label for="waKWa">ID da conta (WABA)</label><input id="waKWa" inputmode="numeric" autocomplete="off"></div></div>
-      <label for="waKSec">Chave secreta do app (App Secret)</label><input id="waKSec" type="password" autocomplete="off" spellcheck="false">
+      <label for="waKSec">Chave secreta do app (App Secret)</label><input id="waKSec" type="password" autocomplete="new-password" spellcheck="false">
       <label for="waKVer">Senha do webhook (Verify token)</label><div class="row" style="gap:6px"><input id="waKVer" autocomplete="off" style="flex:1"><button class="btn sm" id="waKGer" type="button">Gerar</button></div>
       <div class="row" style="margin-top:12px;gap:8px"><button class="btn pri" id="waKOk" type="button">Salvar no cofre</button><button class="btn" id="waKTes" type="button"${st.token?'':' disabled'}>Testar conexão</button></div></details>`
     :`<p class="note">Para salvar o token da Meta, abra o CRM pelo app próprio (aguiardistribuicao.com.br/crm). Por aqui ele passaria pelo chat.</p>`}`;
