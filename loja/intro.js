@@ -1,7 +1,7 @@
 // Abertura da loja (19/12): águia dourada voando em círculo, logo surgindo e som de "ta-dã".
 // Aparece toda vez que o site é aberto (localStorage aguiar-intro guarda só a última vez). Rever: ?intro=1 ou window.aguiarIntro(true).
-// O som é feito no próprio navegador (Web Audio), sem arquivo. Os navegadores só deixam tocar som
-// depois de um toque na tela: por isso há o botão "Ver com som", que recomeça a abertura com música.
+// O som é feito no próprio navegador (Web Audio), sem arquivo, e toca sozinho junto com a abertura
+// (ver som() abaixo: quando o navegador bloqueia, começa no primeiro toque na tela).
 (function(){
   const CH='aguiar-intro';
   const q=new URLSearchParams(location.search);
@@ -46,60 +46,73 @@
 <g class="asaD"><path d="M50 42C62 30 80 22 98 22c-10 6-16 12-20 20 6-2 12-2 17 0-10 4-20 8-28 8Z" fill="url(#iog)"/></g>
 <path d="M50 28c5 0 8 4 8 9 0 8-4 16-8 26-4-10-8-18-8-26 0-5 3-9 8-9Z" fill="url(#iog)"/><path d="M50 28c3-6 9-7 13-4-3 0-6 2-7 5Z" fill="#FFF1C4"/><path d="M44 62l6 12 6-12Z" fill="url(#iog)"/></svg>`;
 
-  // ---------- som (Web Audio): vento das asas, batida e acorde "ta-dã" ----------
+  // ---------- som (Web Audio): vento das asas, pio, "tum" e acorde "ta-dã" ----------
+  // Toca sozinho junto com a abertura. Quando o navegador bloqueia som sem toque (a maioria dos celulares
+  // na primeira abertura), o som começa no primeiro toque/clique/tecla em qualquer lugar da tela,
+  // já no ponto certo da animação (dt = segundos já passados). Depois do primeiro toque o som fica liberado
+  // e as próximas aberturas (voltar ao site, rever) já tocam direto.
   let ac=null;
-  function som(){
-    try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){return}
-    const t0=ac.currentTime+.05,mest=ac.createGain();mest.gain.value=.55;
-    const eco=ac.createConvolver(),len=ac.sampleRate*2.2,ir=ac.createBuffer(2,len,ac.sampleRate);
-    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+  const ctx=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){ac=null}return ac};
+  function som(dt){
+    if(!ctx())return;dt=Math.max(0,dt||0);
+    const ag=ac.currentTime,t0=ag+.03-dt,ok=t=>t>=ag-.005;
+    const mest=ac.createGain();mest.gain.value=.55;
+    const eco=ac.createConvolver(),len=ac.sampleRate*2.2|0,ir=ac.createBuffer(2,len,ac.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let k=0;k<len;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/len,3)}
     eco.buffer=ir;const ecoG=ac.createGain();ecoG.gain.value=.35;mest.connect(ac.destination);mest.connect(eco);eco.connect(ecoG);ecoG.connect(ac.destination);
-    // vento: ruído com filtro que sobe e desce enquanto a águia gira
-    const nb=ac.createBuffer(1,ac.sampleRate*2.8,ac.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-    const n=ac.createBufferSource();n.buffer=nb;const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;
-    f.frequency.setValueAtTime(300,t0);f.frequency.exponentialRampToValueAtTime(1800,t0+1.2);f.frequency.exponentialRampToValueAtTime(500,t0+2.5);
-    const ng=ac.createGain();ng.gain.setValueAtTime(0,t0);ng.gain.linearRampToValueAtTime(.35,t0+.6);ng.gain.linearRampToValueAtTime(.18,t0+2.2);ng.gain.linearRampToValueAtTime(0,t0+2.6);
-    n.connect(f);f.connect(ng);ng.connect(mest);n.start(t0);n.stop(t0+2.8);
+    // vento: ruído com filtro que sobe e desce enquanto a águia gira (entra no ponto em que está)
+    if(dt<2.4){const nb=ac.createBuffer(1,ac.sampleRate*2.8|0,ac.sampleRate),nd=nb.getChannelData(0);for(let k=0;k<nd.length;k++)nd[k]=Math.random()*2-1;
+      const n=ac.createBufferSource();n.buffer=nb;const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;
+      const fq=x=>x<1.2?300*Math.pow(6,x/1.2):1800*Math.pow(500/1800,Math.min(1,(x-1.2)/1.3));
+      f.frequency.setValueAtTime(fq(dt),ag);if(dt<1.2)f.frequency.exponentialRampToValueAtTime(1800,t0+1.2);f.frequency.exponentialRampToValueAtTime(500,t0+2.5);
+      const ng=ac.createGain(),gv=x=>x<.6?.35*x/.6:x<2.2?.35-.17*(x-.6)/1.6:.18*(1-(x-2.2)/.4);
+      ng.gain.setValueAtTime(Math.max(0,gv(dt)),ag);if(dt<.6)ng.gain.linearRampToValueAtTime(.35,t0+.6);if(dt<2.2)ng.gain.linearRampToValueAtTime(.18,t0+2.2);ng.gain.linearRampToValueAtTime(0,t0+2.6);
+      n.connect(f);f.connect(ng);ng.connect(mest);n.start(ag,dt);n.stop(t0+2.8)}
     // pio da águia, curtinho
-    const p=ac.createOscillator(),pg=ac.createGain();p.type='sine';p.frequency.setValueAtTime(2400,t0+.9);p.frequency.exponentialRampToValueAtTime(1500,t0+1.25);
-    pg.gain.setValueAtTime(0,t0+.9);pg.gain.linearRampToValueAtTime(.08,t0+.95);pg.gain.exponentialRampToValueAtTime(.001,t0+1.3);p.connect(pg);pg.connect(mest);p.start(t0+.9);p.stop(t0+1.35);
+    if(ok(t0+.9)){const p=ac.createOscillator(),pg=ac.createGain();p.type='sine';p.frequency.setValueAtTime(2400,t0+.9);p.frequency.exponentialRampToValueAtTime(1500,t0+1.25);
+      pg.gain.setValueAtTime(0,t0+.9);pg.gain.linearRampToValueAtTime(.08,t0+.95);pg.gain.exponentialRampToValueAtTime(.001,t0+1.3);p.connect(pg);pg.connect(mest);p.start(t0+.9);p.stop(t0+1.35)}
     // "tum" grave na hora do clarão
-    const tb=t0+2.5,b=ac.createOscillator(),bg=ac.createGain();b.type='sine';b.frequency.setValueAtTime(120,tb);b.frequency.exponentialRampToValueAtTime(45,tb+.5);
-    bg.gain.setValueAtTime(.9,tb);bg.gain.exponentialRampToValueAtTime(.001,tb+.9);b.connect(bg);bg.connect(mest);b.start(tb);b.stop(tb+1);
-    // "ta-dã": duas notas e o acorde em Ré maior, com brilho de sino
-    const nota=(fr,t,d,v,tipo)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=tipo||'triangle';o.frequency.value=fr;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(mest);o.start(t);o.stop(t+d+.05)};
-    const ta=t0+2.55;
+    const tb=t0+2.5;if(ok(tb)){const b=ac.createOscillator(),bg=ac.createGain();b.type='sine';b.frequency.setValueAtTime(120,tb);b.frequency.exponentialRampToValueAtTime(45,tb+.5);
+      bg.gain.setValueAtTime(.9,tb);bg.gain.exponentialRampToValueAtTime(.001,tb+.9);b.connect(bg);bg.connect(mest);b.start(tb);b.stop(tb+1)}
+    // "ta-dã": duas notas e o acorde em Ré maior, com brilho de sino. Se o toque veio depois do clarão,
+    // o acorde toca na hora (a logo já está na tela), para a pessoa ouvir a assinatura da marca.
+    const nota=(fr,t,d,v,tipo)=>{t=Math.max(t,ag+.02);const o=ac.createOscillator(),g=ac.createGain();o.type=tipo||'triangle';o.frequency.value=fr;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(mest);o.start(t);o.stop(t+d+.05)};
+    const ta=dt>2.55?ag+.02:t0+2.55;
     [293.66,440].forEach(fr=>nota(fr,ta,.35,.22));
     [293.66,369.99,440,587.33].forEach(fr=>{nota(fr,ta+.32,2.6,.16);nota(fr*2,ta+.32,1.8,.05,'sine')});
-    [1174.7,1480,1760,2349].forEach((fr,i)=>nota(fr,ta+.5+i*.09,1.2,.05,'sine'));
+    [1174.7,1480,1760,2349].forEach((fr,k)=>nota(fr,ta+.5+k*.09,1.2,.05,'sine'));
   }
 
-  function mostrar(comSom){
+  function mostrar(){
     const v=document.getElementById('intro');if(v)v.remove();
     if(!document.getElementById('introCss')){const s=document.createElement('style');s.id='introCss';s.textContent=css;document.head.appendChild(s)}
     const r=Math.min(innerWidth,innerHeight)*.36;
     const el=document.createElement('div');el.id='intro';el.setAttribute('role','dialog');el.setAttribute('aria-label','Abertura da Aguiar Representações');
     el.style.setProperty('--r',r+'px');
-    let est='';for(let i=0;i<40;i++)est+=`<i style="left:${(Math.random()*100).toFixed(1)}%;top:${(Math.random()*100).toFixed(1)}%;animation-delay:${(Math.random()*2.4).toFixed(2)}s"></i>`;
+    let est='';for(let k=0;k<40;k++)est+=`<i style="left:${(Math.random()*100).toFixed(1)}%;top:${(Math.random()*100).toFixed(1)}%;animation-delay:${(Math.random()*2.4).toFixed(2)}s"></i>`;
     el.innerHTML=`<div class="ceu">${est}</div><div class="rastro"></div><div class="voo"><div class="ave">${ave}</div></div><div class="flash"></div>
 <div class="marca"><div class="med"><img src="logo-medalha.jpg" alt="Aguiar Representações"></div><div class="slg">Doces e biscoitos no atacado<br>Aracaju e região</div></div>
-<div class="ctl">${comSom?'':'<button type="button" data-som>🔊 Ver com som</button>'}<button type="button" data-pula>Entrar no site ›</button></div>`;
+<div class="ctl"><button type="button" data-pula>Entrar no site ›</button></div>`;
     document.body.appendChild(el);document.documentElement.style.overflow='hidden';
     try{localStorage.setItem(CH,new Date().toISOString())}catch(e){}
-    if(comSom)som();
-    let fim=false;const fecha=()=>{if(fim)return;fim=true;clearTimeout(tm);el.classList.add('sai');document.documentElement.style.overflow='';setTimeout(()=>el.remove(),750)};
-    const tm=setTimeout(fecha,matchMedia('(prefers-reduced-motion:reduce)').matches?2600:6200);
-    el.addEventListener('click',e=>{if(e.target.closest('[data-som]')){e.stopPropagation();fim=true;clearTimeout(tm);mostrar(true);return}
-      if(e.target.closest('[data-pula]')||el.querySelector('.marca').getAnimations?.().every(a=>a.playState==='finished'))fecha()});
+    const ini=performance.now();let tocou=false;
+    const toca=()=>{if(tocou||!ctx())return;const vai=()=>{if(tocou)return;tocou=true;som((performance.now()-ini)/1000)};
+      if(ac.state==='running')vai();else ac.resume().then(()=>{if(ac.state==='running')vai()}).catch(()=>{})};
+    toca(); // tenta sozinho; se o navegador bloquear, espera o primeiro toque
+    const gesto=()=>{toca();if(tocou)tira()};const evs=['pointerdown','touchstart','keydown','click'];
+    const tira=()=>evs.forEach(e=>removeEventListener(e,gesto,true));evs.forEach(e=>addEventListener(e,gesto,true));
+    let fim=false;const fecha=()=>{if(fim)return;fim=true;clearTimeout(tm);tira();el.classList.add('sai');document.documentElement.style.overflow='';setTimeout(()=>el.remove(),750)};
+    const tm=setTimeout(fecha,matchMedia('(prefers-reduced-motion:reduce)').matches?2600:6400);
+    el.addEventListener('click',e=>{if(e.target.closest('[data-pula]')||el.querySelector('.marca').getAnimations?.().every(a=>a.playState==='finished'))fecha()});
     addEventListener('keydown',function k(e){if(e.key==='Escape'){fecha();removeEventListener('keydown',k)}});
   }
   window.aguiarIntro=mostrar;
-  if(forcar||!pulaAuto){if(document.body)mostrar(false);else addEventListener('DOMContentLoaded',()=>mostrar(false))}
+  if(forcar||!pulaAuto){if(document.body)mostrar();else addEventListener('DOMContentLoaded',()=>mostrar())}
   // No celular, sair do navegador e voltar não recarrega a página: ela volta como estava.
   // Por isso a abertura também aparece quando a pessoa volta depois de 30 s fora (outro app, outra aba)
   // ou pelo botão "voltar" (página restaurada do cache). Não aparece com o carrinho aberto (fechando o pedido).
   let saiu=0;
-  const volta=()=>{if(document.getElementById('intro')||document.querySelector('#side.on')||document.getElementById('quiz'))return;mostrar(false)};
+  const volta=()=>{if(document.getElementById('intro')||document.querySelector('#side.on')||document.getElementById('quiz'))return;mostrar()};
   document.addEventListener('visibilitychange',()=>{if(document.hidden)saiu=Date.now();else if(saiu&&Date.now()-saiu>30000){saiu=0;volta()}});
   addEventListener('pageshow',e=>{if(e.persisted)volta()});
 })();
