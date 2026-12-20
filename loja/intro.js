@@ -95,4 +95,11 @@
   }
   window.aguiarIntro=mostrar;
   if(forcar||!pulaAuto){if(document.body)mostrar(false);else addEventListener('DOMContentLoaded',()=>mostrar(false))}
+  // No celular, sair do navegador e voltar não recarrega a página: ela volta como estava.
+  // Por isso a abertura também aparece quando a pessoa volta depois de 30 s fora (outro app, outra aba)
+  // ou pelo botão "voltar" (página restaurada do cache). Não aparece com o carrinho aberto (fechando o pedido).
+  let saiu=0;
+  const volta=()=>{if(document.getElementById('intro')||document.querySelector('#side.on')||document.getElementById('quiz'))return;mostrar(false)};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)saiu=Date.now();else if(saiu&&Date.now()-saiu>30000){saiu=0;volta()}});
+  addEventListener('pageshow',e=>{if(e.persisted)volta()});
 })();
