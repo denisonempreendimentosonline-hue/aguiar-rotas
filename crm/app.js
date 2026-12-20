@@ -1297,6 +1297,7 @@ async function vAtend(){
   el.innerHTML=`${WA.ok===false?`<div class="warn"><b>Falta ativar no banco.</b> A estrutura do atendimento (conversas e mensagens) ainda não foi criada no Supabase. Peça ao Claude para aplicar o arquivo <code>supabase/migrations/20261219_whatsapp.sql</code>. Para ver como fica, use "Ver com dados de exemplo" na tela de entrada.</div>`:''}
   ${WA.ok&&!ligado&&!DEMO?`<div class="warn"><b>WhatsApp ainda não ligado.</b> As conversas aparecem aqui assim que a conta da Meta for conectada. Veja o passo a passo em "Ligar o WhatsApp", no fim desta página.</div>`:''}
   <div id="waTopo"></div>
+  ${APP||DEMO?'<div id="waPushBox"></div>':''}
   <div class="row wa-bar">${chips('waModoL',[['lista','💬 Conversas'],['quadro','▦ Quadro do funil']],WA.modo)}<input id="waBusca" placeholder="Buscar nome ou número" value="${esc(WA.busca)}" style="flex:1;min-width:160px"><button class="btn sm pri" id="waNova" title="Começar conversa com um cliente"><i class="ti ti-plus" aria-hidden="true"></i>Nova conversa</button></div>
   <div class="wa ${WA.mob==='chat'&&WA.sel?'chat':''}">
     <div class="wa-l">
@@ -1311,10 +1312,10 @@ async function vAtend(){
   $('waBusca').oninput=e=>{WA.busca=e.target.value;WA.modo==='quadro'?waQuadro():waLista()};
   onChips('waModoL',waModo);
   $('waNova').onclick=waNova;
-  waRender();waChat();waBoxCfg();waBoxResp();
+  waRender();waChat();waBoxCfg();waBoxResp();waBoxPush();pushBadge();
   clearInterval(waTimer);
   if(WA.ok&&!DEMO)waTimer=setInterval(async()=>{if(view!=='atend'||document.hidden){if(view!=='atend')clearInterval(waTimer);return}
-    if(WA.carregando)return;WA.carregando=true;const n0=WA.msgs.length;try{await waCarregar();waRender();if(WA.msgs.length!==n0)waMsgs()}catch(e){}WA.carregando=false},8000);
+    if(WA.carregando)return;WA.carregando=true;const n0=WA.msgs.length;try{await waCarregar();waRender();pushBadge();if(WA.msgs.length!==n0)waMsgs()}catch(e){}WA.carregando=false},8000);
 }
 function waLista(){const box=$('waLista');if(!box)return;const q=String(WA.busca||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   let l=WA.conv.filter(c=>waFilOk(c,WA.filtro));
@@ -1322,6 +1323,49 @@ function waLista(){const box=$('waLista');if(!box)return;const q=String(WA.busca
   box.innerHTML=l.length?l.map(c=>{const n=waNome(c),k=waKbC(c);return`<button class="wa-it${c.id===WA.sel?' sel':''}${c.nao_lidas>0?' nl':''}" data-c="${esc(c.id)}">${waAv(n)}<span class="wa-tx"><b>${esc(n)}</b><span class="sub">${esc(c.ultima_msg||'')}</span><span class="wa-et" style="--c:${k[3]}"><i class="ti ${k[2]}" aria-hidden="true"></i>${k[1]}</span>${waRoboTag(c)}</span><span class="wa-mt"><small>${waHora(c.ultima_em)}</small>${c.nao_lidas>0?`<em>${c.nao_lidas}</em>`:waEspera(c)?'<i class="ti ti-clock-exclamation" style="color:var(--warn)" title="Pendente: cliente esperando resposta"></i>':''}</span></button>`}).join(''):`<div class="empty">${WA.conv.length?'Nenhuma conversa neste filtro.':'Nenhuma conversa ainda. Quando um cliente mandar mensagem para o WhatsApp da Aguiar, ela aparece aqui.'}</div>`;
   box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>waAbrir(b.dataset.c));
 }
+// ===== Avisos no celular (Web Push) e número no ícone do app =====
+const pushTem=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const pushIOS=()=>/iP(hone|ad|od)/.test(navigator.userAgent)&&!(matchMedia('(display-mode: standalone)').matches||navigator.standalone);
+const pushU8=b=>{b=String(b).replace(/-/g,'+').replace(/_/g,'/');b+='='.repeat((4-b.length%4)%4);return Uint8Array.from(atob(b),c=>c.charCodeAt(0))};
+async function pushInsc(){if(!APP||!pushTem())return null;try{const r=await navigator.serviceWorker.getRegistration();return r?await r.pushManager.getSubscription():null}catch(e){return null}}
+function pushModo(){try{return localStorage.getItem('aguiar-push')||''}catch(e){return''}}
+async function pushLigar(modo){
+  if(DEMO){toast('Modo de exemplo: no app de verdade o celular pede permissão e passa a avisar.');return false}
+  if(!APP||!sb){toast('Os avisos funcionam no app próprio do CRM (aguiardistribuicao.com.br/crm).',6000);return false}
+  if(pushIOS()){toast('No iPhone: toque em Compartilhar › "Adicionar à Tela de Início", abra o CRM pelo ícone novo e ligue os avisos por lá.',9000);return false}
+  if(!pushTem()){toast('Este navegador não recebe avisos. No Android use o Chrome; no iPhone, o CRM instalado na tela de início.',8000);return false}
+  const p=await Notification.requestPermission();
+  if(p!=='granted'){toast('O celular não deixou mostrar avisos. Libere em Configurações › Apps › Chrome › Notificações (ou no cadeado do site) e tente de novo.',9000);return false}
+  const reg=await navigator.serviceWorker.ready;
+  let pub=waCfg().vapid_pub;if(!pub){const r=await waFn({acao:'push_chave'});pub=r.pub;WA.cfg={...WA.cfg,vapid_pub:pub}}
+  let s=await reg.pushManager.getSubscription();
+  if(s&&s.options&&s.options.applicationServerKey){const k=new Uint8Array(s.options.applicationServerKey),q=pushU8(pub);if(k.length!==q.length||k.some((v,i)=>v!==q[i])){await s.unsubscribe();s=null}}
+  if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushU8(pub)});
+  const j=s.toJSON(),{data:ss}=await sb.auth.getSession(),em=ss&&ss.session&&ss.session.user.email;
+  const ap=(/Android/.test(navigator.userAgent)?'Android':/iP(hone|ad)/.test(navigator.userAgent)?'iPhone':'Computador')+' · '+new Date().toLocaleDateString('pt-BR');
+  await sql(`insert into wa_push(email,endpoint,p256dh,auth,modo,aparelho) values (${L(em)},${L(j.endpoint)},${L(j.keys.p256dh)},${L(j.keys.auth)},${L(modo)},${L(ap)}) on conflict (endpoint) do update set email=excluded.email,p256dh=excluded.p256dh,auth=excluded.auth,modo=excluded.modo,aparelho=excluded.aparelho`);
+  try{localStorage.setItem('aguiar-push',modo)}catch(e){}
+  return true}
+async function pushDesligar(){const s=await pushInsc();if(s){try{await sql(`delete from wa_push where endpoint=${L(s.endpoint)}`)}catch(e){}try{await s.unsubscribe()}catch(e){}}
+  try{localStorage.removeItem('aguiar-push')}catch(e){}if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{})}
+function pushBadge(){if(!APP||!navigator.setAppBadge||!WA.ok)return;const n=WA.conv.filter(waPend).length;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}
+async function waBoxPush(){const b=$('waPushBox');if(!b)return;
+  const s=DEMO?null:await pushInsc(),on=!!s,m=pushModo()||'todas',neg=pushTem()&&Notification.permission==='denied';
+  b.innerHTML=`<div class="wa-push${on?' on':''}"><i class="ti ${on?'ti-bell-check':'ti-bell-ringing'}" aria-hidden="true"></i><div class="wa-push-t">
+    <b>${on?'Avisos ligados neste celular':'Receber aviso de mensagem neste celular'}</b>
+    <span>${on?(m==='todas'?'Avisa toda mensagem nova de cliente':'Avisa só quando o cliente pede atendente')+'. O número de pendentes aparece no ícone do app.':neg?'Os avisos estão bloqueados neste aparelho: libere as notificações do site nas configurações do celular.':pushIOS()?'No iPhone, primeiro instale o CRM na tela de início (Compartilhar › Adicionar à Tela de Início).':'Como no WhatsApp: chega o aviso e o ícone do CRM mostra quantos clientes esperam resposta.'}</span>
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
+      <select id="waPushM" style="width:auto;min-height:34px"><option value="todas"${m==='todas'?' selected':''}>Toda mensagem nova</option><option value="atendente"${m==='atendente'?' selected':''}>Só quando pedir atendente</option></select>
+      ${on?`<button class="btn sm" id="waPushT" type="button">Mandar aviso de teste</button><button class="btn sm" id="waPushX" type="button">Desligar</button>`:`<button class="btn sm pri" id="waPushOn" type="button"><i class="ti ti-bell" aria-hidden="true"></i>Ligar avisos</button>`}
+    </div></div></div>`;
+  const ligar=async()=>{const bt=$('waPushOn');if(bt)bt.disabled=true;try{if(await pushLigar($('waPushM').value)){toast('Pronto! Este celular vai avisar quando chegar mensagem.');await waBoxPush()}}catch(e){toast(errMsg(e),8000)}if(bt)bt.disabled=false};
+  if($('waPushOn'))$('waPushOn').onclick=ligar;
+  $('waPushM').onchange=()=>{if(on)ligar()};
+  if($('waPushX'))$('waPushX').onclick=async()=>{await pushDesligar();toast('Avisos desligados neste celular.');waBoxPush()};
+  if($('waPushT'))$('waPushT').onclick=async()=>{const bt=$('waPushT');bt.disabled=true;try{const r=await waFn({acao:'push_teste',endpoint:s.endpoint});toast(r.entregues?'Aviso enviado: deve aparecer em alguns segundos.':'Não chegou ao celular. Toque em Desligar e ligue de novo.',7000)}catch(e){toast(errMsg(e),8000)}bt.disabled=false}}
+// Tocar no aviso abre a conversa
+function pushAbre(id){if(!id)return;irPara('atend');const t=setInterval(()=>{if(WA.ok!==null&&$('waLista')){clearInterval(t);if(WA.conv.some(c=>c.id===id))waAbrir(id)}},300);setTimeout(()=>clearInterval(t),15000)}
+if(APP&&'serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.conv!==undefined)pushAbre(e.data.conv)});
 function waRolaChat(){if(innerWidth>900)return;const w=$('v-atend')&&$('v-atend').querySelector('.wa');if(!w)return;const t=document.querySelector('.top');const h=t&&getComputedStyle(t).position==='sticky'?t.getBoundingClientRect().height:0;scrollTo({top:Math.max(0,scrollY+w.getBoundingClientRect().top-h-6)})}
 async function waAbrir(id){WA.sel=id;WA.mob='chat';WA.msgs=[];$('v-atend').querySelector('.wa').classList.add('chat');waLista();waChat();waRolaChat();
   try{await waCarregar();waRender();waMsgs()}catch(e){toast(errMsg(e))}
@@ -1784,9 +1828,13 @@ async function diagnosticar(e){
   return d;
 }
 async function carregarSeparado(){for(const k of Object.keys(Q)){const r=await lerComRetry(Q[k]);S[k]=(r&&r.x)||[]}S.cli.sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));carregado=new Date();$('status').textContent='Atualizado às '+pad(carregado.getHours())+':'+pad(carregado.getMinutes())}
+function pushInicio(){const id=new URLSearchParams(location.search).get('conv');
+  if(id){try{history.replaceState(null,'',location.pathname+'#atend')}catch(e){}pushAbre(id)}
+  if(WA.ok===null&&view!=='atend')waCarregar().then(pushBadge).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&APP&&sb&&WA.ok&&view!=='atend')waCarregar().then(pushBadge).catch(()=>{})});
 async function entrarApp(){
   $('gateMsg').textContent='Carregando os dados da Aguiar…';$('login').hidden=true;
-  try{await carregar();$('gate').hidden=true;$('app').hidden=false;$('sair').hidden=false;render()}
+  try{await carregar();$('gate').hidden=true;$('app').hidden=false;$('sair').hidden=false;render();pushInicio()}
   catch(e){if(e&&e.code==='sem_acesso'){await sb.auth.signOut();mostrarLogin(errMsg(e));return}
     $('gateMsg').textContent=errMsg(e);$('gateRetry').hidden=false;$('gateDemo').hidden=false}
 }

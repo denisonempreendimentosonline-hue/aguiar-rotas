@@ -132,7 +132,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - painel do dia, da semana e do mês por forma de pagamento;
    - lembrete no fim do dia;
    - alertas do extrato do Inter.
-6. **WhatsApp Business no CRM (19/12): API oficial, banco e função ativados.** Falta a conta da Meta (chip novo fora do app WhatsApp) e colar o token no CRM. Custo zero: mensagens pagas desligadas. Ver `docs/whatsapp.md`.
+6. **WhatsApp Business no CRM (19/12): API oficial, banco e função ativados** (avisos no celular desde 20/12). Falta a conta da Meta (chip novo fora do app WhatsApp) e colar o token no CRM. Custo zero: mensagens pagas desligadas. Ver `docs/whatsapp.md`.
 7. **Sugestão ainda aberta:** consultar um contador sobre as atividades do CNPJ, antes da NF-e.
 
 ## Regras que não podem ser quebradas
@@ -272,6 +272,14 @@ Detalhes do banco: `docs/banco.md`.
 - **Robô** (`robo()` na Edge Function `whatsapp`, chamado no webhook só para mensagem nova e recente): boas-vindas com o nome do perfil, o PDF (documento) e 3 botões: **Comprar no site** (manda o link), **Dia da entrega** (pergunta o bairro ou a cidade e responde pelo `config geral.regioes`, sem acento; bairro não achado chama atendente) e **Falar com atendente**. Boas-vindas no máximo a cada 20 h por cliente. Fica quieto se alguém respondeu pelo CRM nas últimas 3 h (eram 12 h; baixado em 20/12 porque o cliente que voltava à noite ficava sem resposta), e depois de "atendente" por 24 h. Estado na etiqueta `robo:<boas|bairro|site|atendente>:<ISO>` de `wa_conversas`; responder pelo CRM tira a etiqueta. Mensagens do robô ficam com `enviado_por='robo'` e entram na trava de custo (para em 980/mês). Liga e desliga em Atendimento > Ligar o WhatsApp > "Pré-atendimento automático" (`config whatsapp.robo.ligado`, padrão ligado).
 - **No CRM:** conversa só respondida pelo robô continua **Pendente** (`waRobo()`), com a etiqueta "🤖 pediu atendente" (ou o passo em que o robô parou); os balões do robô são tracejados com "🤖 Pré-atendimento automático" e o PDF aparece como link.
 - **Próxima etapa, combinada:** agente de IA no lugar do menu fixo (custo por uso, chave da Anthropic do Denison). Só depois de ver como o menu se sai.
+
+## Avisos no celular e número no ícone (CRM, 20/12, cache `aguiar-crm-v22`)
+- Pedido do Denison: avisar no celular quando chega mensagem no WhatsApp, como o próprio WhatsApp, e mostrar no ícone do CRM quantos clientes esperam resposta.
+- **Web Push sem serviço pago** (sem Firebase/OneSignal): `supabase/functions/whatsapp/push.ts` faz a criptografia (RFC 8291) e o VAPID (RFC 8292) só com WebCrypto. A chave privada VAPID é gerada pela própria função na primeira vez (ação `push_chave`) e vai para o cofre (`whatsapp_vapid_priv`, via `whatsapp_salvar_vapid`); a pública fica em `config whatsapp.vapid_pub`.
+- Tabela `wa_push` (migração `20261220_whatsapp_push.sql`, aplicada): uma linha por aparelho (endpoint, p256dh, auth, email, `modo` `todas` ou `atendente`). Inscrição velha (404/410) é apagada sozinha.
+- No webhook, depois do robô: `avisar()` manda para `todas` sempre e para `atendente` só quando o robô não resolveu (pediu atendente, bairro não achado, conversa com a equipe). Título "💬 Nome" ou "🙋 Nome pediu atendente", texto da mensagem e `n` = pendentes (mesma regra do filtro Pendentes).
+- CRM: quadro `#waPushBox` no topo da aba Atendimento ("Ligar avisos", escolha Toda mensagem nova / Só quando pedir atendente, "Mandar aviso de teste" = ação `push_teste`, "Desligar"). `crm/sw.js` mostra o aviso (ícone `icon-192.png`, selo branco `badge-96.png`) e põe o número no ícone (`setAppBadge`); tocar no aviso abre a conversa (`?conv=<id>#atend` ou `postMessage`). O CRM também atualiza o número no ícone ao carregar as conversas (`pushBadge()`).
+- **iPhone:** só funciona com o CRM instalado na tela de início (iOS 16.4+). Android: Chrome.
 
 ## Ícone próprio do CRM (20/12, cache `aguiar-crm-v14`)
 - O CRM instalado tinha o mesmo ícone da Rota e confundia. Primeiro virou um gráfico azul-claro, mas o Denison quis manter a marca. Ficou assim: **mesmo fundo azul-marinho e a águia dourada da logo** (`loja/aguia.png`), com um **selo dourado "CRM"** (com barrinhas de gráfico) embaixo. A Rota continua só com a águia. Fonte em `crm/icon.svg`, exportado em `crm/icon-512.png`, `icon-192.png`, `icon-180.png` (iPhone) e `icon-64.png` (favicon); manifest do CRM aponta só para esses (`any maskable`, conteúdo na área segura). Tela de entrada e cabeçalho usam o mesmo ícone.
