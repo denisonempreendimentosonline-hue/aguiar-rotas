@@ -1183,7 +1183,7 @@ let fTar='abertas';
 // Regra do negócio: o WhatsApp é para dúvidas; pedidos são feitos no site (resposta pronta "Pedido pelo site").
 const WA_RESP=['Olá! Aqui é da Aguiar Representações. Como posso ajudar?','Os pedidos são feitos pelo nosso site: https://aguiardistribuicao.com.br . Lá você vê os preços, o estoque e o dia de entrega do seu bairro.','O pedido mínimo no site é de R$ 100,00.','Vou verificar e já te retorno.','Obrigado pela preferência! Qualquer dúvida é só chamar.'];
 const WA_MOD=[{nome:'aguiar_retorno',idioma:'pt_BR',texto:'Olá, {{1}}! Aqui é da Aguiar Representações. Estamos retomando o seu atendimento. Pode responder por aqui?'},{nome:'aguiar_entrega',idioma:'pt_BR',texto:'Olá, {{1}}! Seu pedido {{2}} sai para entrega {{3}}. Qualquer dúvida, responda esta mensagem.'},{nome:'aguiar_cobranca',idioma:'pt_BR',texto:'Olá, {{1}}! Lembrete da Aguiar Representações: a conta de {{2}} vence em {{3}}. Se já pagou, desconsidere.'}];
-let WA={ok:null,conv:[],msgs:[],sel:null,filtro:'abertas',busca:'',st:null,cfg:{},carregando:false,mob:'lista',modo:(()=>{try{return localStorage.getItem('aguiar-wamodo')||'lista'}catch(e){return'lista'}})()},waTimer=null;
+let WA={ok:null,conv:[],msgs:[],sel:null,filtro:'atend',busca:'',st:null,cfg:{},carregando:false,mob:'lista',modo:(()=>{try{return localStorage.getItem('aguiar-wamodo')||'lista'}catch(e){return'lista'}})()},waTimer=null;
 const waCfg=()=>({pagos:WA.cfg.pagos||{},numero:WA.cfg.numero||'',respostas:(WA.cfg.respostas&&WA.cfg.respostas.length)?WA.cfg.respostas:WA_RESP,modelos:(WA.cfg.modelos&&WA.cfg.modelos.length)?WA.cfg.modelos:WA_MOD});
 const waTel=t=>{const d=tel(t);if(d.length>=12&&d.startsWith('55')){const n=d.slice(4);return'('+d.slice(2,4)+') '+(n.length===9?n.slice(0,5)+'-'+n.slice(5):n.slice(0,4)+'-'+n.slice(4))}return d};
 const waJanela=c=>c&&c.ultima_entrada_em?(Date.now()-Date.parse(c.ultima_entrada_em))<864e5:false;
@@ -1217,15 +1217,16 @@ async function waFn(body){
   if(data&&data.erro)throw new Error(data.erro);return data;
 }
 // ===== Quadro (Kanban) do atendimento: a etapa de cada conversa sai sozinha dos dados =====
-// 1) conversa: cliente mandou e ninguém respondeu = Aguardando resposta; já respondemos = Em atendimento;
+// 1) conversa: cliente mandou e Em atendimento (as pendentes, esperando resposta, ganham etiqueta);
 // 2) pedido do mesmo cliente (pelo vínculo ou pelo telefone do pedido do site), feito desde 7 dias antes
 //    da conversa: orçamento/aguardando pagamento = Fez o pedido; pago ou confirmado = Pagou;
 //    entrega prevista hoje (ou atrasada) = Na rota; entregue = Entregue;
 // 3) conversa resolvida sem pedido aberto = Entregue/resolvido.
 // Dá para mover à mão: fica em wa_conversas.etiquetas como 'kb:<etapa>:<data ISO>' e vale até
 // acontecer algo mais novo (pedido, pagamento, entrega; ou mensagem nova, se estava em Entregue).
-const WA_KB=[['novo','Aguardando resposta','ti-bell-ringing','#F5C451'],['atend','Em atendimento','ti-messages','#3D8BFF'],['pedido','Fez o pedido','ti-receipt','#B98CFF'],['pago','Pagou','ti-cash','#3DDC97'],['rota','Na rota','ti-truck-delivery','#E8AF3D'],['fim','Entregue / resolvido','ti-circle-check','#93A3C4']];
-const waKbN=e=>(WA_KB.find(k=>k[0]===e)||WA_KB[0]);
+const WA_KB=[['atend','Em atendimento','ti-messages','#3D8BFF'],['pedido','Fez o pedido','ti-receipt','#B98CFF'],['pago','Pagou','ti-cash','#3DDC97'],['rota','Na rota','ti-truck-delivery','#E8AF3D'],['fim','Concluídos','ti-circle-check','#93A3C4']];
+const waKbN=e=>(WA_KB.find(k=>k[0]===(e==='novo'?'atend':e))||WA_KB[0]);
+const waKbC=c=>{const e=waEtapa(c).e;return e==='atend'&&waPend(c)?['pend','Pendente','ti-bell-ringing','#F5C451']:waKbN(e)};
 const waEspera=c=>c.status!=='resolvida'&&!!c.ultima_entrada_em&&(!c.ultima_em||Date.parse(c.ultima_entrada_em)>=Date.parse(c.ultima_em)-1000);
 function waPedido(c){const f8=tel(c.telefone).slice(-8);const base=Date.parse(c.criado_em||c.ultima_entrada_em||c.ultima_em||0)||0,desde=base-7*864e5;
   const l=S.ped.filter(p=>p.status!=='cancelado'&&((c.cliente_id&&p.cliente_id===c.cliente_id)||(f8.length===8&&p.contato&&tel(p.contato.tel).slice(-8)===f8))&&(Date.parse(p.criado_em||p.data)||0)>=desde);
@@ -1234,12 +1235,12 @@ function waEtapa(c){const h=hoje(),p=waPedido(c);let auto=null;
   if(p){if(p.status==='entregue'||p.entregue_em)auto={e:'fim',em:p.entregue_em||p.criado_em,p};
     else if(p.pag_status==='pago'||p.status==='confirmado'){auto=p.entrega_prevista&&p.entrega_prevista<=h?{e:'rota',em:p.entrega_prevista+'T06:00:00',p}:{e:'pago',em:p.pago_em||p.criado_em,p}}
     else auto={e:'pedido',em:p.criado_em||p.data,p}}
-  const conv={e:c.status==='resolvida'?'fim':(waEspera(c)||c.nao_lidas>0)?'novo':'atend',em:c.ultima_em};
+  const conv={e:c.status==='resolvida'?'fim':'atend',em:c.ultima_em};
   // depois de entregue, mensagem nova do cliente começa um atendimento novo
   if(auto&&auto.e==='fim'&&c.ultima_entrada_em&&Date.parse(c.ultima_entrada_em)>Date.parse(auto.em||0)&&c.status!=='resolvida')auto=null;
   const m=(c.etiquetas||[]).map(x=>/^kb:(\w+):(.+)$/.exec(x)).filter(Boolean).pop();
   if(m){const em=Date.parse(m[2])||0;const novaMsg=c.ultima_entrada_em&&Date.parse(c.ultima_entrada_em)>em;
-    if(!(auto&&Date.parse(auto.em||0)>em)&&!(m[1]==='fim'&&novaMsg&&c.status!=='resolvida'))return{e:m[1],p:auto&&auto.p||p,manual:true}}
+    if(!(auto&&Date.parse(auto.em||0)>em)&&!(m[1]==='fim'&&novaMsg&&c.status!=='resolvida'))return{e:m[1]==='novo'?'atend':m[1],p:auto&&auto.p||p,manual:true}}
   return auto?{...auto,p:auto.p}:{...conv,p:null}}
 async function waMover(c,e){const iso=new Date().toISOString(),tag='kb:'+e+':'+iso;
   const et=(c.etiquetas||[]).filter(x=>!/^kb:/.test(x)).concat(tag);const st=e==='fim'?'resolvida':(c.status==='resolvida'?'aberta':c.status);
@@ -1251,21 +1252,21 @@ const waAv=(n,cls)=>`<span class="av ${cls||''}" style="background:${waCor(n)}">
 function waResumo(){const ab=WA.conv.filter(c=>c.status!=='resolvida');const n=k=>WA.conv.filter(c=>waEtapa(c).e===k).length;
   const it=(i,v,l,cor,f)=>`<button class="wa-k" data-f="${f}" style="--c:${cor}"><i class="ti ${i}" aria-hidden="true"></i><b>${v}</b><span>${l}</span></button>`;
   return`<div class="wa-top"><img src="aguia.png" alt="" class="wa-top-ag" onerror="this.remove()"><div class="wa-top-t"><b>Atendimento Aguiar</b><span>WhatsApp oficial · ${esc(waTel(waCfg().numero)||'número da Aguiar')}</span></div>
-    <div class="wa-ks">${it('ti-bell-ringing',ab.filter(waEspera).length,'aguardando resposta','#F5C451','pend')}${it('ti-mail',WA.conv.filter(c=>c.nao_lidas>0).length,'não lidas','#25D366','naolidas')}${it('ti-messages',n('atend'),'em atendimento','#3D8BFF','atend')}${it('ti-receipt',n('pedido')+n('pago')+n('rota'),'com pedido','#B98CFF','quadro')}</div></div>`}
+    <div class="wa-ks">${it('ti-messages',WA.conv.filter(c=>waFilOk(c,'atend')).length,'em atendimento','#3D8BFF','atend')}${it('ti-bell-ringing',WA.conv.filter(waPend).length,'pendentes','#F5C451','pend')}${it('ti-circle-check',WA.conv.filter(c=>c.status==='resolvida').length,'concluídos','#3DDC97','conc')}${it('ti-receipt',n('pedido')+n('pago')+n('rota'),'com pedido','#B98CFF','quadro')}</div></div>`}
 function waQuadro(){const box=$('waQuadro');if(!box)return;const q=String(WA.busca||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   let l=WA.conv.slice();if(q)l=l.filter(c=>(waNome(c)+' '+c.telefone).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q));
   const lim=Date.now()-7*864e5;
   box.innerHTML=WA_KB.map(([k,nome,ic,cor])=>{let cs=l.map(c=>({c,et:waEtapa(c)})).filter(x=>x.et.e===k);
     let velhos=0;if(k==='fim'){const n0=cs.length;cs=cs.filter(x=>Date.parse(x.c.ultima_em||0)>=lim);velhos=n0-cs.length}
-    cs.sort((a,b)=>(b.c.nao_lidas>0)-(a.c.nao_lidas>0)||String(b.c.ultima_em).localeCompare(String(a.c.ultima_em)));
+    cs.sort((a,b)=>waPend(b.c)-waPend(a.c)||(b.c.nao_lidas>0)-(a.c.nao_lidas>0)||String(b.c.ultima_em).localeCompare(String(a.c.ultima_em)));
     return`<section class="kb-col" data-k="${k}" style="--c:${cor}"><header><i class="ti ${ic}" aria-hidden="true"></i><b>${nome}</b><em>${cs.length}</em></header><div class="kb-cards">${cs.map(({c,et})=>{const n=waNome(c),p=et.p;
       return`<article class="kb-card${c.id===WA.sel?' sel':''}" draggable="true" data-c="${esc(c.id)}" tabindex="0">
         <div class="kb-h">${waAv(n,'sm')}<div class="kb-n"><b>${esc(n)}</b><small>${waHora(c.ultima_em)}${c.cliente_id?' · cliente':c.prospect_id?' · novo cadastro':''}</small></div>${c.nao_lidas>0?`<em class="kb-nl">${c.nao_lidas}</em>`:''}</div>
-        <p class="kb-m">${waEspera(c)&&k!=='novo'?'<span class="tag" style="color:var(--warn)">aguardando resposta</span> ':''}${esc(c.ultima_msg||'')}</p>
+        <p class="kb-m">${waPend(c)?'<span class="tag" style="color:var(--warn)">pendente</span> ':''}${esc(c.ultima_msg||'')}</p>
         ${p?`<div class="kb-p"><i class="ti ti-receipt" aria-hidden="true"></i> #${esc(p.numero)} · ${brl(p.total)}${p.entrega_prevista&&k!=='fim'?' · entrega '+fdc(p.entrega_prevista):''}</div>`:''}
         <div class="kb-f"><small>${et.manual?'<i class="ti ti-hand-finger" aria-hidden="true"></i> movido à mão':'<i class="ti ti-bolt" aria-hidden="true"></i> automático'}</small>
         <select class="kb-sel" data-mv="${esc(c.id)}" aria-label="Mover para">${WA_KB.map(([v,t])=>`<option value="${v}"${v===k?' selected':''}>${v===k?'Mover…':t}</option>`).join('')}</select></div></article>`}).join('')||'<div class="kb-vazio">Nada aqui</div>'}
-      ${velhos?`<div class="kb-vazio">+ ${velhos} mais antigas (veja em Conversas › Todas)</div>`:''}</div></section>`}).join('');
+      ${velhos?`<div class="kb-vazio">+ ${velhos} mais antigas (veja em Conversas › Concluídos)</div>`:''}</div></section>`}).join('');
   box.querySelectorAll('.kb-card').forEach(a=>{const abre=ev=>{if(ev.target.closest('select'))return;WA.modo='lista';try{localStorage.setItem('aguiar-wamodo','lista')}catch(e){}waRender();waAbrir(a.dataset.c)};
     a.onclick=abre;a.onkeydown=ev=>{if(ev.key==='Enter')abre(ev)};
     a.ondragstart=ev=>{ev.dataTransfer.setData('text/plain',a.dataset.c);a.classList.add('arr')};a.ondragend=()=>a.classList.remove('arr')});
@@ -1273,14 +1274,16 @@ function waQuadro(){const box=$('waQuadro');if(!box)return;const q=String(WA.bus
   box.querySelectorAll('.kb-col').forEach(col=>{col.ondragover=ev=>{ev.preventDefault();col.classList.add('sobre')};col.ondragleave=()=>col.classList.remove('sobre');
     col.ondrop=ev=>{ev.preventDefault();col.classList.remove('sobre');const c=WA.conv.find(x=>x.id===ev.dataTransfer.getData('text/plain'));if(c&&waEtapa(c).e!==col.dataset.k)waMover(c,col.dataset.k)}});
 }
-function waRender(){const t=$('waTopo');if(t){t.innerHTML=waResumo();t.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(b.dataset.f==='quadro'){waModo('quadro');return}WA.filtro=b.dataset.f==='atend'?'abertas':b.dataset.f;waModo('lista')})}
+function waRender(){const t=$('waTopo');if(t){t.innerHTML=waResumo();t.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(b.dataset.f==='quadro'){waModo('quadro');return}WA.filtro=b.dataset.f;waModo('lista')})}
   const ql=$('waModoL');if(ql)ql.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===WA.modo)));
   const w=$('v-atend')&&$('v-atend').querySelector('.wa'),qd=$('waQuadro');if(w)w.hidden=WA.modo!=='lista';if(qd)qd.hidden=WA.modo!=='quadro';
   if(WA.modo==='quadro')waQuadro();else{waFilChips();waLista()}}
 function waModo(m){WA.modo=m;try{localStorage.setItem('aguiar-wamodo',m)}catch(e){}waRender()}
-const WA_FIL=[['pend','Aguardando resposta'],['naolidas','Não lidas'],['abertas','Em aberto'],['resolvidas','Resolvidas'],['todas','Todas']];
-function waFilOk(c,f){return f==='todas'||(f==='naolidas'?c.nao_lidas>0:f==='pend'?waEspera(c):f==='resolvidas'?c.status==='resolvida':c.status!=='resolvida')}
-function waFilChips(){const el=$('waFil');if(!el)return;el.outerHTML=`<div class="chips" id="waFil">${WA_FIL.map(([v,l])=>{const n=WA.conv.filter(c=>waFilOk(c,v)).length;return`<button class="chip" data-v="${v}" aria-pressed="${v===WA.filtro}">${l}${v!=='todas'&&n?` <b class="cn${v==='pend'||v==='naolidas'?' hot':''}">${n}</b>`:''}</button>`}).join('')}</div>`;
+// Três listas, sem repetir: Em atendimento (já respondemos), Pendentes (cliente esperando ou não lida), Concluídos.
+const WA_FIL=[['atend','Em atendimento'],['pend','Pendentes'],['conc','Concluídos']];
+const waPend=c=>c.status!=='resolvida'&&(waEspera(c)||c.nao_lidas>0);
+function waFilOk(c,f){return f==='conc'?c.status==='resolvida':f==='pend'?waPend(c):c.status!=='resolvida'&&!waPend(c)}
+function waFilChips(){const el=$('waFil');if(!el)return;el.outerHTML=`<div class="chips" id="waFil">${WA_FIL.map(([v,l])=>{const n=WA.conv.filter(c=>waFilOk(c,v)).length;return`<button class="chip" data-v="${v}" aria-pressed="${v===WA.filtro}">${l}${n?` <b class="cn${v==='pend'?' hot':''}">${n}</b>`:''}</button>`}).join('')}</div>`;
   onChips('waFil',v=>{WA.filtro=v;waFilChips();waLista()})}
 async function vAtend(){
   const el=$('v-atend');
@@ -1298,7 +1301,7 @@ async function vAtend(){
     <div class="wa-c" id="waChat"></div>
   </div>
   <div id="waQuadro" class="kb" hidden></div>
-  <p class="note" style="margin-top:8px"><i class="ti ti-bolt" aria-hidden="true"></i> O quadro anda sozinho: mensagem nova vai para <b>Aguardando resposta</b>, depois de responder vai para <b>Em atendimento</b>, e o pedido do cliente (site, Rota ou CRM) leva para <b>Fez o pedido</b>, <b>Pagou</b>, <b>Na rota</b> e <b>Entregue</b>. Dá para arrastar (ou usar "Mover…") quando precisar ajustar à mão.</p>
+  <p class="note" style="margin-top:8px"><i class="ti ti-bolt" aria-hidden="true"></i> O quadro anda sozinho: toda conversa em andamento fica em <b>Em atendimento</b> (as que esperam resposta com a etiqueta amarela <b>pendente</b>), e o pedido do cliente (site, Rota ou CRM) leva para <b>Fez o pedido</b>, <b>Pagou</b>, <b>Na rota</b> e <b>Concluídos</b>. Dá para arrastar (ou usar "Mover…") quando precisar ajustar à mão.</p>
   <div class="grid2" style="margin-top:16px"><div class="box" id="waCfgBox"></div><div class="box" id="waRespBox"></div></div>`;
   $('waBusca').oninput=e=>{WA.busca=e.target.value;WA.modo==='quadro'?waQuadro():waLista()};
   onChips('waModoL',waModo);
@@ -1311,7 +1314,7 @@ async function vAtend(){
 function waLista(){const box=$('waLista');if(!box)return;const q=String(WA.busca||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   let l=WA.conv.filter(c=>waFilOk(c,WA.filtro));
   if(q)l=l.filter(c=>(waNome(c)+' '+c.telefone).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q));
-  box.innerHTML=l.length?l.map(c=>{const n=waNome(c),et=waEtapa(c),k=waKbN(et.e);return`<button class="wa-it${c.id===WA.sel?' sel':''}${c.nao_lidas>0?' nl':''}" data-c="${esc(c.id)}">${waAv(n)}<span class="wa-tx"><b>${esc(n)}</b><span class="sub">${esc(c.ultima_msg||'')}</span><span class="wa-et" style="--c:${k[3]}"><i class="ti ${k[2]}" aria-hidden="true"></i>${k[1]}</span></span><span class="wa-mt"><small>${waHora(c.ultima_em)}</small>${c.nao_lidas>0?`<em>${c.nao_lidas}</em>`:waEspera(c)?'<i class="ti ti-clock-exclamation" style="color:var(--warn)" title="Aguardando resposta"></i>':''}</span></button>`}).join(''):`<div class="empty">${WA.conv.length?'Nenhuma conversa neste filtro.':'Nenhuma conversa ainda. Quando um cliente mandar mensagem para o WhatsApp da Aguiar, ela aparece aqui.'}</div>`;
+  box.innerHTML=l.length?l.map(c=>{const n=waNome(c),k=waKbC(c);return`<button class="wa-it${c.id===WA.sel?' sel':''}${c.nao_lidas>0?' nl':''}" data-c="${esc(c.id)}">${waAv(n)}<span class="wa-tx"><b>${esc(n)}</b><span class="sub">${esc(c.ultima_msg||'')}</span><span class="wa-et" style="--c:${k[3]}"><i class="ti ${k[2]}" aria-hidden="true"></i>${k[1]}</span></span><span class="wa-mt"><small>${waHora(c.ultima_em)}</small>${c.nao_lidas>0?`<em>${c.nao_lidas}</em>`:waEspera(c)?'<i class="ti ti-clock-exclamation" style="color:var(--warn)" title="Pendente: cliente esperando resposta"></i>':''}</span></button>`}).join(''):`<div class="empty">${WA.conv.length?'Nenhuma conversa neste filtro.':'Nenhuma conversa ainda. Quando um cliente mandar mensagem para o WhatsApp da Aguiar, ela aparece aqui.'}</div>`;
   box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>waAbrir(b.dataset.c));
 }
 async function waAbrir(id){WA.sel=id;WA.mob='chat';WA.msgs=[];$('v-atend').querySelector('.wa').classList.add('chat');waLista();waChat();
@@ -1321,10 +1324,10 @@ async function waAbrir(id){WA.sel=id;WA.mob='chat';WA.msgs=[];$('v-atend').query
     if(sb)waFn({acao:'lida',conversa_id:id}).catch(()=>{});else sql(`update wa_conversas set nao_lidas=0 where id=${L(id)}`).catch(()=>{})}
 }
 function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x.id===WA.sel);
-  if(!c){box.innerHTML=`<div class="wa-vazio"><img src="aguia.png" alt="" onerror="this.remove()"><b>Atendimento Aguiar</b><span>Representação que voa</span><p>Escolha uma conversa ao lado. As que estão <b>aguardando resposta</b> aparecem com o reloginho amarelo.</p></div>`;return}
+  if(!c){box.innerHTML=`<div class="wa-vazio"><img src="aguia.png" alt="" onerror="this.remove()"><b>Atendimento Aguiar</b><span>Representação que voa</span><p>Escolha uma conversa ao lado. As <b>pendentes</b> (o cliente está esperando resposta) aparecem com o reloginho amarelo.</p></div>`;return}
   const cli=c.cliente_id&&cliPor(c.cliente_id),pro=c.prospect_id&&S.pro.find(p=>p.id===c.prospect_id),jan=waJanela(c),R=waCfg();
   const deve=cli?S.fin.filter(f=>f.tipo==='receber'&&f.cliente_id===cli.id&&aberto(f)).reduce((s,f)=>s+(+f.valor||0),0):0;
-  const et=waEtapa(c),ek=waKbN(et.e);
+  const ek=waKbC(c);
   box.innerHTML=`<div class="wa-h"><button class="btn sm wa-volta" id="waVolta" aria-label="Voltar para a lista"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
     ${waAv(waNome(c),'lg')}<div style="flex:1"><b>${esc(waNome(c))}</b> <span class="wa-et" style="--c:${ek[3]}"><i class="ti ${ek[2]}" aria-hidden="true"></i>${ek[1]}</span><div class="sub">${esc(waTel(c.telefone))}${c.nome&&cli?' · perfil: '+esc(c.nome):''}</div>
     <div>${cli?`<span class="tag ok">Cliente${cli.bairro?' · '+esc(cli.bairro):''}</span>${cli.ultVenda?`<span class="tag">última compra ${fd(cli.ultVenda)}</span>`:''}${deve>0?`<span class="tag bad">em aberto ${brl(deve)}</span>`:''}`:pro?'<span class="tag g">Novo cadastro</span>':'<span class="tag">Não vinculado</span>'}${c.status==='resolvida'?'<span class="tag ok">resolvida</span>':''}</div></div>
