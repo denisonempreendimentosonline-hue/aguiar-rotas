@@ -53,7 +53,7 @@ Regra do negócio que continua valendo: **pedido é pelo site**. A resposta pron
    - **ID da conta do WhatsApp Business** (WABA ID);
    - **Chave secreta do app** (Configurações do app, Básico, App Secret).
 5. **Token permanente**: no Gerenciador de Negócios, Usuários, **Usuários do sistema**, criar um usuário "CRM Aguiar" (Administrador), dar acesso ao app e à conta do WhatsApp, e gerar token **sem validade** com as permissões `whatsapp_business_messaging` e `whatsapp_business_management`. (O token temporário da tela de teste vence em 24 h.)
-6. **Perfil do WhatsApp**: nome de exibição "Aguiar Representações" (a Meta aprova), foto com o logo, descrição com o slogan "Representação que voa", endereço e site.
+6. **Perfil do WhatsApp**: nome de exibição "Aguiar Representações" (a Meta aprova), foto com o logo, descrição com o slogan "Representação que voa alto", endereço e site.
 
 **Nada disso deve ser enviado no chat com o Claude.** Os dados de acesso são colados direto no CRM.
 

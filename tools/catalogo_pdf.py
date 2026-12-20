@@ -139,7 +139,7 @@ a{{color:inherit;text-decoration:none}}
 <div class="kick">CATÁLOGO DE PRODUTOS</div>
 <h1>Aguiar Representações</h1>
 <div class="sub">Doces e biscoitos no atacado · Aracaju e região</div>
-<div class="slogan">Representação que voa</div>
+<div class="slogan">Representação que voa alto</div>
 <a class="pe" href="{SITE}"><div class="q">{qrSite}</div><div class="t"><b>Compre pelo site</b>aguiardistribuicao.com.br<br>Aponte a câmera do celular para o código</div></a>
 </div>
 """
@@ -173,7 +173,7 @@ pagina += f"""<div class="pg fim"><h2>Como comprar</h2>
 </div>
 <a href="{SITE}"><div class="q">{qr(SITE)}</div><div class="url">aguiardistribuicao.com.br</div><span class="bt">Fazer meu pedido ›</span></a>
 {f'<div class="zap">Dúvidas? WhatsApp {e(zapTxt)}</div>' if zap else ''}
-<img class="ag" src="{aguia}" alt=""><div class="slogan" style="color:#F5C451;font-style:italic">Representação que voa</div>
+<img class="ag" src="{aguia}" alt=""><div class="slogan" style="color:#F5C451;font-style:italic">Representação que voa alto</div>
 </div></body></html>"""
 
 arq = os.path.join(RAIZ, "tools", "catalogo.html")

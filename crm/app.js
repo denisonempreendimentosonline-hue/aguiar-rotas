@@ -1330,7 +1330,7 @@ async function waAbrir(id){WA.sel=id;WA.mob='chat';WA.msgs=[];$('v-atend').query
     if(sb)waFn({acao:'lida',conversa_id:id}).catch(()=>{});else sql(`update wa_conversas set nao_lidas=0 where id=${L(id)}`).catch(()=>{})}
 }
 function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x.id===WA.sel);
-  if(!c){box.innerHTML=`<div class="wa-vazio"><img src="aguia.png" alt="" onerror="this.remove()"><b>Atendimento Aguiar</b><span>Representação que voa</span><p>Escolha uma conversa ao lado. As <b>pendentes</b> (o cliente está esperando resposta) aparecem com o reloginho amarelo.</p></div>`;return}
+  if(!c){box.innerHTML=`<div class="wa-vazio"><img src="aguia.png" alt="" onerror="this.remove()"><b>Atendimento Aguiar</b><span>Representação que voa alto</span><p>Escolha uma conversa ao lado. As <b>pendentes</b> (o cliente está esperando resposta) aparecem com o reloginho amarelo.</p></div>`;return}
   const cli=c.cliente_id&&cliPor(c.cliente_id),pro=c.prospect_id&&S.pro.find(p=>p.id===c.prospect_id),jan=waJanela(c),R=waCfg();
   const deve=cli?S.fin.filter(f=>f.tipo==='receber'&&f.cliente_id===cli.id&&aberto(f)).reduce((s,f)=>s+(+f.valor||0),0):0;
   const ek=waKbC(c);
