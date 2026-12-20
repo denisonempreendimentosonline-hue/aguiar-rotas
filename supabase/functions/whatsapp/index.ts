@@ -12,6 +12,8 @@
 //     - lida     {conversa_id}                              marca como lidas (no CRM e no WhatsApp)
 //     - midia    {id}                                       baixa foto/áudio/documento recebido
 //     - testar   {}                                         confere token e número na Meta
+//     - catalogo {ligar?}                                   mostra (e liga) a vitrine do catálogo no número:
+//                whatsapp_commerce_settings is_catalog_visible=true, is_cart_enabled=false (compra no site)
 //
 // Dados de acesso: no cofre do banco (Vault, gravados pelo CRM em Atendimento > Ligar o WhatsApp),
 // lidos por whatsapp_segredos(). Secrets WHATSAPP_* da Edge Function, se existirem, têm prioridade.
@@ -156,6 +158,22 @@ async function acaoCrm(req: Request, body: any) {
   if (body.acao === "testar") {
     const r = await graph(`/${c.phone_id}?fields=display_phone_number,verified_name,quality_rating,code_verification_status`, c);
     return r.ok ? json({ ok: true, numero: r.j.display_phone_number, nome: r.j.verified_name, qualidade: r.j.quality_rating }) : json({ erro: erroMeta(r.j) }, 400);
+  }
+
+  if (body.acao === "catalogo") {
+    // Vitrine do catálogo no perfil do número. O carrinho fica desligado: a compra é no site.
+    if (body.ligar) {
+      const w = await graph(`/${c.phone_id}/whatsapp_commerce_settings?is_catalog_visible=true&is_cart_enabled=false`, c, {});
+      if (!w.ok) return json({ erro: erroMeta(w.j) }, 400);
+    }
+    const r = await graph(`/${c.phone_id}/whatsapp_commerce_settings`, c);
+    const ajuste = r.ok ? (r.j.data?.[0] || {}) : null;
+    let catalogos: unknown = null;
+    if (c.waba_id) {
+      const k = await graph(`/${c.waba_id}/product_catalogs?fields=id,name,product_count`, c);
+      catalogos = k.ok ? (k.j.data || []) : { erro: erroMeta(k.j) };
+    }
+    return json({ ok: r.ok, visivel: !!ajuste?.is_catalog_visible, carrinho: !!ajuste?.is_cart_enabled, catalogos, erro: r.ok ? null : erroMeta(r.j) });
   }
 
   if (body.acao === "midia") {
