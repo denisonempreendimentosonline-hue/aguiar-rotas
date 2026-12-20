@@ -37,6 +37,14 @@
 #intro .slg{font:600 clamp(15px,4.2vw,22px)/1.2 Cinzel,serif;color:#F3DDA6;letter-spacing:.14em;text-align:center;opacity:0;animation:sobe .8s 3.5s ease-out forwards;text-shadow:0 2px 14px rgba(0,0,0,.5)}
 @keyframes sobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 #intro .ctl{position:absolute;right:14px;top:14px;display:flex;gap:8px;z-index:2}
+#intro.espera .rastro,#intro.espera .voo,#intro.espera .voo *,#intro.espera .flash,#intro.espera .marca,#intro.espera .marca *{animation-play-state:paused!important}
+#intro .porta{position:absolute;inset:0;z-index:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;border:0;background:transparent;color:#F3DDA6;cursor:pointer;font:600 15px Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#intro.espera .porta{display:flex}
+#intro .porta .anel{width:min(46vw,210px);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(232,175,61,.22),rgba(232,175,61,0) 70%);border:2px solid rgba(232,175,61,.8);box-shadow:0 0 40px rgba(232,175,61,.35);animation:pulsa 1.6s ease-in-out infinite}
+#intro .porta .anel svg{width:62%;height:auto;filter:drop-shadow(0 0 10px rgba(232,175,61,.8))}
+#intro .porta b{font:700 clamp(20px,5.6vw,28px)/1.2 Cinzel,serif;color:#E8AF3D;letter-spacing:.08em}
+#intro .porta small{font-size:14px;color:#BFD6FF}
+@keyframes pulsa{50%{transform:scale(1.07);box-shadow:0 0 70px rgba(232,175,61,.6)}}
 #intro .ctl button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(243,221,166,.45);background:rgba(3,11,38,.55);color:#F3DDA6;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
 #intro .ctl button:focus-visible{outline:3px solid #3D8BFF;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){#intro .voo,#intro .rastro{display:none}#intro .marca,#intro .slg{animation:sobe .6s .2s forwards!important}#intro .flash{display:none}}
@@ -95,15 +103,23 @@
 <div class="ctl"><button type="button" data-pula>Entrar no site ›</button></div>`;
     document.body.appendChild(el);document.documentElement.style.overflow='hidden';
     try{localStorage.setItem(CH,new Date().toISOString())}catch(e){}
-    const ini=performance.now();let tocou=false;
-    const toca=()=>{if(tocou||!ctx())return;const vai=()=>{if(tocou)return;tocou=true;som((performance.now()-ini)/1000)};
-      if(ac.state==='running')vai();else ac.resume().then(()=>{if(ac.state==='running')vai()}).catch(()=>{})};
-    toca(); // tenta sozinho; se o navegador bloquear, espera o primeiro toque
-    const gesto=()=>{toca();if(tocou)tira()};const evs=['pointerdown','touchstart','keydown','click'];
-    const tira=()=>evs.forEach(e=>removeEventListener(e,gesto,true));evs.forEach(e=>addEventListener(e,gesto,true));
-    let fim=false;const fecha=()=>{if(fim)return;fim=true;clearTimeout(tm);tira();el.classList.add('sai');document.documentElement.style.overflow='';setTimeout(()=>el.remove(),750)};
-    const tm=setTimeout(fecha,matchMedia('(prefers-reduced-motion:reduce)').matches?2600:6400);
-    el.addEventListener('click',e=>{if(e.target.closest('[data-pula]')||el.querySelector('.marca').getAnimations?.().every(a=>a.playState==='finished'))fecha()});
+    // Celular e Chrome só liberam som depois de um toque de verdade (click/touchend). Por isso, quando o som
+    // ainda não está liberado, a abertura começa parada numa "porta": "Toque para entrar". O toque libera o som
+    // e dispara a animação com música, como a Netflix faz no navegador. Se o som já está liberado
+    // (toque anterior na mesma visita, ou computador que permite), a abertura roda direto com som.
+    let tm=null;const tempo=matchMedia('(prefers-reduced-motion:reduce)').matches?2600:6400;
+    const comeca=()=>{el.classList.remove('espera');som(0);clearTimeout(tm);tm=setTimeout(fecha,tempo)};
+    const libera=()=>{if(!ctx())return;try{navigator.audioSession&&(navigator.audioSession.type='playback')}catch(e){}
+      try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}
+      if(ac.state!=='running')ac.resume().catch(()=>{})};
+    if(ctx()&&ac.state==='running'){som(0);tm=setTimeout(fecha,tempo)}
+    else{el.classList.add('espera');
+      const porta=document.createElement('button');porta.type='button';porta.className='porta';porta.setAttribute('aria-label','Toque para entrar no site com som');
+      porta.innerHTML=`<span class="anel">${ave}</span><b>Toque para entrar</b><small>🔊 Aguiar Representações</small>`;el.appendChild(porta);
+      porta.addEventListener('click',e=>{e.stopPropagation();libera();
+        const vai=()=>{if(el.classList.contains('espera'))comeca()};if(ac&&ac.state==='running')vai();else{ac&&ac.resume().then(vai).catch(vai);setTimeout(vai,350)}});}
+    let fim=false;function fecha(){if(fim)return;fim=true;clearTimeout(tm);el.classList.add('sai');document.documentElement.style.overflow='';setTimeout(()=>el.remove(),750)}
+    el.addEventListener('click',e=>{if(e.target.closest('[data-pula]')||!el.classList.contains('espera')&&el.querySelector('.marca').getAnimations?.().every(a=>a.playState==='finished'))fecha()});
     addEventListener('keydown',function k(e){if(e.key==='Escape'){fecha();removeEventListener('keydown',k)}});
   }
   window.aguiarIntro=mostrar;
