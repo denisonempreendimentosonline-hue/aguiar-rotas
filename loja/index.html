@@ -595,12 +595,16 @@ window.__fala=(tot,n)=>{if(ultN<0){ultN=n;return}if(n===ultN)return;const sub=n>
   else if(!bateu){bateu=true;fala('Pedido mínimo batido! Agora é só fechar no carrinho e pagar por Pix ou cartão.',6500,'festa')}};
 window.__comemora=st=>{bateu=true;fala(`Compra efetivada! Obrigado pela confiança${st.nome?', <b>'+esc(String(st.nome))+'</b>':''}. Entrego ${st.entrega?'<b>'+entregaTxt(st).split(' (')[0]+'</b>':'no dia da rota'}.`,9000,'festa')};
 setTimeout(function oi(){if(document.getElementById('intro')||document.getElementById('quiz'))return setTimeout(oi,1500);if($('bal').hidden)fala('Oi! Eu sou o <b>Titi</b>, o entregador da Aguiar. Quer saber quando a gente passa no seu bairro? Digite ali em cima. Toque em mim para uma curiosidade ou <b>para jogar o meu quiz</b>!<span class="bq"><button type="button" data-quiz>🎮 Jogar o quiz</button></span>',10000)},2500);
+function poeZap(){const tel=String(info.whatsapp||'').replace(/\D/g,'');if(tel){const u='https://wa.me/'+(tel.length<=11?'55'+tel:tel);$('zapTxt').innerHTML=`<a href="${u}">WhatsApp: ${esc(info.whatsapp)}</a>`;$('zapf').href=u+'?text='+encodeURIComponent('Olá! Vim pelo site da Aguiar e tenho uma dúvida.');$('zapf').hidden=false}}
 (async()=>{
   try{
     const [p,i]=await Promise.all([rest('loja_produtos?select=*&order=categoria,nome'),rest('loja_info?select=*').catch(()=>[])]);
     prods=p;info=i[0]||{};
-    const tel=String(info.whatsapp||'').replace(/\D/g,'');
-    if(tel){const u='https://wa.me/'+(tel.length<=11?'55'+tel:tel);$('zapTxt').innerHTML=`<a href="${u}">WhatsApp: ${esc(info.whatsapp)}</a>`;$('zapf').href=u+'?text='+encodeURIComponent('Olá! Vim pelo site da Aguiar e tenho uma dúvida.');$('zapf').hidden=false}
+    poeZap();
+    // ao voltar para uma aba que ficou aberta, relê o número do WhatsApp (pode ter mudado)
+    const relerZap=()=>rest('loja_info?select=*').then(r=>{if(r&&r[0]){info=r[0];poeZap()}}).catch(()=>{});
+    addEventListener('pageshow',e=>{if(e.persisted)relerZap()});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)relerZap()});
     if(info.horario)$('horTxt').textContent=info.horario;
     chips();grade();carrinho();cats();kits();rota();
     extras();
