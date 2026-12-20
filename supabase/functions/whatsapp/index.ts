@@ -13,7 +13,8 @@
 //     - midia    {id}                                       baixa foto/áudio/documento recebido
 //     - testar   {}                                         confere token e número na Meta
 //     - catalogo {ligar?}                                   mostra (e liga) a vitrine do catálogo no número:
-//                whatsapp_commerce_settings is_catalog_visible=true, is_cart_enabled=false (compra no site)
+//                whatsapp_commerce_settings is_catalog_visible=true, is_cart_enabled=false (compra no site);
+//                devolve também a análise de cada produto (aprovado, em análise, reprovado e o motivo)
 //
 // Dados de acesso: no cofre do banco (Vault, gravados pelo CRM em Atendimento > Ligar o WhatsApp),
 // lidos por whatsapp_segredos(). Secrets WHATSAPP_* da Edge Function, se existirem, têm prioridade.
@@ -173,7 +174,19 @@ async function acaoCrm(req: Request, body: any) {
       const k = await graph(`/${c.waba_id}/product_catalogs?fields=id,name,product_count`, c);
       catalogos = k.ok ? (k.j.data || []) : { erro: erroMeta(k.j) };
     }
-    return json({ ok: r.ok, visivel: !!ajuste?.is_catalog_visible, carrinho: !!ajuste?.is_cart_enabled, catalogos, erro: r.ok ? null : erroMeta(r.j) });
+    // Situação de cada produto na análise da Meta: no WhatsApp só aparece o que foi aprovado.
+    let produtos: unknown = null;
+    const cat = Array.isArray(catalogos) ? (catalogos as any[])[0] : null;
+    if (cat?.id) {
+      const campos = "retailer_id,name,review_status,visibility,availability,image_url";
+      let p = await graph(`/${cat.id}/products?fields=${campos},errors&limit=200`, c);
+      if (!p.ok) p = await graph(`/${cat.id}/products?fields=${campos}&limit=200`, c);
+      produtos = p.ok ? (p.j.data || []).map((x: any) => ({
+        id: x.retailer_id, nome: x.name, analise: x.review_status || "", visivel: x.visibility, disp: x.availability,
+        erros: Array.isArray(x.errors) ? x.errors.map((e: any) => e.title || e.description || "").filter(Boolean) : [],
+      })) : { erro: erroMeta(p.j) };
+    }
+    return json({ ok: r.ok, visivel: !!ajuste?.is_catalog_visible, carrinho: !!ajuste?.is_cart_enabled, catalogos, produtos, erro: r.ok ? null : erroMeta(r.j) });
   }
 
   if (body.acao === "midia") {
