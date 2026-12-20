@@ -36,7 +36,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 30**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 31**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -267,6 +267,7 @@ Detalhes do banco: `docs/banco.md`.
 
 ## Ícone próprio do CRM (20/12, cache `aguiar-crm-v14`)
 - O CRM instalado tinha o mesmo ícone da Rota e confundia. Primeiro virou um gráfico azul-claro, mas o Denison quis manter a marca. Ficou assim: **mesmo fundo azul-marinho e a águia dourada da logo** (`loja/aguia.png`), com um **selo dourado "CRM"** (com barrinhas de gráfico) embaixo. A Rota continua só com a águia. Fonte em `crm/icon.svg`, exportado em `crm/icon-512.png`, `icon-192.png`, `icon-180.png` (iPhone) e `icon-64.png` (favicon); manifest do CRM aponta só para esses (`any maskable`, conteúdo na área segura). Tela de entrada e cabeçalho usam o mesmo ícone.
+- **Rota (versão 31):** mesmo padrão, com selo dourado **"ROTA"** e alfinete de mapa (`rota/icon.svg` → `rota/icon-512/192/180/64.png`). O manifest da Rota aponta para esses arquivos e o nome embaixo do ícone virou **"Aguiar Rota"** (`short_name`, título do iPhone e cabeçalho do app). Os `icon-*.png` da raiz continuam para a raiz e a loja.
 
 ## Abertura da loja e quiz do Titi (19/12)
 - **Abertura (`loja/intro.js`):** na primeira visita, tela azul com estrelas, águia dourada voando em círculo, clarão e o medalhão da logo surgindo com brilho, mais a frase "Doces e biscoitos no atacado". Dura uns 6 s; "Entrar no site ›" pula. **Aparece toda vez que o site é aberto** (decisão do Denison, 20/12), mesmo com carrinho ou pedido aberto. Só não aparece na volta do pagamento (`?pg=`). `localStorage aguiar-intro` guarda só a última vez. Também aparece ao voltar ao site depois de 30 s fora (outro app ou aba, `visibilitychange`) e pelo botão voltar (`pageshow` persisted), menos com o carrinho aberto. Os scripts da loja levam `?v=3` para furar o cache de 10 min do GitHub Pages: subir o número quando mudar. Rever: `?intro=1` ou o link "Ver a abertura de novo" no rodapé (`aguiarIntro()`).
