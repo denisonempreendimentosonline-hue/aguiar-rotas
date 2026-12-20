@@ -201,8 +201,8 @@ async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }
     .eq("direcao", "out").neq("status", "falhou").neq("tipo", "template").gte("em", iniMes);
   if ((count || 0) >= 980) return;
 
-  // Alguém já atendeu pelo CRM nas últimas 12 h: o robô fica quieto.
-  const desde12 = new Date(Date.now() - 12 * 3600e3).toISOString();
+  // Alguém já atendeu pelo CRM nas últimas 3 h: o robô fica quieto (conversa em andamento com a equipe).
+  const desde12 = new Date(Date.now() - 3 * 3600e3).toISOString();
   const { data: humano } = await sb.from("wa_mensagens").select("id").eq("conversa_id", conv.id).eq("direcao", "out")
     .neq("enviado_por", "robo").gte("em", desde12).limit(1);
   if (humano?.length) return;
