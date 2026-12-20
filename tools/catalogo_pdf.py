@@ -14,7 +14,9 @@ import qrcode, qrcode.image.svg
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://aguiardistribuicao.com.br/loja/"
-SAIDA = os.path.join(RAIZ, "loja", "catalogo-aguiar.pdf")
+# --impressao: versão para imprimir e mostrar ao cliente: cada produto leva um QR Code (no papel não dá para tocar).
+IMP = "--impressao" in sys.argv
+SAIDA = os.path.join(RAIZ, "loja", "catalogo-aguiar-impressao.pdf" if IMP else "catalogo-aguiar.pdf")
 CATS = [("Biscoitos de goma", "#1D5BD8"), ("Paçocas", "#C9851B"), ("Pé de moleque e crocantes", "#8A4B1F"),
         ("Doces de leite e chocolate", "#6B3A2A"), ("Doces de fruta", "#2E8B3E"), ("Temperos", "#5B6B86")]
 UN = {"pote": "Pote", "fardo": "Fardo", "pacote": "Pacote", "caixa": "Caixa", "display": "Display", "un": "Unidade"}
@@ -59,7 +61,7 @@ def card(p):
     if p.get("peso"): specs.append(p["peso"])
     link = SITE + "?p=" + p["id"][:8]
     return f"""<a class="card" href="{link}"><div class="ph"><img src="{e(foto(p))}" alt=""></div>
-<div class="cb"><h3>{e(nome)}</h3><p>{e(' · '.join(s for s in specs if s))}</p><span class="ver">Ver no site e comprar ›</span></div></a>"""
+<div class="cb"><h3>{e(nome)}</h3><p>{e(' · '.join(s for s in specs if s))}</p>{f'<div class="vq">{qr(link)}<span>Aponte a câmera<br>para comprar</span></div>' if IMP else '<span class="ver">Ver no site e comprar ›</span>'}</div></a>"""
 
 
 secoes = []
@@ -112,6 +114,7 @@ a{{color:inherit;text-decoration:none}}
 .card .cb{{padding:2.6mm 3mm 3mm;border-top:1mm solid var(--cc)}}
 .card h3{{font:700 10pt Inter;line-height:1.25;min-height:8.6mm}}
 .card p{{font-size:8pt;color:#5A6A8C;margin-top:1mm;min-height:7mm}}
+.card .vq{{display:flex;align-items:center;gap:2mm;margin-top:1mm}}.card .vq svg{{width:12mm;height:12mm;flex:none}}{'.card .ph{aspect-ratio:4/3}.card p{min-height:6mm}.cat{margin-bottom:3mm}.card .cb{padding-top:2mm;padding-bottom:2mm}' if IMP else ''}.card .vq span{{font:700 7.6pt Inter;color:#1B3E8C;line-height:1.25}}
 .card .ver{{display:block;margin-top:2mm;text-align:center;background:#1B3E8C;color:#fff;font:700 8.4pt Inter;padding:1.8mm;border-radius:2mm}}
 .rod{{position:absolute;left:0;right:0;bottom:0;height:19mm;background:#0B1F45;color:#fff;display:flex;align-items:center;gap:4mm;padding:0 12mm;border-top:1mm solid #E8AF3D}}
 .rod .q{{width:14mm;height:14mm;background:#fff;border-radius:1.5mm;padding:.8mm}}
@@ -162,7 +165,7 @@ for i, bl in enumerate(paginas):
     extra = PORQUE if i == len(paginas) - 1 and sum(s.count('class="card"') for s in bl) <= 4 else ''
     pagina += f"""<div class="pg miolo"><div class="cab"><img src="{aguia}" alt=""><div class="n">Aguiar</div><div class="s">Catálogo de produtos<br>Preços e estoque atualizados no site</div></div>
 <div class="corpo">{''.join(bl)}{extra}</div>
-<a class="rod" href="{SITE}"><div class="q">{qr(SITE)}</div><div class="t"><b>Peça pelo site: aguiardistribuicao.com.br</b><br>Toque em “Ver no site e comprar” ou aponte a câmera para o código</div><div class="np">{i + 2} / {total}</div></a></div>
+<a class="rod" href="{SITE}"><div class="q">{qr(SITE)}</div><div class="t"><b>Peça pelo site: aguiardistribuicao.com.br</b><br>{'Aponte a câmera do celular para o código de cada produto' if IMP else 'Toque em “Ver no site e comprar” ou aponte a câmera para o código'}</div><div class="np">{i + 2} / {total}</div></a></div>
 """
 
 pagina += f"""<div class="pg fim"><h2>Como comprar</h2>
@@ -176,7 +179,7 @@ pagina += f"""<div class="pg fim"><h2>Como comprar</h2>
 <img class="ag" src="{aguia}" alt=""><div class="slogan" style="color:#F5C451;font-style:italic">Representação que voa alto</div>
 </div></body></html>"""
 
-arq = os.path.join(RAIZ, "tools", "catalogo.html")
+arq = os.path.join(RAIZ, "tools", "catalogo-impressao.html" if IMP else "catalogo.html")
 open(arq, "w").write(pagina)
 js = f"""const {{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();const p=await b.newPage();
 await p.goto('file://{arq}',{{waitUntil:'networkidle'}});await p.evaluate(()=>document.fonts.ready);

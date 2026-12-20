@@ -1476,6 +1476,7 @@ function waBoxCfg(){const b=$('waCfgBox');if(!b)return;const st=WA.st||{};const 
     <p class="note">Desligado = custo zero: o CRM responde quem chamou e, para chamar alguém, usa o convite pelo seu WhatsApp.</p>
     <h3 style="margin-top:14px">Pré-atendimento automático (robô)</h3>
     <p class="note">Quando alguém manda mensagem, o WhatsApp da Aguiar responde sozinho, a qualquer hora: boas-vindas, o <a href="https://aguiardistribuicao.com.br/loja/catalogo-aguiar.pdf" target="_blank" rel="noopener">catálogo em PDF</a> (sem preços, com o link do site) e os botões <b>Comprar no site</b>, <b>Dia da entrega</b> e <b>Falar com atendente</b>. Uma vez por dia por cliente. Ele para quando o cliente pede atendente ou quando você responde por aqui. Sem custo.</p>
+    <p class="note"><i class="ti ti-printer" aria-hidden="true"></i> Para imprimir e mostrar ao cliente: <a href="https://aguiardistribuicao.com.br/loja/catalogo-aguiar-impressao.pdf" target="_blank" rel="noopener">catálogo para impressão (PDF)</a>, com um QR Code em cada produto.</p>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="waRobo" style="width:auto;min-height:0" ${waCfg().robo.ligado===false?'':'checked'}> Robô ligado</label>
     <div class="row" style="margin-top:8px"><button class="btn sm" id="waRoboOk" type="button">Salvar</button></div>
     ${sb||DEMO?`<h3 style="margin-top:14px">Catálogo no WhatsApp (vitrine)</h3>
