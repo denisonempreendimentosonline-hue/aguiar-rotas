@@ -15,6 +15,8 @@
 //     - catalogo {ligar?}                                   mostra (e liga) a vitrine do catálogo no número:
 //                whatsapp_commerce_settings is_catalog_visible=true, is_cart_enabled=false (compra no site);
 //                devolve também a análise de cada produto (aprovado, em análise, reprovado e o motivo)
+//  4) Pré-atendimento (robô, 20/12): ao receber mensagem, responde sozinho com boas-vindas, o catálogo em PDF
+//     (loja/catalogo-aguiar.pdf, sem preços) e botões. Ver robo() abaixo.
 //
 // Dados de acesso: no cofre do banco (Vault, gravados pelo CRM em Atendimento > Ligar o WhatsApp),
 // lidos por whatsapp_segredos(). Secrets WHATSAPP_* da Edge Function, se existirem, têm prioridade.
@@ -106,11 +108,15 @@ async function webhook(body: any) {
       const conv = await conversaPor(m.from, nomes[m.from]);
       if (!conv) continue;
       const x = textoDe(m);
-      await sb.from("wa_mensagens").upsert({
+      const { data: nova } = await sb.from("wa_mensagens").upsert({
         conversa_id: conv.id, wa_id: m.id, direcao: "in", tipo: x.tipo, texto: x.texto, midia: x.midia,
         status: "recebida", responde_a: m.context?.id || null,
         em: new Date(+m.timestamp * 1000).toISOString(), raw: m,
-      }, { onConflict: "wa_id", ignoreDuplicates: true });
+      }, { onConflict: "wa_id", ignoreDuplicates: true }).select("id");
+      // Pré-atendimento: só para mensagem nova (a Meta às vezes repete o aviso) e recente.
+      if (nova?.length && Date.now() - +m.timestamp * 1000 < 15 * 60e3) {
+        try { await robo(conv, m, x); } catch (e) { console.error("robo", e); }
+      }
     }
     for (const s of v.statuses || []) {
       const st = ({ sent: "enviada", delivered: "entregue", read: "lida", failed: "falhou" } as Record<string, string>)[s.status];
@@ -124,6 +130,127 @@ async function webhook(body: any) {
       await sb.from("wa_mensagens").update(upd).eq("wa_id", s.id);
     }
   }
+}
+
+// ===== Pré-atendimento automático (robô), 20/12 =====
+// Decisão do Denison: responde a qualquer hora; boas-vindas + catálogo em PDF (sem preços, com o link do site)
+// + botões. A compra continua no site. O robô para quando o cliente pede atendente ou quando alguém responde
+// pelo CRM. Liga/desliga em config whatsapp.robo.ligado (padrão: ligado).
+// Estado na conversa: etiqueta "robo:<etapa>:<ISO>" (boas|bairro|site|atendente). O CRM tira ao responder.
+const SITE = "https://aguiardistribuicao.com.br/loja/";
+const PDF = "https://aguiardistribuicao.com.br/loja/catalogo-aguiar.pdf";
+const DIAS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+const semAcento = (t: string) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/nossa senhora|nossa sra\.?|n\.? ?sra\.?/g, "n sra ").replace(/conjunto|conj\.?/g, "conj ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+
+const BOTOES = {
+  type: "interactive",
+  interactive: {
+    type: "button",
+    body: { text: "Como posso te ajudar? Toque numa opção:" },
+    action: { buttons: [
+      { type: "reply", reply: { id: "r_site", title: "Comprar no site" } },
+      { type: "reply", reply: { id: "r_bairro", title: "Dia da entrega" } },
+      { type: "reply", reply: { id: "r_atend", title: "Falar com atendente" } },
+    ] },
+  },
+};
+
+async function etapaRobo(conv: any, etapa: string | null) {
+  const { data: c } = await sb.from("wa_conversas").select("etiquetas").eq("id", conv.id).single();
+  const et = ((c?.etiquetas || []) as string[]).filter((t) => !t.startsWith("robo:"));
+  if (etapa) et.push(`robo:${etapa}:${new Date().toISOString()}`);
+  await sb.from("wa_conversas").update({ etiquetas: et }).eq("id", conv.id);
+  conv.etiquetas = et;
+}
+
+async function mandaRobo(conv: any, c: Cfg, payload: Record<string, unknown>, tipo: string, texto: string) {
+  const r = await graph(`/${c.phone_id}/messages`, c, { messaging_product: "whatsapp", recipient_type: "individual", to: conv.telefone, ...payload });
+  await sb.from("wa_mensagens").insert({
+    conversa_id: conv.id, wa_id: r.ok ? r.j.messages?.[0]?.id || null : null, direcao: "out", tipo, texto,
+    status: r.ok ? "enviada" : "falhou", erro: r.ok ? null : erroMeta(r.j), enviado_por: "robo",
+  });
+  return r.ok;
+}
+
+async function diaDaEntrega(txt: string) {
+  const { data } = await sb.from("config").select("data").eq("id", "geral").maybeSingle();
+  const regs = (data?.data?.regioes || []) as any[];
+  const q = semAcento(txt);
+  if (!q) return null;
+  // nome igual ganha; senão, o nome mais comprido contido no texto (ex.: "Santa Luzia do Itanhy" antes de "Luzia")
+  let melhor: { lugar: string; r: any; pts: number } | null = null;
+  for (const r of regs) for (const l of [...(r.bairros || []), ...(r.cidades || [])] as string[]) {
+    const n = semAcento(l);
+    const pts = n === q ? 1000 : q.length >= 4 && (n.includes(q) || q.includes(n)) ? n.length : 0;
+    if (pts && (!melhor || pts > melhor.pts)) melhor = { lugar: l, r, pts };
+  }
+  return melhor;
+}
+
+async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }) {
+  const { data: w } = await sb.from("config").select("data").eq("id", "whatsapp").maybeSingle();
+  const cfgR = (w?.data?.robo || {}) as { ligado?: boolean };
+  if (cfgR.ligado === false) return;
+  const c = await config();
+  if (!c.token || !c.phone_id) return;
+  // mesma trava de custo das respostas do CRM (grátis até 1.000 por mês)
+  const agora = new Date(Date.now() - 3 * 3600e3);
+  const iniMes = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1, 3)).toISOString();
+  const { count } = await sb.from("wa_mensagens").select("id", { count: "exact", head: true })
+    .eq("direcao", "out").neq("status", "falhou").neq("tipo", "template").gte("em", iniMes);
+  if ((count || 0) >= 980) return;
+
+  // Alguém já atendeu pelo CRM nas últimas 12 h: o robô fica quieto.
+  const desde12 = new Date(Date.now() - 12 * 3600e3).toISOString();
+  const { data: humano } = await sb.from("wa_mensagens").select("id").eq("conversa_id", conv.id).eq("direcao", "out")
+    .neq("enviado_por", "robo").gte("em", desde12).limit(1);
+  if (humano?.length) return;
+
+  const tag = ((conv.etiquetas || []) as string[]).find((t) => t.startsWith("robo:")) || "";
+  const mt = tag.match(/^robo:([a-z]+):(.+)$/);
+  const etapa = mt?.[1] || "", quando = mt?.[2] || "";
+  const recente = (h: number) => !!quando && Date.now() - Date.parse(quando) < h * 3600e3;
+  const botao = m.interactive?.button_reply?.id || "";
+  const primeiro = String(conv.nome || "").split(" ")[0];
+
+  if (botao === "r_site") {
+    await mandaRobo(conv, c, { type: "text", text: { preview_url: true, body: `Ótimo! É só entrar no nosso site, escolher os produtos e pagar por Pix ou cartão de crédito:\n${SITE}\n\nLá você vê os preços de varejo e atacado e o estoque de cada produto. Pedido mínimo de R$ 100, e a gente entrega no dia da rota do seu bairro. 🚚` } }, "text", "Robô: link do site");
+    await etapaRobo(conv, "site");
+    return;
+  }
+  if (botao === "r_bairro") {
+    await mandaRobo(conv, c, { type: "text", text: { body: "Me diga o nome do seu *bairro* (ou da sua *cidade*, se for fora de Aracaju) que eu te falo o dia em que a nossa rota passa aí. 📍" } }, "text", "Robô: perguntou o bairro");
+    await etapaRobo(conv, "bairro");
+    return;
+  }
+  if (botao === "r_atend") {
+    await mandaRobo(conv, c, { type: "text", text: { body: "Certo! Já avisei a nossa equipe e logo um atendente te responde por aqui. 😊\nSe quiser, já pode ir escrevendo a sua dúvida." } }, "text", "Robô: chamou atendente");
+    await etapaRobo(conv, "atendente");
+    return;
+  }
+  if (etapa === "atendente" && recente(24)) return; // esperando a equipe
+
+  if (etapa === "bairro" && recente(2) && x.tipo === "text") {
+    const d = await diaDaEntrega(x.texto || "");
+    if (d) {
+      const quandoTxt = d.r.tipo === "interior" ? "a cada 15 dias (rota do interior)" : `toda *${DIAS[+d.r.dia] || "semana"}*`;
+      await mandaRobo(conv, c, { type: "text", text: { preview_url: true, body: `A nossa rota passa em *${d.lugar}* ${quandoTxt}. 🚚\n\nFazendo o pedido pelo site, ele é entregue na próxima passagem: ${SITE}` } }, "text", `Robô: entrega em ${d.lugar}`);
+      await etapaRobo(conv, "site");
+    } else {
+      await mandaRobo(conv, c, { type: "text", text: { body: "Não achei esse bairro na nossa rota, mas pode ser que a gente atenda por perto. Já avisei a equipe e um atendente te responde por aqui. 😊" } }, "text", "Robô: bairro não achado, chamou atendente");
+      await etapaRobo(conv, "atendente");
+    }
+    return;
+  }
+
+  // Boas-vindas: uma vez a cada 20 h por cliente.
+  if (etapa && recente(20)) return;
+  const saud = `Olá${primeiro ? ", " + primeiro : ""}! 👋 Aqui é a *Aguiar Representações*, distribuidora de doces e biscoitos no atacado em Aracaju e região.\n\nTe mandei o nosso *catálogo* aqui embaixo. As compras são feitas pelo site, com Pix ou cartão: ${SITE}`;
+  await mandaRobo(conv, c, { type: "text", text: { preview_url: false, body: saud } }, "text", saud);
+  await mandaRobo(conv, c, { type: "document", document: { link: PDF, filename: "Catálogo Aguiar Representações.pdf", caption: "Catálogo Aguiar · toque em um produto para ver no site" } }, "document", "Robô: catálogo em PDF");
+  await mandaRobo(conv, c, BOTOES, "interactive", "Robô: opções (Comprar no site · Dia da entrega · Falar com atendente)");
+  await etapaRobo(conv, "boas");
 }
 
 async function graph(path: string, c: Cfg, body?: unknown) {
@@ -258,7 +385,9 @@ async function acaoCrm(req: Request, body: any) {
   }
   const wid = r.j.messages?.[0]?.id || null;
   await sb.from("wa_mensagens").insert({ conversa_id: conv.id, wa_id: wid, direcao: "out", tipo, texto, status: "enviada", enviado_por: email });
-  await sb.from("wa_conversas").update({ atendente: email, nao_lidas: 0 }).eq("id", conv.id);
+  // Atendente respondeu: tira a marca do robô (ele para de responder nesta conversa).
+  const et = ((conv.etiquetas || []) as string[]).filter((t) => !t.startsWith("robo:"));
+  await sb.from("wa_conversas").update({ atendente: email, nao_lidas: 0, etiquetas: et }).eq("id", conv.id);
   return json({ ok: true, wa_id: wid });
 }
 

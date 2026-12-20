@@ -91,6 +91,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 .mc-asa{transform-origin:125px 170px;animation:bate 2.2s ease-in-out infinite}.mc-asa2{transform-origin:275px 170px;animation:bate2 2.2s ease-in-out infinite}
 .medal.alt.masc svg{animation:flutua 3.4s ease-in-out infinite}
 @keyframes bate{50%{transform:rotate(-10deg)}}@keyframes bate2{50%{transform:rotate(10deg)}}@keyframes flutua{50%{transform:translateY(-10px)}}
+.card.pisca{animation:piscaC 1.4s ease-in-out 3;outline:3px solid #F5C451;outline-offset:2px}@keyframes piscaC{50%{box-shadow:0 0 0 8px rgba(245,196,81,.35)}}
 @keyframes pulsa{50%{transform:scale(1.08);opacity:.7}}
 @keyframes brilha{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1.1)}}
 @media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.medal{order:-1;width:min(78%,280px)}.medal .marca{font-size:18px}}
@@ -393,7 +394,7 @@ function card(p){
   const foto=p.foto_url?`<img src="${esc(p.foto_url)}" alt="${esc(p.nome)}" loading="lazy" onerror="this.outerHTML=window.ilustra?ilustra(this.alt,''):''">`:art;
   const pr=temPreco(p)?`<div class="precos"><div><span>Varejo</span><b>${brl(p.preco)}</b></div>${+p.preco_atacado>0&&+p.atacado_min>0?`<div class="at"><span>Atacado</span><b>${brl(p.preco_atacado)}</b><em>a partir de ${+p.atacado_min} ${unid(p,+p.atacado_min)}</em></div>`:''}</div>`:'<span class="cons">Consulte o preço</span>';
   const ctl=esg?'':!temPreco(p)?`<a class="add" style="display:grid;place-items:center;font-size:12px;width:auto;padding:0 10px;text-decoration:none" href="${zapUrl('Olá! Quero saber o preço de: '+p.nome)}" target="_blank" rel="noopener">Consultar</a>`:q?`<div class="qt"><button data-m="${esc(p.id)}" aria-label="Menos ${esc(p.nome)}">−</button><span>${q}</span><button data-p="${esc(p.id)}" aria-label="Mais ${esc(p.nome)}">+</button></div>`:`<button class="add wide" data-p="${esc(p.id)}" aria-label="Adicionar ${esc(p.nome)}">+ Adicionar</button>`;
-  return `<article class="card"><div class="ph">${foto}${esg?'<span class="esg">Esgotado</span>':''}</div><div class="cb"><h3>${esc(nomeL)}</h3>${specs?`<span class="un">${esc(specs)}</span>`:''}${est}${pr}<div class="pr">${ctl}</div></div></article>`;
+  return `<article class="card" data-pid="${esc(String(p.id).slice(0,8))}"><div class="ph">${foto}${esg?'<span class="esg">Esgotado</span>':''}</div><div class="cb"><h3>${esc(nomeL)}</h3>${specs?`<span class="un">${esc(specs)}</span>`:''}${est}${pr}<div class="pr">${ctl}</div></div></article>`;
 }
 function grade(){
   if(!$('destWrap').hidden){const ids=[...$('dest').querySelectorAll('[data-p],[data-m]')].map(b=>b.dataset.p||b.dataset.m);const u=[...new Set(ids)];if(u.length)$('dest').innerHTML=u.map(id=>prods.find(p=>p.id===id)).filter(Boolean).map(card).join('')}
@@ -605,6 +606,8 @@ setTimeout(function oi(){if(document.getElementById('intro')||document.getElemen
     chips();grade();carrinho();cats();kits();rota();
     extras();
     if(pedido){abre(true);telaPagamento()}
+    const pq=new URLSearchParams(location.search).get('p');
+    if(pq&&!pedido){const k=pq.toLowerCase().slice(0,8);(function vai(n){if(document.getElementById('intro')&&n<120)return setTimeout(()=>vai(n+1),500);const el=[...document.querySelectorAll('article.card[data-pid="'+k+'"]')].find(x=>!x.closest('#dest'))||document.querySelector('article.card[data-pid="'+k+'"]');if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('pisca');setTimeout(()=>el.classList.remove('pisca'),4200)})(0)}
   }catch(err){$('vsub').textContent='Não foi possível carregar os produtos agora. Atualize a página em instantes.'}
 })();
 }
