@@ -1,14 +1,14 @@
 // Abertura da loja (19/12): águia dourada voando em círculo, logo surgindo e som de "ta-dã".
-// Aparece só na primeira visita (localStorage aguiar-intro). Rever: ?intro=1 ou window.aguiarIntro(true).
+// Aparece toda vez que o site é aberto (localStorage aguiar-intro guarda só a última vez). Rever: ?intro=1 ou window.aguiarIntro(true).
 // O som é feito no próprio navegador (Web Audio), sem arquivo. Os navegadores só deixam tocar som
 // depois de um toque na tela: por isso há o botão "Ver com som", que recomeça a abertura com música.
 (function(){
   const CH='aguiar-intro';
   const q=new URLSearchParams(location.search);
   const forcar=q.get('intro')==='1';
-  let visto=false;try{visto=!!localStorage.getItem(CH)}catch(e){}
-  // Não atrapalhar quem volta do pagamento, quem está com pedido aberto ou o app instalado.
-  const pulaAuto=q.get('pg')||q.get('transaction_nsu')||(()=>{try{return localStorage.getItem('aguiar-loja-pedido')}catch(e){return null}})()||matchMedia('(display-mode: standalone)').matches;
+  // Aparece em toda entrada no site (pedido do Denison, 20/12), com carrinho cheio ou não.
+  // Só não aparece na volta do pagamento (?pg=), para não cobrir a tela de pagamento aprovado.
+  const pulaAuto=q.get('pg')||q.get('transaction_nsu');
 
   const css=`
 #intro{position:fixed;inset:0;z-index:100;background:radial-gradient(90% 80% at 50% 45%,#13348F 0%,#0A1F5E 45%,#030B26 100%);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;opacity:1;transition:opacity .7s ease}
@@ -94,5 +94,5 @@
     addEventListener('keydown',function k(e){if(e.key==='Escape'){fecha();removeEventListener('keydown',k)}});
   }
   window.aguiarIntro=mostrar;
-  if(forcar||(!visto&&!pulaAuto)){if(document.body)mostrar(false);else addEventListener('DOMContentLoaded',()=>mostrar(false))}
+  if(forcar||!pulaAuto){if(document.body)mostrar(false);else addEventListener('DOMContentLoaded',()=>mostrar(false))}
 })();
