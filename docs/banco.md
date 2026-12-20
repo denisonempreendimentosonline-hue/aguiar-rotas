@@ -39,7 +39,7 @@ where n.nspname='public' and d.objid is null order by 1;
 - `config` (`id`, `data`):
   - `geral`: parâmetros do Rota (`lat`, `lng` de casa, `consumo`, `preco`, `inativoDias`…);
   - `empresa`: CNPJ 43.684.591/0001-76, razão social "43.684.591 VLAMIR M. A.", nome comercial Aguiar Representações, MEI, aberta em 2021-09-28;
-  - `site`: `whatsapp` (79) 99958-7516, `horario` "Segunda a sexta, das 8h às 18h", `pedido_minimo` 100, `dias_atendimento` [1..5], `url`;
+  - `site`: `whatsapp` (79) 99691-7812 (trocado em 20/12; o antigo era (79) 99958-7516), `horario` "Segunda a sexta, das 8h às 18h", `pedido_minimo` 100, `dias_atendimento` [1..5], `url`;
   - `metas`: `{padrao, meses: {'AAAA-MM': valor}}`. Criada pelo CRM quando a meta for definida;
   - `financeiro`: `{margem_media}` em %. Criada pelo CRM quando for definida.
 - `usuarios` (`email`).
