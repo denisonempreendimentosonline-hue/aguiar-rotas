@@ -16,16 +16,15 @@
 #intro .ceu{position:absolute;inset:0}
 #intro .ceu i{position:absolute;width:3px;height:3px;border-radius:50%;background:#F3DDA6;opacity:0;animation:brilho 2.4s ease-in-out infinite}
 @keyframes brilho{50%{opacity:.9}}
-#intro .voo{position:absolute;left:50%;top:50%;width:0;height:0;animation:circulo 2.6s cubic-bezier(.45,.05,.55,.95) forwards}
-@keyframes circulo{0%{transform:rotate(-200deg)}100%{transform:rotate(160deg)}}
-#intro .voo .ave{position:absolute;left:var(--r);top:-55px;width:132px;height:110px;margin-left:-66px;transform:rotate(180deg);animation:raio 2.6s ease-in forwards}
-@keyframes raio{0%{left:var(--r);opacity:0}10%{opacity:1}80%{left:calc(var(--r)*.55);opacity:1}100%{left:0;opacity:0;width:40px}}
-#intro .ave svg{width:100%;height:100%;filter:drop-shadow(0 0 10px rgba(232,175,61,.8))}
-#intro .asaE,#intro .asaD{animation:bate .32s ease-in-out infinite alternate}
-#intro .asaE{transform-origin:50px 40px}#intro .asaD{transform-origin:50px 40px}
-@keyframes bate{from{transform:scaleY(1)}to{transform:scaleY(.45)}}
-#intro .rastro{position:absolute;left:50%;top:50%;width:calc(var(--r)*2);height:calc(var(--r)*2);margin:calc(var(--r)*-1) 0 0 calc(var(--r)*-1);border-radius:50%;border:2px solid transparent;border-top-color:rgba(232,175,61,.55);border-right-color:rgba(232,175,61,.25);filter:blur(1px);animation:rastro 2.6s cubic-bezier(.45,.05,.55,.95) forwards;opacity:0}
-@keyframes rastro{0%{transform:rotate(-290deg);opacity:0}15%{opacity:1}85%{opacity:.8}100%{transform:rotate(70deg) scale(.4);opacity:0}}
+#intro .voo{position:absolute;left:50%;top:50%;width:0;height:0;z-index:1}
+#intro .ave{position:absolute;left:0;top:0;width:min(62vw,250px);aspect-ratio:888/670;height:auto;transform:translate(-50%,-50%);margin:0;perspective:420px;opacity:0;will-change:transform,opacity;filter:drop-shadow(0 0 14px rgba(255,200,90,.75)) drop-shadow(0 0 3px rgba(255,240,200,.9))}
+#intro .ave i{position:absolute;top:0;width:50%;height:100%;background:url(aguia.png) no-repeat;background-size:200% 100%}
+#intro .ave .aE{left:0;background-position:0 0;transform-origin:100% 55%;animation:bateE .42s ease-in-out infinite alternate}
+#intro .ave .aD{right:0;background-position:100% 0;transform-origin:0 55%;animation:bateD .42s ease-in-out infinite alternate}
+@keyframes bateE{from{transform:rotateY(-8deg) scaleY(1.04)}to{transform:rotateY(58deg) scaleY(.9)}}
+@keyframes bateD{from{transform:rotateY(8deg) scaleY(1.04)}to{transform:rotateY(-58deg) scaleY(.9)}}
+#intro .brilho{position:absolute;left:0;top:0;width:10px;height:10px;margin:-5px;border-radius:50%;background:radial-gradient(circle,#FFF6D8 0%,#F3C55A 45%,rgba(232,175,61,0) 72%);pointer-events:none;animation:some .9s ease-out forwards}
+@keyframes some{to{opacity:0;transform:translateY(14px) scale(.2)}}
 #intro .flash{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border-radius:50%;background:radial-gradient(circle,#FFF6D8 0%,#E8AF3D 40%,rgba(232,175,61,0) 70%);opacity:0;animation:flash 1s 2.45s ease-out forwards}
 @keyframes flash{0%{opacity:0;transform:scale(1)}25%{opacity:1}100%{opacity:0;transform:scale(70)}}
 #intro .marca{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;opacity:0;transform:scale(.6);animation:surge 1.1s 2.6s cubic-bezier(.2,1.4,.4,1) forwards}
@@ -37,22 +36,22 @@
 #intro .slg{font:600 clamp(15px,4.2vw,22px)/1.2 Cinzel,serif;color:#F3DDA6;letter-spacing:.14em;text-align:center;opacity:0;animation:sobe .8s 3.5s ease-out forwards;text-shadow:0 2px 14px rgba(0,0,0,.5)}
 @keyframes sobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 #intro .ctl{position:absolute;right:14px;top:14px;display:flex;gap:8px;z-index:2}
-#intro.espera .rastro,#intro.espera .voo,#intro.espera .voo *,#intro.espera .flash,#intro.espera .marca,#intro.espera .marca *{animation-play-state:paused!important}
+#intro.aguarda .voo .ave *,#intro.aguarda .flash,#intro.aguarda .marca,#intro.aguarda .marca *{animation-play-state:paused!important}
 #intro .porta{position:absolute;inset:0;z-index:1;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;border:0;background:transparent;color:#F3DDA6;cursor:pointer;font:600 15px Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-#intro.espera .porta{display:flex}
+#intro.aguarda .porta{display:flex}
 #intro .porta .anel{width:min(46vw,210px);aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(232,175,61,.22),rgba(232,175,61,0) 70%);border:2px solid rgba(232,175,61,.8);box-shadow:0 0 40px rgba(232,175,61,.35);animation:pulsa 1.6s ease-in-out infinite}
-#intro .porta .anel svg{width:62%;height:auto;filter:drop-shadow(0 0 10px rgba(232,175,61,.8))}
+#intro .porta .anel .ave{position:relative;left:auto;top:auto;transform:none;margin:0;opacity:1;width:74%;height:auto;aspect-ratio:888/670}
+#intro .porta .anel .ave i{animation-duration:.9s}#intro .porta .anel .aE{animation-name:bateEp}#intro .porta .anel .aD{animation-name:bateDp}
+@keyframes bateEp{from{transform:rotateY(0)}to{transform:rotateY(28deg)}}@keyframes bateDp{from{transform:rotateY(0)}to{transform:rotateY(-28deg)}}
 #intro .porta b{font:700 clamp(20px,5.6vw,28px)/1.2 Cinzel,serif;color:#E8AF3D;letter-spacing:.08em}
 #intro .porta small{font-size:14px;color:#BFD6FF}
 @keyframes pulsa{50%{transform:scale(1.07);box-shadow:0 0 70px rgba(232,175,61,.6)}}
 #intro .ctl button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(243,221,166,.45);background:rgba(3,11,38,.55);color:#F3DDA6;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
 #intro .ctl button:focus-visible{outline:3px solid #3D8BFF;outline-offset:2px}
-@media (prefers-reduced-motion:reduce){#intro .voo,#intro .rastro{display:none}#intro .marca,#intro .slg{animation:sobe .6s .2s forwards!important}#intro .flash{display:none}}
+@media (prefers-reduced-motion:reduce){#intro .voo{display:none}#intro .marca,#intro .slg{animation:sobe .6s .2s forwards!important}#intro .flash{display:none}}
 `;
-  const ave=`<svg viewBox="0 0 100 80" aria-hidden="true"><defs><linearGradient id="iog" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1C4"/><stop offset=".5" stop-color="#E8AF3D"/><stop offset="1" stop-color="#A9741C"/></linearGradient></defs>
-<g class="asaE"><path d="M50 42C38 30 20 22 2 22c10 6 16 12 20 20-6-2-12-2-17 0 10 4 20 8 28 8Z" fill="url(#iog)"/></g>
-<g class="asaD"><path d="M50 42C62 30 80 22 98 22c-10 6-16 12-20 20 6-2 12-2 17 0-10 4-20 8-28 8Z" fill="url(#iog)"/></g>
-<path d="M50 28c5 0 8 4 8 9 0 8-4 16-8 26-4-10-8-18-8-26 0-5 3-9 8-9Z" fill="url(#iog)"/><path d="M50 28c3-6 9-7 13-4-3 0-6 2-7 5Z" fill="#FFF1C4"/><path d="M44 62l6 12 6-12Z" fill="url(#iog)"/></svg>`;
+  // Águia recortada da própria logo (loja/aguia.png, tirada de logo-medalha.jpg), em duas metades que batem as asas em 3D.
+  const ave=`<div class="ave" aria-hidden="true"><i class="aE"></i><i class="aD"></i></div>`;
 
   // ---------- som (Web Audio): vento das asas, pio, "tum" e acorde "ta-dã" ----------
   // Toca sozinho junto com a abertura. Quando o navegador bloqueia som sem toque (a maioria dos celulares
@@ -91,6 +90,25 @@
     [1174.7,1480,1760,2349].forEach((fr,k)=>nota(fr,ta+.5+k*.09,1.2,.05,'sine'));
   }
 
+  // Voo da águia: dá uma volta (elipse, como se circulasse no céu), inclina nas curvas, cresce ao se aproximar
+  // e mergulha no centro na hora do clarão, onde o medalhão da logo aparece. Deixa um rastro de brilhos dourados.
+  function voa(el){
+    const v=el.querySelector('.voo'),a=v&&v.querySelector('.ave');if(!a||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+    const R=Math.min(innerWidth,innerHeight)*.38,D=2550,t0=performance.now();let px=null,py=0,ult=0;
+    const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+    (function f(ag){const k=Math.min(1,(ag-t0)/D);if(!el.isConnected)return;
+      const th=(-200+360*ease(k))*Math.PI/180,rad=R*(1-Math.pow(k,1.6)*.95);
+      const x=Math.cos(th)*rad,y=Math.sin(th)*rad*.5-R*.08*(1-k);
+      const esc=(.42+.9*Math.pow(k,2.2))*(.85+.22*Math.sin(th));
+      const dx=px===null?0:x-px;px=x;py=y;
+      const incl=Math.max(-28,Math.min(28,dx*2.2));
+      const op=k<.1?k/.1:k>.93?Math.max(0,(1-k)/.07):1;
+      a.style.transform=`translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${incl.toFixed(1)}deg) scale(${esc.toFixed(3)})`;a.style.opacity=op;
+      if(ag-ult>28&&k>.04&&k<.95){ult=ag;const b=document.createElement('i');b.className='brilho';const z=4+Math.random()*9;
+        b.style.cssText=`left:${(x+(Math.random()-.5)*30*esc).toFixed(1)}px;top:${(y+20*esc+(Math.random()-.5)*16).toFixed(1)}px;width:${z}px;height:${z}px`;v.appendChild(b);setTimeout(()=>b.remove(),950)}
+      if(k<1)requestAnimationFrame(f)})(t0);
+  }
+
   function mostrar(){
     const v=document.getElementById('intro');if(v)v.remove();
     if(!document.getElementById('introCss')){const s=document.createElement('style');s.id='introCss';s.textContent=css;document.head.appendChild(s)}
@@ -98,7 +116,7 @@
     const el=document.createElement('div');el.id='intro';el.setAttribute('role','dialog');el.setAttribute('aria-label','Abertura da Aguiar Representações');
     el.style.setProperty('--r',r+'px');
     let est='';for(let k=0;k<40;k++)est+=`<i style="left:${(Math.random()*100).toFixed(1)}%;top:${(Math.random()*100).toFixed(1)}%;animation-delay:${(Math.random()*2.4).toFixed(2)}s"></i>`;
-    el.innerHTML=`<div class="ceu">${est}</div><div class="rastro"></div><div class="voo"><div class="ave">${ave}</div></div><div class="flash"></div>
+    el.innerHTML=`<div class="ceu">${est}</div><div class="voo">${ave}</div><div class="flash"></div>
 <div class="marca"><div class="med"><img src="logo-medalha.jpg" alt="Aguiar Representações"></div><div class="slg">Doces e biscoitos no atacado<br>Aracaju e região</div></div>
 <div class="ctl"><button type="button" data-pula>Entrar no site ›</button></div>`;
     document.body.appendChild(el);document.documentElement.style.overflow='hidden';
@@ -108,18 +126,18 @@
     // e dispara a animação com música, como a Netflix faz no navegador. Se o som já está liberado
     // (toque anterior na mesma visita, ou computador que permite), a abertura roda direto com som.
     let tm=null;const tempo=matchMedia('(prefers-reduced-motion:reduce)').matches?2600:6400;
-    const comeca=()=>{el.classList.remove('espera');som(0);clearTimeout(tm);tm=setTimeout(fecha,tempo)};
+    const comeca=()=>{el.classList.remove('aguarda');som(0);voa(el);clearTimeout(tm);tm=setTimeout(fecha,tempo)};
     const libera=()=>{if(!ctx())return;try{navigator.audioSession&&(navigator.audioSession.type='playback')}catch(e){}
       try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}
       if(ac.state!=='running')ac.resume().catch(()=>{})};
-    if(ctx()&&ac.state==='running'){som(0);tm=setTimeout(fecha,tempo)}
-    else{el.classList.add('espera');
+    if(ctx()&&ac.state==='running'){som(0);voa(el);tm=setTimeout(fecha,tempo)}
+    else{el.classList.add('aguarda');
       const porta=document.createElement('button');porta.type='button';porta.className='porta';porta.setAttribute('aria-label','Toque para entrar no site com som');
       porta.innerHTML=`<span class="anel">${ave}</span><b>Toque para entrar</b><small>🔊 Aguiar Representações</small>`;el.appendChild(porta);
       porta.addEventListener('click',e=>{e.stopPropagation();libera();
-        const vai=()=>{if(el.classList.contains('espera'))comeca()};if(ac&&ac.state==='running')vai();else{ac&&ac.resume().then(vai).catch(vai);setTimeout(vai,350)}});}
+        const vai=()=>{if(el.classList.contains('aguarda'))comeca()};if(ac&&ac.state==='running')vai();else{ac&&ac.resume().then(vai).catch(vai);setTimeout(vai,350)}});}
     let fim=false;function fecha(){if(fim)return;fim=true;clearTimeout(tm);el.classList.add('sai');document.documentElement.style.overflow='';setTimeout(()=>el.remove(),750)}
-    el.addEventListener('click',e=>{if(e.target.closest('[data-pula]')||!el.classList.contains('espera')&&el.querySelector('.marca').getAnimations?.().every(a=>a.playState==='finished'))fecha()});
+    el.addEventListener('click',e=>{if(e.target.closest('[data-pula]')||!el.classList.contains('aguarda')&&el.querySelector('.marca').getAnimations?.().every(a=>a.playState==='finished'))fecha()});
     addEventListener('keydown',function k(e){if(e.key==='Escape'){fecha();removeEventListener('keydown',k)}});
   }
   window.aguiarIntro=mostrar;
