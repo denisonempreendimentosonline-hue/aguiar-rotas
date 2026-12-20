@@ -1393,7 +1393,7 @@ function waBoxCfg(){const b=$('waCfgBox');if(!b)return;const st=WA.st||{};const 
     <p class="note">Desligado = custo zero: o CRM responde quem chamou e, para chamar alguém, usa o convite pelo seu WhatsApp.</p>
     ${sb||DEMO?`<h3 style="margin-top:14px">Catálogo no WhatsApp (vitrine)</h3>
     <p class="note">Mostra os produtos do Gerenciador de Comércio no perfil da Aguiar, com o carrinho desligado (a compra é no site).</p>
-    <div id="waCatSt" class="sub" style="margin-bottom:6px"></div>
+    <div id="waCatSt" class="sub" style="margin-bottom:6px;white-space:normal;overflow-wrap:anywhere"></div>
     <div class="row" style="gap:8px"><button class="btn sm pri" id="waCatOn" type="button"${st.token||DEMO?'':' disabled'}><i class="ti ti-building-store" aria-hidden="true"></i>Mostrar o catálogo no WhatsApp</button><button class="btn sm" id="waCatVer" type="button"${st.token||DEMO?'':' disabled'}>Conferir</button></div>`:''}
     <p class="note">Endereço do webhook (colar no app da Meta, em WhatsApp, Configuração):<br><code style="word-break:break-all">${esc(url)}</code> <button class="btn sm" id="waCopia" type="button">Copiar</button></p>
     ${sb?`<details${st.token?'':' open'}><summary class="lnk" style="margin:6px 0">${st.token?'Trocar os dados de acesso':'Salvar os dados de acesso'}</summary>
@@ -1412,7 +1412,7 @@ function waBoxCfg(){const b=$('waCfgBox');if(!b)return;const st=WA.st||{};const 
       el.innerHTML=(r.visivel?'<span class="tag ok">catálogo visível</span>':'<span class="tag bad">catálogo escondido</span>')+(r.carrinho?'<span class="tag bad">carrinho ligado</span>':'<span class="tag">carrinho desligado</span>')
         +(r.catalogos==null?'':cs.length?' Conectado: '+cs.map(k=>esc(k.name||k.id)+(k.product_count!=null?' ('+k.product_count+' produtos)':'')).join(', '):' <span class="tag bad">nenhum catálogo conectado à conta</span>'+(r.catalogos&&r.catalogos.erro?' '+esc(r.catalogos.erro):''));
       if(ligar)toast(r.visivel?'Pronto: catálogo visível no WhatsApp. No celular do cliente pode levar algumas horas para aparecer.':'A Meta não deixou ligar. Veja o aviso no quadro.',6000)}
-    catch(e){el.innerHTML='<span class="tag bad">'+esc(e.message||String(e))+'</span>'}};
+    catch(e){el.innerHTML='<span class="tag bad" style="white-space:normal;height:auto;display:inline-block">'+esc(e.message||String(e))+'</span>'}};
   if($('waCatOn'))$('waCatOn').onclick=()=>catSt(true);
   if($('waCatVer'))$('waCatVer').onclick=()=>catSt(false);
   $('waPagOk').onclick=async()=>{const pagos={ligado:$('waPag').checked,limite:Math.max(0,Math.round(numIn($('waPagN').value)||0))};
