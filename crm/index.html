@@ -183,6 +183,15 @@ h3.sec{margin:22px 0 10px;font-size:13px;letter-spacing:.06em;text-transform:upp
 .kb-f{display:flex;align-items:center;justify-content:space-between;gap:6px}.kb-f small{color:var(--mute);font-size:11px;white-space:nowrap}
 .kb-sel{width:auto;min-height:28px;padding:2px 6px;font-size:12px;border-radius:8px;background:var(--bg2)}
 .kb-vazio{color:var(--mute);font-size:12.5px;text-align:center;padding:14px 6px;border:1px dashed var(--line);border-radius:10px}
+.wa-hb .lb-c{display:none}
+@media(max-width:900px){
+ .wa-h{flex-wrap:wrap;gap:6px 8px;padding:8px 10px;align-items:center}.wa-hi{flex:1 1 0}.wa-h .av.lg{width:36px;height:36px;font-size:13px}
+ .wa-hi{min-width:0}.wa-hn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}.wa-hi>.wa-et{display:none}
+ .wa-ht{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .wa-tags{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;margin-top:2px}.wa-tags .tag{flex:none;font-size:11px;padding:1px 7px;margin:0}
+ .wa-hb{flex:1 1 100%;flex-wrap:nowrap;gap:6px;justify-content:stretch!important}.wa-hb .btn{flex:1;padding:0 8px;min-height:34px;font-size:13px;justify-content:center}.wa-hb .lb{display:none}.wa-hb .lb-c{display:inline}
+ .wa-f{padding:8px 10px}.wa-f>.sub{font-size:12px}.wa-m{padding:10px 12px}
+}
 @media(max-width:900px){.wa{grid-template-columns:minmax(0,1fr);height:calc(100vh - 230px);min-height:460px}.wa .wa-c{display:none}.wa.chat .wa-l{display:none}.wa.chat .wa-c{display:flex}.wa-volta{display:inline-flex}.wa-b{max-width:88%}.kb{grid-auto-columns:82vw}.wa-top-ag{width:44px}.wa-k{padding:6px 10px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
