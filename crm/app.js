@@ -1261,7 +1261,7 @@ function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x
     <button class="btn sm" id="waRes">${c.status==='resolvida'?'Reabrir':'<i class="ti ti-check" aria-hidden="true"></i>Resolver'}</button></div></div>
   <div class="wa-m" id="waMsgs"></div>
   <div class="wa-f">${jan?`<div class="sub" style="margin-bottom:6px"><i class="ti ti-clock" aria-hidden="true"></i> Pode responder livremente por mais ${waResta(c)}.</div>`:(R.pagos.ligado?`<div class="warn" style="margin:0 0 8px">Passou de 24 h desde a última mensagem do cliente. Agora só dá para mandar um <b>modelo aprovado</b> (pago, cerca de R$ 0,05). Quando ele responder, volta a ser grátis.</div>`:`<div class="warn" style="margin:0 0 8px">Passou de 24 h desde a última mensagem do cliente. Para <b>não ter custo</b>, a mensagem paga está desligada. Peça para ele chamar a Aguiar: toque em <b>Convidar pelo meu WhatsApp</b> e mande pelo seu celular. Quando ele responder aqui, volta a ser grátis.</div>`)}
-    <div class="chips" id="waRP">${R.respostas.map((t,i)=>`<button class="chip" data-r="${i}" title="${esc(t)}">${esc(t.length>34?t.slice(0,32)+'…':t)}</button>`).join('')}</div>
+    <div class="chips" id="waRP"><button class="chip" id="waCat" title="Lista de produtos com preços e o link do site" style="border-color:var(--blue);color:#fff"><i class="ti ti-list-details" aria-hidden="true"></i> Catálogo</button>${R.respostas.map((t,i)=>`<button class="chip" data-r="${i}" title="${esc(t)}">${esc(t.length>34?t.slice(0,32)+'…':t)}</button>`).join('')}</div>
     <div class="row" style="gap:8px;align-items:flex-end"><textarea id="waTxt" rows="2" placeholder="${jan?'Escreva a resposta':(R.pagos.ligado?'Janela fechada: use Modelo':'Janela fechada: use o convite')}" style="flex:1;min-height:48px" ${jan?'':'disabled'}></textarea>
     ${R.pagos.ligado?`<button class="btn" id="waMod" title="Mensagem paga: modelo aprovado pela Meta"><i class="ti ti-template" aria-hidden="true"></i>Modelo</button>`:jan?'':`<button class="btn" id="waConv" title="Abre o seu WhatsApp com um convite pronto (grátis)"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>Convidar pelo meu WhatsApp</button>`}
     <button class="btn pri" id="waEnv" ${jan?'':'disabled'}><i class="ti ti-send" aria-hidden="true"></i>Enviar</button></div></div>`;
@@ -1272,6 +1272,7 @@ function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x
   $('waRes').onclick=()=>waResolver(c);
   if($('waMod'))$('waMod').onclick=()=>waModelo(c);
   if($('waConv'))$('waConv').onclick=()=>waConvite(c.telefone,waNome(c));
+  $('waCat').onclick=()=>waCatalogo(c,jan);
   box.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const t=$('waTxt');if(t.disabled)return;t.value=(t.value?t.value+' ':'')+R.respostas[+b.dataset.r];t.focus()});
   const env=async()=>{const t=$('waTxt'),txt=t.value.trim();if(!txt)return;$('waEnv').disabled=true;
     try{if(DEMO){WA.msgs.push({id:'d'+Date.now(),direcao:'out',texto:txt,em:new Date().toISOString(),status:'enviada'});t.value='';waMsgs();toast('Modo de exemplo: nada foi enviado de verdade.');return}
@@ -1279,6 +1280,44 @@ function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x
     catch(e){toast(e.message||String(e),6000)}finally{$('waEnv').disabled=!waJanela(c)}};
   $('waEnv').onclick=env;
   $('waTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!/Android|iPhone/i.test(navigator.userAgent)){e.preventDefault();env()}});
+}
+// Catálogo para o WhatsApp: lista de texto montada dos produtos ativos (mesmo banco do site), por categoria,
+// com preço, atacado e o link do site. Não é pedido: a compra continua no site.
+const WA_CATS=['Biscoitos de goma','Paçocas','Pé de moleque e crocantes','Doces de leite e chocolate','Doces de fruta','Temperos'];
+function waCatTexto(o){const r=brl;
+  const ps=S.prod.filter(p=>p.ativo&&(!o.site||p.no_site)&&(!o.estoque||p.estoque==null||+p.estoque>0));
+  const cs=[...new Set(ps.map(p=>p.categoria||'Outros'))].sort((a,b)=>((WA_CATS.indexOf(a)+1)||99)-((WA_CATS.indexOf(b)+1)||99)||a.localeCompare(b));
+  const d=new Date();let t=`*Catálogo da Aguiar Representações* 🦅\n_Atualizado em ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}_\n`;
+  cs.forEach(c=>{t+=`\n*${c}*\n`;ps.filter(p=>(p.categoria||'Outros')===c).sort((a,b)=>a.nome.localeCompare(b.nome)).forEach(p=>{
+    const un=p.unidade?' por '+p.unidade:'';const falta=p.estoque!=null&&+p.estoque<=0;
+    let l='• '+p.nome;if(o.precos&&+p.preco>0){l+=': '+r(p.preco)+un;if(+p.preco_atacado>0&&+p.preco_atacado<+p.preco)l+=` (a partir de ${+p.atacado_min||1}: ${r(p.preco_atacado)})`}
+    if(falta)l+=' _(em falta)_';t+=l+'\n'})});
+  if(!ps.length)t+='\n(nenhum produto ativo no cadastro)\n';
+  t+=`\n🛒 Fotos, estoque e pedido pelo site: ${o.link||'https://aguiardistribuicao.com.br'}\nPedido mínimo: R$ 100,00. A entrega é no dia da rota do seu bairro.`;return t}
+function waCatalogo(c,jan){
+  abrirDlg(`${cab('Mandar catálogo',esc(waNome(c)))}<div class="in">
+    <p class="note">Lista dos produtos ativos do cadastro, por categoria, com o link do site para ver fotos e fazer o pedido. Os preços vêm do mesmo cadastro do site. Dá para mudar o texto antes de mandar.</p>
+    <div class="row" style="gap:18px;flex-wrap:wrap">
+      <label style="margin:0;font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="wcPre" checked style="width:auto;min-height:0"> Com preços</label>
+      <label style="margin:0;font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="wcSite" checked style="width:auto;min-height:0"> Só os que estão no site</label>
+      <label style="margin:0;font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="wcEst" style="width:auto;min-height:0"> Esconder os em falta</label></div>
+    <label for="wcTxt">Mensagem</label><textarea id="wcTxt" rows="14" style="font-size:13px"></textarea>
+    <div class="sub" id="wcTam"></div>
+    <div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">
+      ${jan?'<button class="btn pri" id="wcEnv"><i class="ti ti-send" aria-hidden="true"></i>Enviar agora</button><button class="btn" id="wcPor">Pôr na caixa de resposta</button>':'<div class="warn" style="margin:0;flex-basis:100%">Passou de 24 h desde a última mensagem do cliente: pelo WhatsApp da Aguiar só depois que ele chamar de novo. Dá para mandar pelo seu WhatsApp (grátis).</div>'}
+      <button class="btn${jan?'':' pri'}" id="wcMeu"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>Mandar pelo meu WhatsApp</button>
+      <button class="btn" id="wcCop"><i class="ti ti-copy" aria-hidden="true"></i>Copiar</button></div></div>`);
+  const monta=()=>{$('wcTxt').value=waCatTexto({precos:$('wcPre').checked,site:$('wcSite').checked,estoque:$('wcEst').checked});tam()};
+  const tam=()=>{const n=$('wcTxt').value.length;$('wcTam').textContent=n+' de 4096 letras'+(n>4096?': grande demais para uma mensagem, desmarque algo ou encurte.':'')};
+  ['wcPre','wcSite','wcEst'].forEach(i=>$(i).onchange=monta);$('wcTxt').oninput=tam;monta();
+  const txt=()=>$('wcTxt').value.trim();
+  if($('wcPor'))$('wcPor').onclick=()=>{const t=$('waTxt');t.value=txt();fechar();t.focus()};
+  if($('wcEnv'))$('wcEnv').onclick=async()=>{const t=txt();if(!t)return;if(t.length>4096){toast('Mensagem grande demais (mais de 4096 letras).');return}$('wcEnv').disabled=true;
+    try{if(DEMO){WA.msgs.push({id:'d'+Date.now(),direcao:'out',texto:t,em:new Date().toISOString(),status:'enviada'});fechar();waMsgs();toast('Modo de exemplo: nada foi enviado de verdade.');return}
+      await waFn({acao:'enviar',conversa_id:c.id,texto:t});fechar();await waCarregar();waLista();waMsgs();toast('Catálogo enviado.')}
+    catch(e){toast(e.message||String(e),6000);$('wcEnv').disabled=false}};
+  $('wcMeu').onclick=()=>window.open(wa(c.telefone)+'?text='+encodeURIComponent(txt()),'_blank');
+  $('wcCop').onclick=async()=>{try{await navigator.clipboard.writeText(txt());toast('Copiado.')}catch(e){$('wcTxt').select();toast('Selecionei o texto: use Copiar do celular.')}};
 }
 const WA_ST={enviando:'⏳',enviada:'✓',entregue:'✓✓',lida:'✓✓',falhou:'⚠'};
 function waMsgs(){const box=$('waMsgs');if(!box)return;let dia='';
