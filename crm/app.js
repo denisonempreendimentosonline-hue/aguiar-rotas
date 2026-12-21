@@ -1230,7 +1230,7 @@ const WA_KB=[['atend','Em atendimento','ti-messages','#3D8BFF'],['pedido','Fez o
 const waKbN=e=>(WA_KB.find(k=>k[0]===(e==='novo'?'atend':e))||WA_KB[0]);
 const waKbC=c=>{const e=waEtapa(c).e;return e==='atend'&&waPend(c)?['pend','Pendente','ti-bell-ringing','#F5C451']:waKbN(e)};
 const waRobo=c=>{const t=(c.etiquetas||[]).find(x=>String(x).startsWith('robo:'));return t?t.split(':')[1]:''};
-const WA_ROBO={boas:'robô deu boas-vindas',bairro:'robô: perguntou o bairro',site:'robô mandou o site',atendente:'pediu atendente'};
+const WA_ROBO={boas:'robô deu boas-vindas',bairro:'robô: perguntou o bairro',site:'robô mandou o site',mais:'robô: "algo mais?"',menu:'robô mostrou as opções',fim:'robô se despediu',atendente:'pediu atendente'};
 const waRoboTag=c=>{const r=waRobo(c);return r?`<span class="wa-et wa-rbt${r==='atendente'?' hot':''}" style="--c:${r==='atendente'?'#FF7A59':'#8FB4FF'}">🤖 ${WA_ROBO[r]||'robô'}</span>`:''};
 const waEspera=c=>c.status!=='resolvida'&&!!c.ultima_entrada_em&&(!!waRobo(c)||!c.ultima_em||Date.parse(c.ultima_entrada_em)>=Date.parse(c.ultima_em)-1000);
 function waPedido(c){const f8=tel(c.telefone).slice(-8);const base=Date.parse(c.criado_em||c.ultima_entrada_em||c.ultima_em||0)||0,desde=base-7*864e5;

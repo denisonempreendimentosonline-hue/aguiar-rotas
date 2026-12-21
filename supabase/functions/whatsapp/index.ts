@@ -143,22 +143,37 @@ async function webhook(body: any) {
 // Decisão do Denison: responde a qualquer hora; boas-vindas + catálogo em PDF (sem preços, com o link do site)
 // + botões. A compra continua no site. O robô para quando o cliente pede atendente ou quando alguém responde
 // pelo CRM. Liga/desliga em config whatsapp.robo.ligado (padrão: ligado).
-// Estado na conversa: etiqueta "robo:<etapa>:<ISO>" (boas|bairro|site|atendente). O CRM tira ao responder.
+// Estado na conversa: etiqueta "robo:<etapa>:<ISO>" (boas|bairro|mais|menu|fim|atendente). O CRM tira ao responder.
+// 21/12: depois de cada resposta pergunta "Posso te ajudar com mais alguma coisa?" (Sim volta o menu, Não se despede);
+// mensagem que ele não entende mostra o menu de novo. Só fica quieto quando o cliente pede atendente.
 const SITE = "https://aguiardistribuicao.com.br/loja/";
 const PDF = "https://aguiardistribuicao.com.br/loja/catalogo-aguiar.pdf";
 const DIAS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 const semAcento = (t: string) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
   .replace(/nossa senhora|nossa sra\.?|n\.? ?sra\.?/g, "n sra ").replace(/conjunto|conj\.?/g, "conj ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
-const BOTOES = {
+// Menu com as 3 opções. Aparece nas boas-vindas e sempre que o cliente quiser mais ajuda (sem "vácuo").
+const menu = (texto = "Como posso te ajudar? Toque numa opção:") => ({
   type: "interactive",
   interactive: {
     type: "button",
-    body: { text: "Como posso te ajudar? Toque numa opção:" },
+    body: { text: texto },
     action: { buttons: [
       { type: "reply", reply: { id: "r_site", title: "Comprar no site" } },
       { type: "reply", reply: { id: "r_bairro", title: "Dia da entrega" } },
       { type: "reply", reply: { id: "r_atend", title: "Falar com atendente" } },
+    ] },
+  },
+});
+// Depois de cada resposta: "Posso te ajudar com mais alguma coisa?" Sim (volta o menu) / Não (despedida).
+const MAIS = {
+  type: "interactive",
+  interactive: {
+    type: "button",
+    body: { text: "Posso te ajudar com mais alguma coisa?" },
+    action: { buttons: [
+      { type: "reply", reply: { id: "r_sim", title: "Sim" } },
+      { type: "reply", reply: { id: "r_nao", title: "Não, obrigado" } },
     ] },
   },
 };
@@ -195,6 +210,22 @@ async function diaDaEntrega(txt: string) {
   return melhor;
 }
 
+// O que o cliente quer, pelo botão tocado ou pelo texto digitado.
+function intencao(m: any, x: { tipo: string; texto: string | null }) {
+  const b = m.interactive?.button_reply?.id || "";
+  const mapa: Record<string, string> = { r_site: "site", r_bairro: "bairro", r_atend: "atend", r_sim: "sim", r_nao: "nao" };
+  if (mapa[b]) return mapa[b];
+  if (x.tipo !== "text") return "";
+  const t = semAcento(x.texto || "");
+  if (/atendent|humano|falar com (alguem|voces|vc|uma pessoa)|uma pessoa|vendedor/.test(t)) return "atend";
+  if (/^(sim|s|quero|pode|claro|isso|aham|uhum)\b/.test(t)) return "sim";
+  if (/^(nao|nada)\b|\b(obrigad|valeu|tudo certo|so isso|era so isso)/.test(t)) return "nao";
+  if (/^(ah |a |hum )?(otimo|beleza|blz|show|perfeito|massa|ok|certo|entendi|top|legal)\b/.test(t) && t.split(" ").length <= 4) return "nao";
+  if (/\bsite\b|comprar|compra|pedido|preco|valor|custa|quanto|catalogo|produto/.test(t)) return "site";
+  if (/entrega|\brota\b|que dia|qual dia|passa (no|na|aqui|ai)|bairro/.test(t)) return "bairro";
+  return "";
+}
+
 async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }): Promise<boolean> {
   const { data: w } = await sb.from("config").select("data").eq("id", "whatsapp").maybeSingle();
   const cfgR = (w?.data?.robo || {}) as { ligado?: boolean };
@@ -209,56 +240,83 @@ async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }
   if ((count || 0) >= 980) return false;
 
   // Alguém já atendeu pelo CRM nas últimas 3 h: o robô fica quieto (conversa em andamento com a equipe).
-  const desde12 = new Date(Date.now() - 3 * 3600e3).toISOString();
+  const desde = new Date(Date.now() - 3 * 3600e3).toISOString();
   const { data: humano } = await sb.from("wa_mensagens").select("id").eq("conversa_id", conv.id).eq("direcao", "out")
-    .neq("enviado_por", "robo").gte("em", desde12).limit(1);
+    .neq("enviado_por", "robo").gte("em", desde).limit(1);
   if (humano?.length) return false;
 
   const tag = ((conv.etiquetas || []) as string[]).find((t) => t.startsWith("robo:")) || "";
   const mt = tag.match(/^robo:([a-z]+):(.+)$/);
   const etapa = mt?.[1] || "", quando = mt?.[2] || "";
   const recente = (h: number) => !!quando && Date.now() - Date.parse(quando) < h * 3600e3;
-  const botao = m.interactive?.button_reply?.id || "";
+  const quer = intencao(m, x);
   const primeiro = String(conv.nome || "").split(" ")[0];
+  const txt = (body: string, preview = false) => ({ type: "text", text: { preview_url: preview, body } });
+  const perguntaMais = async () => { await mandaRobo(conv, c, MAIS, "interactive", "Robô: posso ajudar com mais alguma coisa? (Sim · Não)"); await etapaRobo(conv, "mais"); };
 
-  if (botao === "r_site") {
-    await mandaRobo(conv, c, { type: "text", text: { preview_url: true, body: `Ótimo! É só entrar no nosso site, escolher os produtos e pagar por Pix ou cartão de crédito:\n${SITE}\n\nLá você vê os preços de varejo e atacado e o estoque de cada produto. Pedido mínimo de R$ 100, e a gente entrega no dia da rota do seu bairro. 🚚` } }, "text", "Robô: link do site");
-    await etapaRobo(conv, "site");
-    return true;
-  }
-  if (botao === "r_bairro") {
-    await mandaRobo(conv, c, { type: "text", text: { body: "Me diga o nome do seu *bairro* (ou da sua *cidade*, se for fora de Aracaju) que eu te falo o dia em que a nossa rota passa aí. 📍" } }, "text", "Robô: perguntou o bairro");
-    await etapaRobo(conv, "bairro");
-    return true;
-  }
-  if (botao === "r_atend") {
-    await mandaRobo(conv, c, { type: "text", text: { body: "Certo! Já avisei a nossa equipe e logo um atendente te responde por aqui. 😊\nSe quiser, já pode ir escrevendo a sua dúvida." } }, "text", "Robô: chamou atendente");
+  // Pediu atendente: avisa a equipe e fica quieto por 24 h (ou até alguém responder pelo CRM).
+  if (quer === "atend") {
+    await mandaRobo(conv, c, txt("Certo! Já avisei a nossa equipe e logo um atendente te responde por aqui. 😊\nSe quiser, já pode ir escrevendo a sua dúvida."), "text", "Robô: chamou atendente");
     await etapaRobo(conv, "atendente");
     return false;
   }
-  if (etapa === "atendente" && recente(24)) return false; // esperando a equipe
+  if (etapa === "atendente" && recente(24) && !m.interactive?.button_reply) return false; // esperando a equipe
 
-  if (etapa === "bairro" && recente(2) && x.tipo === "text") {
+  // Primeira mensagem (ou passou de 20 h): boas-vindas completas, com o catálogo (vale para qualquer texto, até "quanto custa?").
+  if ((!etapa || !recente(20)) && !m.interactive) {
+    const saud = `Olá${primeiro ? ", " + primeiro : ""}! 👋 Aqui é a *Aguiar Representações*, distribuidora de doces e biscoitos no atacado em Aracaju e região.\n\nTe mandei o nosso *catálogo* aqui embaixo. As compras são feitas pelo site, com Pix ou cartão: ${SITE}`;
+    await mandaRobo(conv, c, txt(saud), "text", saud);
+    await mandaRobo(conv, c, { type: "document", document: { link: PDF, filename: "Catálogo Aguiar Representações.pdf", caption: "Catálogo Aguiar · toque em um produto para ver no site" } }, "document", "Robô: catálogo em PDF");
+    await mandaRobo(conv, c, menu(), "interactive", "Robô: opções (Comprar no site · Dia da entrega · Falar com atendente)");
+    await etapaRobo(conv, "boas");
+    return true;
+  }
+
+  // Esperando o nome do bairro: o texto digitado é o bairro (a não ser que tenha tocado num botão).
+  if (etapa === "bairro" && recente(2) && x.tipo === "text" && !m.interactive) {
     const d = await diaDaEntrega(x.texto || "");
     if (d) {
       const quandoTxt = d.r.tipo === "interior" ? "a cada 15 dias (rota do interior)" : `toda *${DIAS[+d.r.dia] || "semana"}*`;
-      await mandaRobo(conv, c, { type: "text", text: { preview_url: true, body: `A nossa rota passa em *${d.lugar}* ${quandoTxt}. 🚚\n\nFazendo o pedido pelo site, ele é entregue na próxima passagem: ${SITE}` } }, "text", `Robô: entrega em ${d.lugar}`);
-      await etapaRobo(conv, "site");
+      await mandaRobo(conv, c, txt(`A nossa rota passa em *${d.lugar}* ${quandoTxt}. 🚚\n\nFazendo o pedido pelo site, ele é entregue na próxima passagem: ${SITE}`, true), "text", `Robô: entrega em ${d.lugar}`);
+      await perguntaMais();
       return true;
-    } else {
-      await mandaRobo(conv, c, { type: "text", text: { body: "Não achei esse bairro na nossa rota, mas pode ser que a gente atenda por perto. Já avisei a equipe e um atendente te responde por aqui. 😊" } }, "text", "Robô: bairro não achado, chamou atendente");
-      await etapaRobo(conv, "atendente");
     }
-    return false;
+    await mandaRobo(conv, c, {
+      type: "interactive",
+      interactive: { type: "button", body: { text: "Não achei esse bairro na nossa rota. 🤔 Escreva de novo o nome do *bairro* ou da *cidade* (por exemplo: Siqueira Campos, Socorro), ou fale com a nossa equipe:" },
+        action: { buttons: [{ type: "reply", reply: { id: "r_atend", title: "Falar com atendente" } }, { type: "reply", reply: { id: "r_site", title: "Comprar no site" } }] } },
+    }, "interactive", "Robô: bairro não achado, pediu de novo");
+    await etapaRobo(conv, "bairro");
+    return true;
   }
 
-  // Boas-vindas: uma vez a cada 20 h por cliente.
-  if (etapa && recente(20)) return false; // já recebeu as boas-vindas: a conversa é com a equipe
-  const saud = `Olá${primeiro ? ", " + primeiro : ""}! 👋 Aqui é a *Aguiar Representações*, distribuidora de doces e biscoitos no atacado em Aracaju e região.\n\nTe mandei o nosso *catálogo* aqui embaixo. As compras são feitas pelo site, com Pix ou cartão: ${SITE}`;
-  await mandaRobo(conv, c, { type: "text", text: { preview_url: false, body: saud } }, "text", saud);
-  await mandaRobo(conv, c, { type: "document", document: { link: PDF, filename: "Catálogo Aguiar Representações.pdf", caption: "Catálogo Aguiar · toque em um produto para ver no site" } }, "document", "Robô: catálogo em PDF");
-  await mandaRobo(conv, c, BOTOES, "interactive", "Robô: opções (Comprar no site · Dia da entrega · Falar com atendente)");
-  await etapaRobo(conv, "boas");
+  if (quer === "site") {
+    await mandaRobo(conv, c, txt(`Ótimo! É só entrar no nosso site, escolher os produtos e pagar por Pix ou cartão de crédito:\n${SITE}\n\nLá você vê os preços de varejo e atacado e o estoque de cada produto. Pedido mínimo de R$ 100, e a gente entrega no dia da rota do seu bairro. 🚚`, true), "text", "Robô: link do site");
+    await perguntaMais();
+    return true;
+  }
+  if (quer === "bairro") {
+    await mandaRobo(conv, c, txt("Me diga o nome do seu *bairro* (ou da sua *cidade*, se for fora de Aracaju) que eu te falo o dia em que a nossa rota passa aí. 📍"), "text", "Robô: perguntou o bairro");
+    await etapaRobo(conv, "bairro");
+    return true;
+  }
+  if (quer === "sim" && etapa) {
+    await mandaRobo(conv, c, menu("Claro! Escolha uma opção:"), "interactive", "Robô: opções de novo (Comprar no site · Dia da entrega · Falar com atendente)");
+    await etapaRobo(conv, "menu");
+    return true;
+  }
+  if (quer === "nao" && etapa === "fim" && recente(20)) return true; // "obrigado" depois da despedida: não precisa responder
+  if (quer === "nao" && ["mais", "menu", "boas"].includes(etapa) && recente(20)) {
+    await mandaRobo(conv, c, txt(`Eu que agradeço${primeiro ? ", " + primeiro : ""}! 😊 Quando precisar, é só mandar uma mensagem aqui.\n*Aguiar Representações* · Representação que voa alto 🦅`), "text", "Robô: despedida");
+    await etapaRobo(conv, "fim");
+    return true;
+  }
+
+  // Qualquer outra mensagem: mostra o menu de novo, para nunca ficar sem resposta.
+  // (sem repetir se o menu acabou de ser mandado, há menos de 1 minuto)
+  if ((etapa === "menu" || etapa === "boas") && Date.now() - Date.parse(quando) < 60e3) return true;
+  await mandaRobo(conv, c, menu(etapa === "fim" ? `Oi de novo${primeiro ? ", " + primeiro : ""}! 😊 Como posso te ajudar?` : "Não entendi muito bem. 😅 Toque numa opção, ou escolha *Falar com atendente* para falar com a nossa equipe:"), "interactive", "Robô: opções de novo (Comprar no site · Dia da entrega · Falar com atendente)");
+  await etapaRobo(conv, "menu");
   return true;
 }
 
