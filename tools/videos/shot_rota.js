@@ -20,6 +20,7 @@ await hl('#nfList .nfc');await p.evaluate(()=>document.querySelector('#nfList [d
 await hl('#nfPortal');await p.evaluate(()=>scrollTo(0,0));await p.evaluate(()=>document.getElementById('nfFxNota').classList.add('hl'));await shot('r-firefox');
 await p.evaluate(()=>document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl')));
 await p.click('#nfList [data-nfa]');await p.waitForTimeout(500);await hl('#nfCampos');await p.evaluate(()=>document.querySelector('#dNf .in').scrollTop=0);await shot('r-nf-dados');
+await p.evaluate(()=>{document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));const e=document.getElementById('nfItens');e.classList.add('hl');e.scrollIntoView({block:'start'})});await shot('r-nf-prod');
 await p.fill('#nfNum','1025');await hl('#nfEmit');await p.evaluate(()=>{['nfNum','nfPdf'].forEach(i=>document.getElementById(i).classList.add('hl'))});await shot('r-nf-emitir');
 await hl('#nfEnv');await shot('r-nf-enviar');
 await p.evaluate(()=>document.getElementById('dNf').close());

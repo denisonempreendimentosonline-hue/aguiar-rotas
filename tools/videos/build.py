@@ -32,7 +32,7 @@ open('legenda.ass','w').write(ass)
 # clipes de imagem com zoom lento
 for i,s in enumerate(S):
   f='slide%02d.png'%i;o='clip%02d.mp4'%i;N=int(s['d']*FPS)
-  subprocess.run(['ffmpeg','-y','-v','error','-loop','1','-i',f,'-vf',f"scale=2160:3840,zoompan=z='1+0.035*on/{N}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={N}:s=1080x1920:fps={FPS},fade=t=in:st=0:d=0.25,fade=t=out:st={s['d']-0.25:.2f}:d=0.25,format=yuv420p",'-frames:v',str(N),'-c:v','libx264','-preset','veryfast','-crf','20',o],check=True)
+  subprocess.run(['ffmpeg','-y','-v','error','-loop','1','-i',f,'-vf',f"scale=1080:1920,fps={FPS},fade=t=in:st=0:d=0.25,fade=t=out:st={s['d']-0.25:.2f}:d=0.25,format=yuv420p",'-frames:v',str(N),'-c:v','libx264','-preset','veryfast','-crf','18','-r',str(FPS),o],check=True)
 open('clips.txt','w').write(''.join("file 'clip%02d.mp4'\n"%i for i in range(len(S))))
 # voz: cada trecho começa 0,25 s depois do início da cena
 open('voz.txt','w').write('')
