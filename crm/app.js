@@ -1297,7 +1297,6 @@ async function vAtend(){
   el.innerHTML=`${WA.ok===false?`<div class="warn"><b>Falta ativar no banco.</b> A estrutura do atendimento (conversas e mensagens) ainda não foi criada no Supabase. Peça ao Claude para aplicar o arquivo <code>supabase/migrations/20261219_whatsapp.sql</code>. Para ver como fica, use "Ver com dados de exemplo" na tela de entrada.</div>`:''}
   ${WA.ok&&!ligado&&!DEMO?`<div class="warn"><b>WhatsApp ainda não ligado.</b> As conversas aparecem aqui assim que a conta da Meta for conectada. Veja o passo a passo em "Ligar o WhatsApp", no fim desta página.</div>`:''}
   <div id="waTopo"></div>
-  ${APP||DEMO?'<div id="waPushBox"></div>':''}
   <div class="row wa-bar">${chips('waModoL',[['lista','💬 Conversas'],['quadro','▦ Quadro do funil']],WA.modo)}<input id="waBusca" placeholder="Buscar nome ou número" value="${esc(WA.busca)}" style="flex:1;min-width:160px"><button class="btn sm pri" id="waNova" title="Começar conversa com um cliente"><i class="ti ti-plus" aria-hidden="true"></i>Nova conversa</button></div>
   <div class="wa ${WA.mob==='chat'&&WA.sel?'chat':''}">
     <div class="wa-l">
@@ -1308,7 +1307,8 @@ async function vAtend(){
   </div>
   <div id="waQuadro" class="kb" hidden></div>
   <p class="note wa-dica" style="margin-top:8px"><i class="ti ti-bolt" aria-hidden="true"></i> O quadro anda sozinho: toda conversa em andamento fica em <b>Em atendimento</b> (as que esperam resposta com a etiqueta amarela <b>pendente</b>), e o pedido do cliente (site, Rota ou CRM) leva para <b>Fez o pedido</b>, <b>Pagou</b>, <b>Na rota</b> e <b>Concluídos</b>. Dá para arrastar (ou usar "Mover…") quando precisar ajustar à mão.</p>
-  <div class="grid2" style="margin-top:16px"><div class="box" id="waCfgBox"></div><div class="box" id="waRespBox"></div></div>`;
+  ${APP||DEMO?'<div id="waPushBox" style="margin-top:16px"></div>':''}
+  <div class="grid2" style="margin-top:12px"><div class="box" id="waCfgBox"></div><div class="box" id="waRespBox"></div></div>`;
   $('waBusca').oninput=e=>{WA.busca=e.target.value;WA.modo==='quadro'?waQuadro():waLista()};
   onChips('waModoL',waModo);
   $('waNova').onclick=waNova;
