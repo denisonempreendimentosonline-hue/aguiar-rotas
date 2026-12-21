@@ -991,6 +991,35 @@ function dlgProd(p){
 
 // ================= FINANCEIRO =================
 let fFinT='receber',fFinS='aberto',fFinM=hoje().slice(0,7);
+// período do Financeiro (21/12): hoje, um dia, mês, ano, entre datas ou próximos 30 dias
+let fP='mes',fPM=hoje().slice(0,7),fPY=hoje().slice(0,4),fPD=hoje(),fPA='',fPB='';
+function perFin(){
+  const h=hoje();let a,b,lb;
+  if(fP==='hoje'){a=b=h;lb='hoje, '+fd(h)}
+  else if(fP==='dia'){a=b=fPD||h;lb='dia '+fd(a)}
+  else if(fP==='ano'){a=fPY+'-01-01';b=fPY+'-12-31';lb='ano de '+fPY}
+  else if(fP==='entre'){a=fPA||h.slice(0,8)+'01';b=fPB||h;if(a>b)[a,b]=[b,a];lb=fd(a)+' a '+fd(b)}
+  else if(fP==='prox'){a=h;b=addDias(h,29);lb='próximos 30 dias ('+fd(a)+' a '+fd(b)+')'}
+  else{const[y,m]=fPM.split('-').map(Number);a=fPM+'-01';b=isoD(new Date(y,m,0));lb=MESL[m-1]+' de '+y}
+  return{a,b,lb,n:Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5)+1};
+}
+const noPer=(d,P)=>!!d&&String(d).slice(0,10)>=P.a&&String(d).slice(0,10)<=P.b;
+function barPerFin(){
+  const h=hoje(),datas=S.fin.flatMap(f=>[f.vencimento,f.pago_em]).filter(Boolean).map(String);
+  const prox=[0,1,2,3,4,5,6].map(i=>{const[y,m]=h.split('-').map(Number);return isoD(new Date(y,m-1+i,1)).slice(0,7)});
+  const meses=[...new Set([...prox,...datas.map(d=>d.slice(0,7))])].sort().reverse().slice(0,30);
+  const anos=[...new Set([h.slice(0,4),String(+h.slice(0,4)+1),...datas.map(d=>d.slice(0,4))])].sort().reverse();
+  const ext=fP==='mes'?`<select id="fpM" style="width:auto;min-height:38px" aria-label="Mês">${meses.map(m=>`<option value="${m}" ${m===fPM?'selected':''}>${MESL[+m.slice(5)-1]} de ${m.slice(0,4)}</option>`).join('')}</select>`
+    :fP==='ano'?`<select id="fpY" style="width:auto;min-height:38px" aria-label="Ano">${anos.map(y=>`<option ${y===fPY?'selected':''}>${y}</option>`).join('')}</select>`
+    :fP==='dia'?`<input type="date" id="fpD" value="${esc(fPD)}" aria-label="Dia" style="width:auto;min-height:38px">`
+    :fP==='entre'?`<input type="date" id="fpA" value="${esc(perFin().a)}" aria-label="De" style="width:auto;min-height:38px"><span class="sub">até</span><input type="date" id="fpB" value="${esc(perFin().b)}" aria-label="Até" style="width:auto;min-height:38px">`:'';
+  return`<div class="box" id="fpBox" style="margin:10px 0"><div class="row sp" style="align-items:center;flex-wrap:wrap;gap:8px"><b>Ver o financeiro de:</b>${chips('fpC',[['hoje','Hoje'],['dia','Um dia'],['mes','Mês'],['ano','Ano'],['entre','Entre datas'],['prox','Próximos 30 dias']],fP)}</div>${ext?`<div class="row" style="gap:6px;align-items:center;margin-top:6px">${ext}</div>`:''}<p class="note" style="margin:6px 0 0">Vale para o lucro, os totais, a previsão, os lançamentos e as despesas por categoria abaixo. Mostrando: <b>${esc(perFin().lb)}</b>.</p></div>`;
+}
+function bindPerFin(){
+  onChips('fpC',v=>{fP=v;vFin()});
+  const on=(id,fn)=>{const e=$(id);if(e)e.onchange=()=>{fn(e.value);if(e.value)vFin()}};
+  on('fpM',v=>fPM=v);on('fpY',v=>fPY=v);on('fpD',v=>fPD=v);on('fpA',v=>{fPA=v;fPB=fPB||perFin().b});on('fpB',v=>{fPB=v;fPA=fPA||perFin().a});
+}
 const contaPor=id=>S.contas.find(c=>c.id===id);
 const contaDaForma=f=>(S.contas.find(c=>c.ativo&&(c.formas||[]).includes(f))||{}).id||null;
 function saldos(){
@@ -1018,15 +1047,22 @@ function vFin(){
   const prev=previsao(6),pmx=Math.max(1,...prev.map(p=>Math.max(p.ent,p.sai)));
   const dev=devedores(),devT=dev.reduce((s,d)=>s+d.total,0),devA=dev.reduce((s,d)=>s+d.atrasado,0);
   const base=S.fin.filter(f=>f.tipo===fFinT);
-  const l=base.filter(f=>fFinS==='aberto'?aberto(f):fFinS==='vencido'?vencido(f):fFinS==='pago'?(!aberto(f)&&String(f.pago_em).startsWith(fFinM)):String(f.vencimento).startsWith(fFinM)).sort((a,b)=>(fFinS==='pago'?b.pago_em.localeCompare(a.pago_em):a.vencimento.localeCompare(b.vencimento)));
-  const recMes=S.fin.filter(f=>f.tipo==='receber'&&f.pago_em&&f.pago_em.startsWith(ym)).reduce((s,f)=>s+(+(f.valor_pago??f.valor)||0),0);
-  const pagMes=S.fin.filter(f=>f.tipo==='pagar'&&f.pago_em&&f.pago_em.startsWith(ym)).reduce((s,f)=>s+(+(f.valor_pago??f.valor)||0),0);
-  const cats={};S.fin.filter(f=>f.tipo==='pagar'&&String(f.vencimento).startsWith(ym)).forEach(f=>cats[f.categoria||'Outros']=(cats[f.categoria||'Outros']||0)+(+f.valor||0));
+  const FP=perFin();
+  const l=base.filter(f=>fFinS==='aberto'?aberto(f):fFinS==='vencido'?vencido(f):fFinS==='pago'?(!aberto(f)&&noPer(f.pago_em,FP)):fFinS==='todos'?(noPer(f.vencimento,FP)||noPer(f.pago_em,FP)):(aberto(f)&&noPer(f.vencimento,FP))).sort((a,b)=>(fFinS==='pago'?String(b.pago_em).localeCompare(String(a.pago_em)):String(a.vencimento).localeCompare(String(b.vencimento))));
+  const vl=f=>+(f.valor_pago??f.valor)||0;
+  const recMes=S.fin.filter(f=>f.tipo==='receber'&&noPer(f.pago_em,FP)).reduce((s,f)=>s+vl(f),0);
+  const pagMes=S.fin.filter(f=>f.tipo==='pagar'&&noPer(f.pago_em,FP)).reduce((s,f)=>s+vl(f),0);
+  const aRec=S.fin.filter(f=>f.tipo==='receber'&&aberto(f)&&noPer(f.vencimento,FP)).reduce((s,f)=>s+(+f.valor||0),0);
+  const aPag=S.fin.filter(f=>f.tipo==='pagar'&&aberto(f)&&noPer(f.vencimento,FP)).reduce((s,f)=>s+(+f.valor||0),0);
+  const atrR=S.fin.filter(f=>f.tipo==='receber'&&vencido(f)).reduce((s,f)=>s+(+f.valor||0),0),atrP=S.fin.filter(f=>f.tipo==='pagar'&&vencido(f)).reduce((s,f)=>s+(+f.valor||0),0);
+  const cats={};S.fin.filter(f=>f.tipo==='pagar'&&(f.pago_em?noPer(f.pago_em,FP):noPer(f.vencimento,FP))).forEach(f=>cats[f.categoria||'Outros']=(cats[f.categoria||'Outros']||0)+(f.pago_em?vl(f):+f.valor||0));
+  const totL=l.reduce((s,f)=>s+(fFinS==='pago'?vl(f):+f.valor||0),0);
   const cmx=Math.max(1,...Object.values(cats));
   const meses=[...new Set([ym,...S.fin.map(f=>String(f.vencimento).slice(0,7))])].sort().reverse().slice(0,18);
   const emMaos=contas.find(c=>c.tipo==='dinheiro');
   $('v-fin').innerHTML=`<div class="row sp"><h2>Financeiro</h2><div class="row"><button class="btn" id="fnTr">Depositar ou transferir</button><button class="btn" id="fnPag">Nova despesa</button><button class="btn pri" id="fnRec">Nova conta a receber</button></div></div>
-  ${caixaLucro(periodo(),'fin')}
+  ${barPerFin()}
+  ${caixaLucro(perFin(),'finx')}
   <h3>Onde está o dinheiro agora</h3>
   <div class="contas">${contas.map(c=>`<div class="cta"><div class="cth"><span class="sub">${esc(c.nome)}</span><button class="aj" data-cs="${esc(c.id)}" aria-label="Ajustar saldo de ${esc(c.nome)}">ajustar</button></div><b class="${(sd[c.id]||0)<0?'down':''}">${brl(sd[c.id]||0)}</b><span class="sub">${c.tipo==='dinheiro'?((sd[c.id]||0)>0?'depositar na Caixa':'nada em mãos'):c.tipo==='maquininha'?((sd[c.id]||0)>0?'vendas no cartão · transferir ao Inter':'vendas no cartão'):c.integracao==='inter'?'Pix, boleto e site · integração em breve':'depósitos do dinheiro'}</span></div>`).join('')}
   <div class="cta tot"><span class="sub">Total disponível</span><b>${brl(total)}</b><span class="sub">soma das contas</span></div></div>
@@ -1040,17 +1076,18 @@ function vFin(){
   </div>
   ${boxFixas()}
   <div class="box" id="ipBox" style="margin-top:14px"><h3>Pagamento no site (InfinitePay)</h3><p class="sub">Conferindo…</p></div>
-  <div class="kpis" style="margin-top:18px"><div><span>Recebido em ${MES[+ym.slice(5)-1]}</span><b class="up">${brlK(recMes)}</b></div><div><span>Pago em ${MES[+ym.slice(5)-1]}</span><b>${brlK(pagMes)}</b></div><div><span>Resultado do mês</span><b class="${recMes-pagMes<0?'down':''}">${brlK(recMes-pagMes)}</b><em>entradas menos saídas realizadas</em></div><div><span>${emMaos?'Dinheiro em mãos':'Em aberto'}</span><b>${emMaos?brl(sd[emMaos.id]||0):brlK(devT)}</b><em>${emMaos?'ainda não depositado':''}</em></div></div>
+  <h3 style="margin-top:18px">Totais · ${esc(FP.lb)}</h3><div class="kpis"><div><span>Recebido</span><b class="up">${brlK(recMes)}</b><em>já entrou</em></div><div><span>Pago</span><b>${brlK(pagMes)}</b><em>já saiu</em></div><div><span>Resultado</span><b class="${recMes-pagMes<0?'down':''}">${brlK(recMes-pagMes)}</b><em>entradas menos saídas realizadas</em></div><div><span>${emMaos?'Dinheiro em mãos':'Em aberto'}</span><b>${emMaos?brl(sd[emMaos.id]||0):brlK(devT)}</b><em>${emMaos?'ainda não depositado':''}</em></div></div>
+  <div class="box" id="fpPrev" style="margin-top:12px"><h3 style="margin-top:0">Previsão · ${esc(FP.lb)}</h3><div class="kpis" style="margin:0"><div><span>Vai entrar</span><b class="up">${brlK(aRec)}</b><em>a receber que vence no período</em></div><div><span>Vai sair</span><b>${brlK(aPag)}</b><em>contas a pagar que vencem no período</em></div><div><span>Saldo previsto</span><b class="${aRec-aPag<0?'down':''}">${brlK(aRec-aPag)}</b><em>entra menos sai</em></div><div><span>Total disponível + previsto</span><b class="${total+aRec-aPag<0?'down':''}">${brlK(total+aRec-aPag)}</b><em>saldo das contas hoje + saldo previsto</em></div></div>${atrR||atrP?`<p class="note" style="margin:8px 0 0">Fora do período, já vencido e ainda em aberto: ${atrR?'a receber '+brl(atrR):''}${atrR&&atrP?' · ':''}${atrP?'a pagar '+brl(atrP):''}. Veja em "Vencidas".</p>`:''}</div>
   <h3>Lançamentos</h3>
   ${chips('fnT',[['receber','Contas a receber'],['pagar','Contas a pagar']],fFinT)}
-  <div class="row">${chips('fnS',[['aberto','Em aberto'],['vencido','Vencidas'],['mes','Vencem no mês'],['pago','Pagas no mês']],fFinS)}${fFinS==='mes'||fFinS==='pago'?`<select id="fnMes" style="width:auto" aria-label="Mês">${meses.map(m=>`<option value="${m}" ${m===fFinM?'selected':''}>${MES[+m.slice(5)-1]}/${m.slice(0,4)}</option>`).join('')}</select>`:''}</div>
-  ${l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Vencimento</th><th>Descrição</th><th>${fFinT==='receber'?'Cliente':'Categoria'}</th><th>Conta</th><th class="n">Valor</th><th></th></tr></thead><tbody>${l.map(f=>`<tr><td>${fd(f.vencimento)} ${vencido(f)?'<span class="tag bad">'+nd(diasEntre(f.vencimento,h))+'</span>':''}</td><td>${esc(f.descricao)}${f.parcela?' · '+esc(f.parcela):''}${f.pago_em?'<div class="sub">pago em '+fd(f.pago_em)+(f.forma?' · '+esc(f.forma):'')+'</div>':''}</td><td>${fFinT==='receber'?(f.cliente_id?`<button class="lnk" data-cli="${esc(f.cliente_id)}">${esc(nomeCli(f.cliente_id))}</button>`:esc((distPor(f.distribuidor_id)||{}).nome||'')):esc(f.categoria||'')}</td><td>${esc((contaPor(f.conta_id)||{}).nome||'')}</td><td class="n">${brl(f.valor)}</td><td class="n">${aberto(f)?`<button class="btn sm" data-pg="${esc(f.id)}">${fFinT==='receber'?'Recebido':'Pago'}</button>`:''} <button class="btn sm" data-fe="${esc(f.id)}">Editar</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nada neste filtro.</div>'}
+  <div class="row">${chips('fnS',[['aberto','Todas em aberto'],['vencido','Vencidas'],['mes','Vencem no período'],['pago','Pagas no período'],['todos','Tudo do período']],fFinS)}${false?`<select id="fnMes" style="width:auto" aria-label="Mês">${meses.map(m=>`<option value="${m}" ${m===fFinM?'selected':''}>${MES[+m.slice(5)-1]}/${m.slice(0,4)}</option>`).join('')}</select>`:''}</div>
+  ${l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Vencimento</th><th>Descrição</th><th>${fFinT==='receber'?'Cliente':'Categoria'}</th><th>Conta</th><th class="n">Valor</th><th></th></tr></thead><tbody>${l.map(f=>`<tr><td>${fd(f.vencimento)} ${vencido(f)?'<span class="tag bad">'+nd(diasEntre(f.vencimento,h))+'</span>':''}</td><td>${esc(f.descricao)}${f.parcela?' · '+esc(f.parcela):''}${f.pago_em?'<div class="sub">pago em '+fd(f.pago_em)+(f.forma?' · '+esc(f.forma):'')+'</div>':''}</td><td>${fFinT==='receber'?(f.cliente_id?`<button class="lnk" data-cli="${esc(f.cliente_id)}">${esc(nomeCli(f.cliente_id))}</button>`:esc((distPor(f.distribuidor_id)||{}).nome||'')):esc(f.categoria||'')}</td><td>${esc((contaPor(f.conta_id)||{}).nome||'')}</td><td class="n">${brl(f.valor)}</td><td class="n">${aberto(f)?`<button class="btn sm" data-pg="${esc(f.id)}">${fFinT==='receber'?'Recebido':'Pago'}</button>`:''} <button class="btn sm" data-fe="${esc(f.id)}">Editar</button></td></tr>`).join('')}</tbody></table></div><p class="sub" style="text-align:right;margin:6px 0 0"><b>${l.length} lançamento(s) · total ${brl(totL)}</b></p>`:'<div class="empty">Nada neste filtro.</div>'}
   <div class="grid2" style="margin-top:18px">
-    <div class="box"><h3>Despesas de ${MES[+ym.slice(5)-1]} por categoria</h3>${Object.keys(cats).length?`<div class="bars">${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar" style="grid-template-columns:130px minmax(0,1fr) 96px"><span>${esc(k)}</span><span><i class="r" style="width:${v/cmx*100}%"></i></span><span>${brl(v)}</span></div>`).join('')}</div>`:'<p class="sub">Lance combustível, compra de mercadoria e outras despesas em "Nova despesa" para ver aqui para onde vai o dinheiro e para a previsão ficar completa.</p>'}</div>
+    <div class="box"><h3>Despesas por categoria · ${esc(FP.lb)}</h3>${Object.keys(cats).length?`<div class="bars">${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar" style="grid-template-columns:130px minmax(0,1fr) 96px"><span>${esc(k)}</span><span><i class="r" style="width:${v/cmx*100}%"></i></span><span>${brl(v)}</span></div>`).join('')}</div>`:'<p class="sub">Lance combustível, compra de mercadoria e outras despesas em "Nova despesa" para ver aqui para onde vai o dinheiro e para a previsão ficar completa.</p>'}</div>
     <div class="box"><h3>Últimas transferências</h3>${S.transf.length?`<ul class="tl">${S.transf.slice(0,8).map(t=>`<li><span>${fd(t.data)}</span><span>${esc((contaPor(t.de_conta)||{}).nome||'?')} → ${esc((contaPor(t.para_conta)||{}).nome||'?')}${t.obs?'<div class="sub">'+esc(t.obs)+'</div>':''}</span><span class="n">${brl(t.valor)} <button class="btn sm" data-tx="${esc(t.id)}" aria-label="Excluir transferência">×</button></span></li>`).join('')}</ul>`:'<p class="sub">Depósitos do dinheiro na Caixa e transferências entre contas aparecem aqui. Elas mudam onde o dinheiro está, mas não contam como venda nem como despesa.</p>'}<button class="btn sm" id="fnContas" style="margin-top:8px">Gerenciar contas</button></div>
   </div>`;
   onChips('fnT',v=>{fFinT=v;vFin()});onChips('fnS',v=>{fFinS=v;vFin()});
-  if($('fnMes'))$('fnMes').onchange=e=>{fFinM=e.target.value;vFin()};
+  bindPerFin();
   $('v-fin').querySelectorAll('#fnPer [data-p]').forEach(b=>b.onclick=()=>{dP=b.dataset.p;vFin()});$('v-fin').querySelectorAll('[data-mg]').forEach(b=>b.onclick=dlgMargem);$('v-fin').querySelectorAll('[data-irp]').forEach(b=>b.onclick=()=>irPara('produtos'));
   $('fnPag').onclick=()=>dlgFin(null,'pagar');$('fnRec').onclick=()=>dlgFin(null,'receber');$('fnTr').onclick=()=>dlgTransf();$('fnContas').onclick=()=>dlgContas();$('fnCob').onclick=()=>irPara('cobr');$('fnFx').onclick=dlgFixas;$('fnRet').onclick=dlgRetirada;$('fnRetRel').onclick=dlgRelRet;$('fnLim').onclick=dlgLimite;boxSite();
   $('v-fin').querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>dlgBaixa(S.fin.find(f=>f.id===b.dataset.fb)));gerarFixas();

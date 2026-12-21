@@ -296,3 +296,13 @@ Detalhes do banco: `docs/banco.md`.
 ## Rota por bairro (versão 32 da Rota, 21/12)
 - Pedido do Denison: a ordem pulava de bairro (América → Siqueira → América de novo…), porque o app só olhava a distância e a maioria dos clientes tem local aproximado ou ponto errado. Agora `porBairro()` (em `rota/app.js`, usado no lugar de `otimizar()` em `rotaDoDia`) agrupa as paradas por bairro (`bairroKey`: sem acento, "ss" = "ç", mais a cidade), ordena os bairros pela **mediana** dos pontos de cada um (um ponto errado não arrasta o bairro), começa pelo bairro mais perto de casa e faz **todos os clientes de um bairro antes de passar ao próximo**. Dentro do bairro, a última parada fica do lado do bairro seguinte (`otimizar(pts,start,volta,fim)`). Ordem manual (setas) continua valendo.
 - Segunda (r1) ficou: América → Novo Paraíso → Olaria → Castelo Branco → Suíça → Siqueira Campos.
+- Conferido em 21/12 com os clientes reais: Ter Centro (São José → Getúlio Vargas → 18 do Forte → Palestina → Cidade Nova → Industrial → Santo Antônio → Centro → Cirurgia), Qua (Bugio → Albano → Socorro → Veneza → Santos Dumont), Qui (Luzia → Médici → Ponto Novo → Sol Nascente → 17 de Março → Jabotiana), Sex (Augusto Franco → São Conrado → Orlando Dantas → Santa Maria → Aruana → Aeroporto → Farolândia → Inácio Barbosa).
+
+## Filtro de período do Financeiro (CRM, 21/12, cache `aguiar-crm-v25`)
+- Pedido do Denison: filtrar o financeiro por mês, ano ou o dia que quiser, para ter previsibilidade. Quadro `#fpBox` no topo do Financeiro (`barPerFin()`, `perFin()`, estado `fP/fPM/fPY/fPD/fPA/fPB`): **Hoje, Um dia, Mês (qualquer mês, inclusive os próximos 6), Ano, Entre datas, Próximos 30 dias**. Separado do filtro da Visão geral (`dP`).
+- Vale para: Faturamento e lucro (`caixaLucro(perFin(),'finx')`), Totais (recebido, pago, resultado pelo `pago_em`), **Previsão** (`#fpPrev`: a receber e a pagar em aberto que vencem no período, saldo previsto e total disponível + previsto; avisa o que já venceu fora do período), Lançamentos (Todas em aberto, Vencidas, Vencem no período, Pagas no período, Tudo do período, com a soma embaixo) e Despesas por categoria.
+
+## Onde ficam as notas fiscais emitidas
+- Os dados da nota ficam no próprio pedido, tabela `crm_pedidos`: `nf_status` (pendente, emitida, enviada, dispensada), `nf_numero`, `nf_em` (data da emissão), `nf_enviada_em` e `nf_arquivo` (caminho do PDF).
+- O PDF fica no Supabase Storage, bucket privado `notas`, na pasta `<id do pedido>/nota-<número>.pdf`. Envio ao cliente por link assinado de 30 dias.
+- Em 21/12: 1 nota enviada (19/12, com PDF), 2 pendentes, 35 sem nota.
