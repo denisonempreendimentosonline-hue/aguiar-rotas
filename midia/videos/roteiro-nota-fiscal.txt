@@ -1,0 +1,15 @@
+Oi, Vlamir! Agora vou te mostrar, passo a passo, como fica a nota fiscal no sistema.
+
+Começa na venda. Quando você registra a venda na Rota, o aplicativo pergunta: esse cliente emite nota fiscal? Se for sim, a venda vai sozinha pra aba Notas, como pendente. E o aplicativo lembra da resposta nas próximas vendas.
+
+Na aba Notas, toque na venda pendente. Aparecem os dados do cliente e dos produtos, cada um com o botão de copiar.
+
+Depois toque em "Abrir emissor no Firefox". É o portal da Sefaz. A gente usa o Firefox porque no Chrome do celular o PDF da nota não baixa.
+
+No portal, vai colando campo por campo: CNPJ, nome, endereço, os produtos e o valor. Emitiu, baixe o PDF da nota.
+
+Volte pra Rota, escolha o PDF em "PDF da nota", coloque o número e toque em "Marquei como emitida". Pronto: a nota fica guardada com segurança no sistema, junto com o pedido.
+
+Por último, toque em "Enviar". O aplicativo abre o WhatsApp do cliente com a mensagem e a nota prontinhas.
+
+Pra achar uma nota depois, é só ir em Notas, no filtro Enviadas. Fácil, né? Representação que voa alto!

@@ -1,0 +1,11 @@
+Oi, Vlamir! Aqui é a Aguiar. Separei uns minutinhos pra te mostrar o que mudou no sistema nessas últimas semanas.
+
+Primeiro, a rota. Agora o aplicativo faz um bairro inteiro de cada vez. Na segunda, por exemplo, você começa no América, termina todos os clientes de lá, passa pro Novo Paraíso, depois Olaria, Castelo Branco, Suíça e fecha no Siqueira Campos. Sem ir e voltar. E se você salvar o local exato do cliente quando chegar lá, a ordem fica ainda mais certinha.
+
+Segundo, o financeiro, lá no CRM. No topo agora tem "Ver o financeiro de": hoje, um dia que você escolher, o mês, o ano, entre duas datas, ou os próximos trinta dias. E tem o quadro de previsão: quanto vai entrar, quanto vai sair e quanto deve sobrar. Assim a gente se planeja antes, e não depois.
+
+Terceiro, o WhatsApp. As conversas dos clientes chegam direto no CRM, na aba Atendimento. Um robozinho já dá boas-vindas, manda o catálogo e responde o dia da entrega pelo bairro. E quando o cliente pede atendente, o celular avisa na hora.
+
+Também tem: venda a prazo com data no calendário, registro quando o cliente paga uma conta antiga, despesas e gasolina no dia certo, e o pedido ao fornecedor com as parcelas.
+
+Qualquer dúvida, é só chamar. Representação que voa alto!
