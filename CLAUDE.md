@@ -36,7 +36,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 31**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 32**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -292,3 +292,7 @@ Detalhes do banco: `docs/banco.md`.
   - **Águia (20/12):** a águia desenhada à mão "parecia fada" (Denison). Agora é a **águia da própria logo**, recortada de `logo-medalha.jpg` em `loja/aguia.png` (dourado com transparência, 888×670). Duas metades (`.aE`/`.aD`) batem as asas em 3D (`rotateY`); o voo é feito em JS (`voa()`, requestAnimationFrame): uma volta em elipse, inclinando nas curvas, crescendo e mergulhando no centro na hora do clarão, com rastro de brilhos (`.brilho`). A tela de toque também usa essa águia. A classe da tela parada é `aguarda` (não `espera`, que já existe na loja e desenhava aros azuis). `intro.js` em `?v=6`.
 - **Quiz (`loja/quiz.js`, `abreQuiz()` ou qualquer `[data-quiz]`):** 10 perguntas sorteadas de `QZ` (26 perguntas: doces, Sergipe, Aguiar), 20 s cada, 100 pontos + até 50 de rapidez + 25 em sequência de 3+. Recorde em `localStorage aguiar-quiz` (`melhor`, `jogos`), botão "Desafiar no WhatsApp" (wa.me sem número). Entradas: quadro "Vem brincar com o Titi!" no fim de "Você sabia?", balão de oi do Titi e balão de curiosidade ("Outra curiosidade" / "Jogar o quiz").
 - `CUR` ganhou 10 curiosidades e dicas (18 no total); o Titi começa numa curiosidade sorteada.
+
+## Rota por bairro (versão 32 da Rota, 21/12)
+- Pedido do Denison: a ordem pulava de bairro (América → Siqueira → América de novo…), porque o app só olhava a distância e a maioria dos clientes tem local aproximado ou ponto errado. Agora `porBairro()` (em `rota/app.js`, usado no lugar de `otimizar()` em `rotaDoDia`) agrupa as paradas por bairro (`bairroKey`: sem acento, "ss" = "ç", mais a cidade), ordena os bairros pela **mediana** dos pontos de cada um (um ponto errado não arrasta o bairro), começa pelo bairro mais perto de casa e faz **todos os clientes de um bairro antes de passar ao próximo**. Dentro do bairro, a última parada fica do lado do bairro seguinte (`otimizar(pts,start,volta,fim)`). Ordem manual (setas) continua valendo.
+- Segunda (r1) ficou: América → Novo Paraíso → Olaria → Castelo Branco → Suíça → Siqueira Campos.

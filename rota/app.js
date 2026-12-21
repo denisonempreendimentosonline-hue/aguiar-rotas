@@ -33,14 +33,32 @@ const wazeUrl=c=>'https://waze.com/ul?'+(c.aprox||!hasLoc(c)?'q='+encodeURICompo
 const gmapsUrl=c=>'https://www.google.com/maps/dir/?api=1&destination='+dest(c);
 const ativo=c=>c.status!=='inativo';
 
-function otimizar(pts,start,volta){
+function otimizar(pts,start,volta,fim){
   if(!pts.length)return[];
   let rest=pts.slice(),cur=start||rest[0],out=[];
   while(rest.length){let bi=0,bd=1e9;rest.forEach((p,i)=>{const d=hav(cur,p);if(d<bd){bd=d;bi=i}});cur=rest.splice(bi,1)[0];out.push(cur)}
-  const seq=o=>{const s=start?[start,...o]:o.slice();if(start&&volta)s.push(start);return s};
+  const seq=o=>{const s=start?[start,...o]:o.slice();if(fim)s.push(fim);else if(start&&volta)s.push(start);return s};
   const len=s=>{let t=0;for(let i=1;i<s.length;i++)t+=hav(s[i-1],s[i]);return t};
   let best=len(seq(out)),imp=true,guard=0;
   while(imp&&guard++<60){imp=false;for(let i=0;i<out.length-1;i++)for(let k=i+1;k<out.length;k++){const c=out.slice(0,i).concat(out.slice(i,k+1).reverse(),out.slice(k+1));const l=len(seq(c));if(l<best-1e-6){best=l;out=c;imp=true}}}
+  return out;
+}
+
+// Rota por bairro (versão 32): primeiro decide a ordem dos bairros (pelo centro de cada um), depois faz todos os clientes
+// de um bairro antes de passar ao próximo. Dentro do bairro, a última parada fica do lado do bairro seguinte.
+const bairroKey=c=>{const b=String(c.bairro||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'').replace(/ss/g,'c');return b?b+'|'+String(c.cidade||'aracaju').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,''):'_'+c.id};
+function porBairro(pts,start,volta){
+  if(pts.length<3)return otimizar(pts,start,volta);
+  const g=new Map();pts.forEach(p=>{const k=bairroKey(p);if(!g.has(k))g.set(k,[]);g.get(k).push(p)});
+  if(g.size<2)return otimizar(pts,start,volta);
+  // centro do bairro: mediana dos pontos (um ponto errado não arrasta o bairro para longe)
+  const med=a=>{a=a.slice().sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+  const grupos=[...g.values()].map(l=>({l,lat:med(l.map(p=>p.lat)),lng:med(l.map(p=>p.lng))}));
+  const ordG=otimizar(grupos,start,volta);
+  // com volta para casa, o sentido da volta não muda o km: começa pelo bairro mais perto de casa
+  if(start&&volta&&ordG.length>1&&hav(start,ordG[ordG.length-1])<hav(start,ordG[0]))ordG.reverse();
+  let cur=start||null,out=[];
+  ordG.forEach((gr,i)=>{const prox=ordG[i+1]||(volta&&start?start:null);const o=otimizar(gr.l,cur||gr,false,prox);out=out.concat(o);cur=o[o.length-1]});
   return out;
 }
 
@@ -110,8 +128,8 @@ function rotaDoDia(){
   feitos.sort((a,b)=>String(dia.res[a.id].h).localeCompare(dia.res[b.id].h));
   const de=feitos.filter(hasLoc).length?feitos.filter(hasLoc).pop():start;
   let ord;
-  if(cu.ordem){const m=new Map(pend.map(c=>[c.id,c]));const fix=cu.ordem.map(id=>m.get(id)).filter(Boolean);const resto=pend.filter(c=>!cu.ordem.includes(c.id));ord=fix.concat(otimizar(resto.filter(hasLoc),fix.filter(hasLoc).pop()||de,cfg.volta),resto.filter(c=>!hasLoc(c)))}
-  else ord=otimizar(pend.filter(hasLoc),de,cfg.volta).concat(pend.filter(c=>!hasLoc(c)));
+  if(cu.ordem){const m=new Map(pend.map(c=>[c.id,c]));const fix=cu.ordem.map(id=>m.get(id)).filter(Boolean);const resto=pend.filter(c=>!cu.ordem.includes(c.id));ord=fix.concat(porBairro(resto.filter(hasLoc),fix.filter(hasLoc).pop()||de,cfg.volta),resto.filter(c=>!hasLoc(c)))}
+  else ord=porBairro(pend.filter(hasLoc),de,cfg.volta).concat(pend.filter(c=>!hasLoc(c)));
   ordem=feitos.concat(ord);
   return{sem:pend.filter(c=>!hasLoc(c)),start,fora:clientes.filter(c=>fora.has(c.id))};
 }
@@ -1109,7 +1127,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 31';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 32';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
