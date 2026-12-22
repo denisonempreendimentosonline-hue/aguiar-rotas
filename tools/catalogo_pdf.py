@@ -2,15 +2,18 @@
 """Catálogo da Aguiar em PDF, SEM preços (decisão do Denison, 20/12).
 
 Lê os produtos do site (view loja_produtos, chave anon pública do config.js), monta a página
-tools/catalogo.html e imprime em loja/catalogo-aguiar.pdf com o Chromium do Playwright.
+tools/catalogo.html, fotografa cada página com o Chromium do Playwright e junta em loja/catalogo-aguiar.pdf.
 Cada produto tem o link "Ver no site" (loja/?p=<começo do id>, que rola até o produto);
 capa, rodapé e última página têm QR Code do site.
 
-Uso:  pip install qrcode && python3 tools/catalogo_pdf.py
+Uso:  pip install qrcode pillow pypdf && python3 tools/catalogo_pdf.py
 Rodar de novo sempre que entrar, sair ou mudar foto/nome de produto.
 """
-import html, json, os, re, subprocess, sys, urllib.request
+import html, io, json, os, re, subprocess, sys, tempfile, urllib.request
 import qrcode, qrcode.image.svg
+from PIL import Image
+from pypdf import PdfReader, PdfWriter
+from pypdf.annotations import Link
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://aguiardistribuicao.com.br/loja/"
@@ -181,8 +184,30 @@ pagina += f"""<div class="pg fim"><h2>Como comprar</h2>
 
 arq = os.path.join(RAIZ, "tools", "catalogo-impressao.html" if IMP else "catalogo.html")
 open(arq, "w").write(pagina)
-js = f"""const {{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();const p=await b.newPage();
+# Cada página vira UMA imagem JPEG pronta, com os links por cima. O PDF direto do Chromium tinha dezenas de
+# degradês, sombras e máscaras de transparência, e os leitores do celular (Android e iPhone) mostravam páginas em branco.
+DPI = 250 if IMP else 200
+with tempfile.TemporaryDirectory() as tmp:
+    js = f"""const {{chromium}}=require('playwright');(async()=>{{const b=await chromium.launch();
+const p=await b.newPage({{viewport:{{width:794,height:1123}},deviceScaleFactor:{DPI}/96}});
 await p.goto('file://{arq}',{{waitUntil:'networkidle'}});await p.evaluate(()=>document.fonts.ready);
-await p.pdf({{path:{json.dumps(SAIDA)},format:'A4',printBackground:true,margin:{{top:0,right:0,bottom:0,left:0}}}});await b.close()}})()"""
-subprocess.run(["node", "-e", js], check=True)
+if(!await p.evaluate(()=>[...document.images].every(i=>i.naturalWidth)&&[...document.fonts].some(f=>f.status==='loaded')))throw new Error('foto ou fonte não carregou');
+const pgs=await p.$$('.pg');for(let i=0;i<pgs.length;i++)await pgs[i].screenshot({{path:{json.dumps(tmp)}+'/'+i+'.png'}});
+const l=await p.$$eval('.pg',ps=>ps.map(g=>{{const r=g.getBoundingClientRect();return [...g.querySelectorAll('a[href]')].map(a=>{{const q=a.getBoundingClientRect();
+return {{u:a.href,x0:(q.left-r.left)/r.width,x1:(q.right-r.left)/r.width,y0:(q.top-r.top)/r.height,y1:(q.bottom-r.top)/r.height}}}})}}));
+require('fs').writeFileSync({json.dumps(tmp)}+'/links.json',JSON.stringify(l));await b.close()}})().catch(e=>{{console.error(e);process.exit(1)}})"""
+    subprocess.run(["node", "-e", js], check=True)
+    links = json.load(open(os.path.join(tmp, "links.json")))
+    W, H = 595.28, 841.89
+    pdf = PdfWriter()
+    for i, ls in enumerate(links):
+        buf = io.BytesIO()
+        img = Image.open(os.path.join(tmp, f"{i}.png")).convert("RGB")
+        img.save(buf, "PDF", resolution=DPI, quality=88)
+        pg = pdf.add_page(PdfReader(buf).pages[0])
+        pg.scale_to(W, H)
+        for a in ls:
+            pdf.add_annotation(i, Link(rect=(a["x0"] * W, (1 - a["y1"]) * H, a["x1"] * W, (1 - a["y0"]) * H), url=a["u"]))
+    pdf.add_metadata({"/Title": "Catálogo Aguiar Representações"})
+    pdf.write(SAIDA)
 print("ok:", SAIDA, os.path.getsize(SAIDA) // 1024, "KB,", len(prods), "produtos,", total, "páginas")
