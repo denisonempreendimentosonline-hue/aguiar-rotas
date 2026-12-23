@@ -317,6 +317,6 @@ Detalhes do banco: `docs/banco.md`.
 - Em 21/12: 1 nota enviada (19/12, com PDF), 2 pendentes, 35 sem nota.
 
 ## Agente de Instagram (23/12)
-- Pedido do Denison: automatizar as publicações, no mesmo ritmo de hoje, sem ele precisar fazer. Ficou **um agente só** (marketing + design + revisor), como tarefa agendada semanal "Aguiar · agente de Instagram". Guia completo que ele segue: `tools/social/GUIA.md`.
+- Pedido do Denison: automatizar as publicações, no mesmo ritmo de hoje, sem ele precisar fazer. Ficou **um agente só** (marketing + design + revisor), como tarefa agendada "Aguiar · agente de Instagram" (segunda, 19h36), que acorda a conversa em que foi criada: ela tem o Metricool e o repositório, uma sessão nova não teria. **Não arquivar essa conversa.** Guia completo que ele segue: `tools/social/GUIA.md`.
 - Oficina: `tools/social/gerar.js` lê o roteiro da semana (`tools/social/roteiros/<segunda>.json`) e gera artes, Reels com trilha, stories, `folha.jpg` (conferência) e `agendar.json` (pedidos prontos para o Metricool). Trava preço, promoção, slogan errado, texto que não cabe e foto de produto fora do site. Fontes em `tools/social/fontes`.
 - Ele mantém a agenda com pelo menos 21 dias à frente; se já estiver cheia, não cria nada. Os arquivos de cada semana ficam só na branch da sessão dele: o Metricool copia ao agendar.
