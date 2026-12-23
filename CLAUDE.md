@@ -315,3 +315,10 @@ Detalhes do banco: `docs/banco.md`.
 - Os dados da nota ficam no próprio pedido, tabela `crm_pedidos`: `nf_status` (pendente, emitida, enviada, dispensada), `nf_numero`, `nf_em` (data da emissão), `nf_enviada_em` e `nf_arquivo` (caminho do PDF).
 - O PDF fica no Supabase Storage, bucket privado `notas`, na pasta `<id do pedido>/nota-<número>.pdf`. Envio ao cliente por link assinado de 30 dias.
 - Em 21/12: 1 nota enviada (19/12, com PDF), 2 pendentes, 35 sem nota.
+
+## Avarias e perda de mercadoria (CRM, 23/12, cache `aguiar-crm-v28`)
+- Pedido do Denison: anotar o que chega estragado do fornecedor e ver a perda em R$ e em %. Fica em **Notas de entrada**, quadro `#avBox` (`boxAvarias()`), porque é onde a mercadoria entra no estoque. Não existe na Rota.
+- Dados em `config` id `avarias` (sem tabela nova): `{<id>:{p,q,un:'emb'|'solta',te,cu,v,em,mot,obs,g|compra,d,st,res}}`. `te` = quanto saiu do estoque, `v` = custo do que estragou, `g`/`compra` = pedido ou nota de origem. Gravar sempre mesclando (`avGrava`), que troca só a avaria daquele id.
+- Três entradas: "Anotar avaria" no quadro, **"Chegou"** do pedido ao fornecedor (`dlgChegou`: quantidade que chegou, data e avaria; soma tudo e tira o estragado) e "Anotar avaria desta nota" na ficha da nota. Aceita unidades soltas quando o produto tem `un_por_emb`.
+- **Resolver:** `troca` (volta ao estoque, perda zero), `desconto` (perda = custo − desconto, pode abater de uma conta a pagar em aberto) ou `perda`. Reabrir e excluir desfazem o estoque e o abatimento. Excluir a nota apaga as avarias dela.
+- **Perda %** = perda ÷ mercadoria que chegou no período (total das notas de entrada + pedidos com `ok`). Avaria ainda sem solução conta como perda. A perda **não** entra no lucro do Financeiro.

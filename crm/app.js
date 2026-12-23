@@ -90,10 +90,12 @@ fin.push(...[1,2,3].map(k=>({id:'pd'+k,tipo:'pagar',descricao:'Pedido ao fornece
 fin.push({id:'g4',tipo:'pagar',descricao:'Taxas da maquininha',categoria:'Taxas da maquininha',valor:45,vencimento:ago(2)},{id:'g5',tipo:'pagar',descricao:'Retirada para casa · Contas fixas da casa · conta de luz e farmácia',categoria:'Pró-labore',valor:150,vencimento:ago(1),pago_em:ago(1),valor_pago:150});
 const compras=[{id:'nf1',distribuidor_id:'d1',fornecedor_nome:'Distribuidora Doce Sergipe',numero:'1842',serie:'1',entrada:ago(3),emissao:ago(4),origem:'xml',valor_produtos:780,frete:20,desconto:0,icms:93.6,icms_st:42,ipi:0,total:842,itens:[{n:1,produto_id:'p1',descricao:'PIRULITO POP CX 6X50UN',codigo_forn:'PP50',ncm:'17049020',unidade_nf:'CX',qtd_nf:5,fator:6,qtd:30,valor_total:420,icms:50.4,icms_st:24,ipi:0,custo_unit:15.13,entrou:true},{n:2,produto_id:'p2',descricao:'BALA GOMA 1KG',codigo_forn:'BG1',unidade_nf:'PCT',qtd_nf:20,fator:1,qtd:20,valor_total:360,icms:43.2,icms_st:18,ipi:0,custo_unit:19.4,entrou:true}]}];
 fin.push({id:'g6',tipo:'pagar',descricao:'Nota nº 1842 · Distribuidora Doce Sergipe',categoria:'Compra de mercadoria',distribuidor_id:'d1',parcela:'1/1',valor:842,vencimento:ago(-25),obs:'compra:nf1'});
-return {cli,pro,dist,prod,ped,fin,tar,int:[],vis,contas,transf,itens,meta:{padrao:2500},fincfg:{margem_media:30},compras,ccfg:{}};
+return {cli,pro,dist,prod,ped,fin,tar,int:[],vis,contas,transf,itens,meta:{padrao:2500},fincfg:{margem_media:30},compras,ccfg:{},avar:{
+  a1:{p:'p1',q:2,un:'emb',te:2,cu:15.13,v:30.26,em:ago(0),mot:'Quebrado ou amassado',compra:'nf1',d:'d1',st:'pend'},
+  a2:{p:'p2',q:3,un:'emb',te:0,cu:19.4,v:58.2,em:ago(0),mot:'Embalagem aberta ou rasgada',obs:'Caixa de baixo',compra:'nf1',d:'d1',st:'desconto',res:{em:ago(0),desc:40}}}};
 }
 let DEMO=false;
-let S={cli:[],pro:[],dist:[],prod:[],ped:[],fin:[],tar:[],int:[],vis:[],contas:[],transf:[],itens:[],meta:{},fincfg:{},compras:[],ccfg:{}},carregado=null;
+let S={cli:[],pro:[],dist:[],prod:[],ped:[],fin:[],tar:[],int:[],vis:[],contas:[],transf:[],itens:[],meta:{},fincfg:{},compras:[],ccfg:{},avar:{}},carregado=null;
 const Q={
   cli:"select coalesce(json_agg(data||jsonb_build_object('id',id)),'[]') x from clientes",
   pro:"select coalesce(json_agg(data||jsonb_build_object('id',id)),'[]') x from prospects",
@@ -111,7 +113,8 @@ const Q={
   geral:"select coalesce((select data from config where id='geral'),'{}'::jsonb) x",
   meta:"select coalesce((select data from config where id='metas'),'{}'::jsonb) x",
   compras:"select coalesce(json_agg((to_jsonb(c)-'xml')||jsonb_build_object('itens',coalesce((select json_agg(i order by i.n) from crm_compra_itens i where i.compra_id=c.id),'[]'::json)) order by c.entrada desc, c.criado_em desc),'[]') x from crm_compras c",
-  ccfg:"select coalesce((select data from config where id='compras'),'{}'::jsonb) x"
+  ccfg:"select coalesce((select data from config where id='compras'),'{}'::jsonb) x",
+  avar:"select coalesce((select data from config where id='avarias'),'{}'::jsonb) x"
 };
 async function lerComRetry(q){
   try{return await one(q)}catch(e){if(e&&e.retryable){await new Promise(r=>setTimeout(r,Math.min(e.retryAfterMs||1500,8000)+Math.random()*500));return await one(q)}throw e}
@@ -1736,7 +1739,7 @@ function boxPedForn(){const l=pedidosForn(),h=hoje();
   return`<div class="box" style="margin:12px 0"><div class="row sp"><h3 style="margin:0">Pedidos ao fornecedor</h3><div class="row" style="gap:8px"><span class="sub">${abertos.length} a chegar · ${brl(gasto)} pedidos em ${MES[+h.slice(5,7)-1]}${apagar>0?' · '+brl(apagar)+' a pagar':''}</span><button class="btn sm pri" id="pfNovo">Novo pedido ao fornecedor</button></div></div>
   <p class="sub" style="margin:6px 0 0">Pedidos feitos e ainda não chegados: pelo app Rota (botão "Já pedi" do estoque acabando) ou aqui. Data, quantidade, previsão de chegada, custo estimado, valor gasto e como vai pagar (no pedido, na entrega, a prazo ou duplicata).</p>
   ${l.length?`<div class="scroll"><table class="stack" style="margin-top:8px"><thead><tr><th>Pedido em</th><th>Produto</th><th class="n">Qtd</th><th>Chega</th><th class="n">Custo estimado</th><th class="n">Valor gasto</th><th>Pagamento</th><th>Chegada</th></tr></thead><tbody>${lin}</tbody></table></div>
-  <p class="note" style="margin-bottom:0">"Chegou" soma a quantidade ao estoque do produto. Se a mercadoria veio com nota, use "Enviar XML da nota" em vez de "Chegou" (a nota já sobe o estoque) e exclua daqui o pedido (×), para não contar a compra duas vezes.</p>`:'<p class="sub">Nenhum pedido em aberto.</p>'}</div>`}
+  <p class="note" style="margin-bottom:0">"Chegou" soma a quantidade ao estoque do produto e pergunta se veio avaria. Se a mercadoria veio com nota, use "Enviar XML da nota" em vez de "Chegou" (a nota já sobe o estoque) e exclua daqui o pedido (×), para não contar a compra duas vezes.</p>`:'<p class="sub">Nenhum pedido em aberto.</p>'}</div>`}
 function parcelasForn(v,pg,em,chega,venc,dias){const base=chega||em;
   if(pg==='pedido')return[{valor:v,vencimento:em,pago:true}];if(pg==='entrega')return[{valor:v,vencimento:base}];if(pg==='prazo')return[{valor:v,vencimento:venc||base}];
   const ds=(String(dias||'').match(/\d+/g)||['28']).map(Number).filter(n=>n>=0&&n<=400).slice(0,12),n=ds.length||1,c=Math.floor(v*100/n)/100;
@@ -1797,11 +1800,129 @@ function bindPedForn(){const r=$('v-compras');if(!r)return;
     try{await salvar(`delete from crm_financeiro where id in (${ids});\nupdate config set data=data #- ${L('{estoquePedido,'+x.p+'}')}::text[] where id='geral'`,['fin','geral'],'Pedido excluído')}catch(e){}});
   r.querySelectorAll('[data-pfc]').forEach(b=>b.onclick=async()=>{const x=grupo(b.dataset.pfc);if(!x)return;
     const pr=S.prod.find(p=>p.id===x.p);if(!pr){toast('Produto não encontrado.');return}
-    if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent=x.q&&pr.estoque!=null?'Somar '+x.q+' ao estoque?':'Confirmar?';return}
-    const q=x.fins.map(f=>`update crm_financeiro set obs=${L(PEDF+JSON.stringify({...objPed(f),ok:hoje()}))} where id=${L(f.id)}`);
-    if(x.q&&pr.estoque!=null)q.push(`update crm_produtos set estoque=coalesce(estoque,0)+${L(+x.q)} where id=${L(pr.id)}`);
+    dlgChegou(x,pr)});
+}
+// ---------- avarias: mercadoria que chegou estragada
+// ficam em config id 'avarias': {<id>:{p,q,un:'emb'|'solta',te,cu,v,em,mot,obs,g|compra,d,st:'pend'|'troca'|'desconto'|'perda',res}}
+// te = quanto saiu do estoque · v = custo do que estragou · perda = v menos o que o fornecedor repôs
+const AVMOT=['Quebrado ou amassado','Embalagem aberta ou rasgada','Molhado','Vencido ou perto de vencer','Com bicho ou mofo','Outro'];
+const AVST={pend:'falta resolver',troca:'fornecedor trocou',desconto:'fornecedor deu desconto',perda:'prejuízo nosso'};
+let avPer='mes';
+const cent=v=>Math.round(v*100)/100;
+const avarias=()=>Object.entries((S.avar&&!Array.isArray(S.avar))?S.avar:{}).map(([id,a])=>({...a,id})).sort((a,b)=>String(b.em).localeCompare(String(a.em)));
+const avPerda=a=>a.st==='troca'?0:a.st==='desconto'?Math.max(0,cent(n2(a.v)-n2((a.res||{}).desc))):n2(a.v);
+const avId=()=>'av'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const avGrava=(id,o)=>`insert into config(id,data) values ('avarias',${J({[id]:o})}) on conflict (id) do update set data=coalesce(config.data,'{}'::jsonb)||excluded.data`;
+const avEst=(pid,n)=>`update crm_produtos set estoque=estoque+(${L(n)}) where id=${L(pid)} and estoque is not null`;
+function avPeriodo(){const h=hoje();if(avPer==='tudo')return['0000','9999'];if(avPer==='ano')return[h.slice(0,4)+'-01-01',h.slice(0,4)+'-12-31'];
+  let[y,m]=h.split('-').map(Number);if(avPer==='mesant'){m--;if(!m){m=12;y--}}const k=y+'-'+pad(m);return[k+'-01',k+'-31']}
+// mercadoria que chegou no período: notas de entrada + pedidos marcados como "Chegou"
+function recebidoEm(a,b){const no=d=>d&&d>=a&&d<=b;
+  return S.compras.filter(c=>no(c.entrada)).reduce((s,c)=>s+n2(c.total),0)+pedidosForn().filter(x=>no(x.ok)).reduce((s,x)=>s+(n2(x.v)||n2(x.ce)),0)}
+const pctAv=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:v<10?2:1})+'%';
+const avQtd=a=>{const p=S.prod.find(x=>x.id===a.p)||{};return vIn(a.q)+' '+(a.un==='solta'?'un. soltas':p.unidade||'un.')};
+function boxAvarias(){
+  const[a,b]=avPeriodo(),l=avarias().filter(x=>x.em>=a&&x.em<=b),rec=recebidoEm(a,b);
+  const est=l.reduce((s,x)=>s+n2(x.v),0),per=l.reduce((s,x)=>s+avPerda(x),0),pend=l.filter(x=>x.st==='pend');
+  const pp={};l.forEach(x=>{const k=x.p;pp[k]=(pp[k]||0)+avPerda(x)});
+  const top=Object.entries(pp).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]).slice(0,5);
+  return`<div class="box" id="avBox" style="margin:12px 0"><div class="row sp"><h3 style="margin:0">Avarias e perda de mercadoria</h3><button class="btn sm pri" id="avNovo">Anotar avaria</button></div>
+  <p class="sub" style="margin:6px 0 0">O que chegou estragado do fornecedor: quantidade, motivo, quanto custou e como foi resolvido.</p>
+  ${chips('avPer',[['mes','Este mês'],['mesant','Mês passado'],['ano','Este ano'],['tudo','Tudo']],avPer)}
+  <div class="kpis"><div><span>Perda em reais</span><b${per>0?' style="color:var(--bad)"':''}>${brl(per)}</b><em>${pend.length?'inclui '+brl(pend.reduce((s,x)=>s+avPerda(x),0))+' que falta resolver':'o que ficou no prejuízo'}</em></div><div><span>Perda em %</span><b>${rec>0?pctAv(per/rec*100):'—'}</b><em>${rec>0?'de '+brl(rec)+' que chegaram':'nenhuma chegada registrada no período'}</em></div><div><span>Chegou estragado</span><b>${brl(est)}</b><em>${l.length} avaria${l.length===1?'':'s'}, pelo custo</em></div><div><span>Fornecedor repôs</span><b>${brl(est-per)}</b><em>troca ou desconto</em></div></div>
+  ${l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Produto</th><th class="n">Quantidade</th><th>Motivo</th><th class="n">Custo</th><th class="n">Perda</th><th>Situação</th></tr></thead><tbody>${l.map(x=>{const p=S.prod.find(y=>y.id===x.p)||{},d=distPor(x.d||p.distribuidor_id),r=x.res||{};
+    return`<tr><td>${fd(x.em)}</td><td>${esc(p.nome||'Produto')}${d?`<div class="sub">${esc(d.nome)}</div>`:''}</td><td class="n">${esc(avQtd(x))}${n2(x.te)?`<div class="sub">saiu ${esc(vIn(x.te))} do estoque</div>`:''}</td><td>${esc(x.mot||'')}${x.obs?`<div class="sub">${esc(x.obs)}</div>`:''}</td><td class="n">${brl(x.v)}</td><td class="n">${brl(avPerda(x))}</td><td><span class="tag ${x.st==='pend'?'g':x.st==='perda'?'bad':'ok'}">${AVST[x.st]||''}</span>${r.em?`<div class="sub">${x.st==='desconto'?brl(r.desc)+' · ':''}${fd(r.em)}</div>`:''} ${x.st==='pend'?`<button class="btn sm pri" data-avr="${esc(x.id)}">Resolver</button> `:`<button class="btn sm" data-avv="${esc(x.id)}">Reabrir</button> `}<button class="btn sm" data-avx="${esc(x.id)}" aria-label="Excluir avaria">×</button></td></tr>`}).join('')}</tbody></table></div>
+  ${top.length>1?`<p class="note"><b>Onde mais perdemos:</b> ${top.map(([k,v])=>esc((S.prod.find(p=>p.id===k)||{}).nome||'Produto')+' '+brl(v)).join(' · ')}</p>`:''}`:'<p class="sub">Nenhuma avaria anotada neste período.</p>'}
+  <p class="note" style="margin-bottom:0">A porcentagem é a perda dividida pelo valor da mercadoria que chegou no período (notas de entrada e pedidos marcados como "Chegou").</p></div>`}
+// campos comuns: usados em "Anotar avaria" e na chegada do pedido
+const avCampos=ob=>`<div class="f2"><div><label for="avQ">Quantidade estragada</label><input id="avQ" type="number" inputmode="decimal" min="0" step="any" ${ob?'required':'placeholder="0 = chegou tudo bom"'}></div><div><label for="avUn">Contada em</label><select id="avUn"></select></div></div>
+  <div id="avMais"><div class="f2"><div><label for="avMot">O que aconteceu</label><select id="avMot">${AVMOT.map(m=>`<option>${m}</option>`).join('')}</select></div><div><label for="avCu">Custo de cada <span id="avCuL"></span> (R$)</label><input id="avCu" type="number" inputmode="decimal" min="0" step="0.01"></div></div>
+  <div id="avTeW"><label for="avTe">Tirar do estoque <span id="avTeL"></span></label><input id="avTe" type="number" inputmode="decimal" min="0" step="any"></div>
+  <label for="avObs">Observação (opcional)</label><input id="avObs" maxlength="200" placeholder="Ex.: caixa de baixo veio amassada">
+  <div class="box" id="avConta" style="margin-top:10px"></div></div>`;
+// getP: produto; getCu: custo da embalagem; getEst: estoque disponível
+function avLiga(getP,getCu,getEst,opc){let teMao=false;
+  const por=()=>+(getP()||{}).un_por_emb||0;
+  const calc=()=>{const p=getP(),q=n2(val('avQ')),sol=$('avUn').value==='solta',emb=sol?(por()?q/por():0):q;return{p,q,sol,emb,v:cent(emb*n2(val('avCu')))}};
+  const conta=()=>{const c=calc();if(!teMao)$('avTe').value=c.q?(c.sol?Math.ceil(c.emb-1e-9):c.emb):'';
+    $('avMais').hidden=!!opc&&!(c.q>0);$('avTeW').hidden=!c.p||c.p.estoque==null;
+    $('avConta').innerHTML=!c.p||!c.q?'<span class="sub">Escolha o produto e a quantidade para ver a perda.</span>':n2(val('avCu'))>0?`Perda estimada: <b>${brl(c.v)}</b>`:'<span class="sub">Digite o custo para calcular a perda em reais.</span>'};
+  const troca=()=>{const p=getP(),un=(p&&p.unidade)||'un.';teMao=false;$('avUn').innerHTML=`<option value="emb">${esc(un)}</option>${por()>1?`<option value="solta">unidades soltas (${por()} por ${esc(un)})</option>`:''}`;
+    $('avCuL').textContent=un;$('avTeL').textContent='('+un+')';const cu=n2(getCu());$('avCu').value=cu>0?cu.toFixed(2):'';conta()};
+  ['avQ','avCu'].forEach(i=>$(i).addEventListener('input',conta));$('avUn').onchange=()=>{teMao=false;conta()};$('avTe').addEventListener('input',()=>{teMao=true});
+  troca();
+  return{troca,ler(){const c=calc();if(!(c.q>0))return null;if(!c.p)throw Error('Escolha o produto.');
+    if(!(n2(val('avCu'))>0))throw Error('Digite o custo de cada um, para calcular a perda em reais.');
+    const te=c.p.estoque==null?0:n2(val('avTe')),disp=getEst();
+    if(te>disp)throw Error('O estoque tem só '+vIn(disp)+' '+(c.p.unidade||'un.')+'. Confira quanto tirar.');
+    return{p:c.p.id,q:c.q,un:c.sol?'solta':'emb',te,cu:n2(val('avCu')),v:c.v,mot:val('avMot'),obs:val('avObs')||null,d:c.p.distribuidor_id||null,st:'pend'}}}}
+function dlgAvaria(nota){
+  const ids=nota?new Set((nota.itens||[]).map(i=>i.produto_id).filter(Boolean)):null;
+  const ps=S.prod.filter(p=>ids?ids.has(p.id):p.ativo).sort((a,b)=>String(a.nome).localeCompare(b.nome));
+  if(!ps.length){toast('Nenhum item desta nota está ligado a um produto do catálogo.');return}
+  abrirDlg(`${cab('Anotar avaria',nota?'Nota '+esc(nota.numero||'sem número')+' · chegou em '+fd(nota.entrada):'Mercadoria que chegou estragada')}<form class="in" id="fAv">
+  <div class="f2"><div><label for="avP">Produto</label><select id="avP" required><option value="">Escolha o produto</option>${ps.map(p=>`<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</select></div><div><label for="avEm">Data</label><input id="avEm" type="date" required max="${hoje()}" value="${esc(nota&&nota.entrada<=hoje()?nota.entrada:hoje())}"></div></div>
+  ${avCampos(true)}
+  <p class="note">Se a mercadoria estragada ainda não tinha entrado no estoque, deixe "Tirar do estoque" em 0.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Salvar avaria</button></div></form>`);
+  const gp=()=>S.prod.find(p=>p.id===val('avP'));
+  const A=avLiga(gp,()=>{const p=gp();if(!p)return 0;const it=nota&&(nota.itens||[]).find(i=>i.produto_id===p.id);return(it&&n2(it.custo_unit))||p.custo},()=>n2((gp()||{}).estoque));
+  $('avP').onchange=A.troca;
+  $('fAv').onsubmit=async e=>{e.preventDefault();let o;try{o=A.ler()}catch(x){toast(x.message,5000);return}if(!o){toast('Digite a quantidade estragada.');return}
+    o.em=val('avEm')||hoje();if(nota){o.compra=nota.id;o.d=nota.distribuidor_id||o.d}
+    const q=[avGrava(avId(),o)];if(o.te)q.push(avEst(o.p,-o.te));
+    try{await salvar(q.join(';\n'),['avar','prod'],'Avaria anotada: '+brl(o.v)+' de perda');fechar()}catch(x){}};
+}
+function dlgChegou(x,pr){const un=pr.unidade||'un.',ctl=pr.estoque!=null;
+  abrirDlg(`${cab('Chegou: '+pr.nome,'Pedido de '+fd(x.em)+(x.q?' · '+vIn(x.q)+' '+esc(un):''))}<form class="in" id="fChe">
+  <div class="f2"><div><label for="chQ">Quantidade que chegou (${esc(un)})</label><input id="chQ" type="number" inputmode="decimal" min="0" step="any" value="${x.q||''}"></div><div><label for="chEm">Chegou em</label><input id="chEm" type="date" required max="${hoje()}" value="${hoje()}"></div></div>
+  <p class="note">${ctl?'Conte tudo, inclusive o que veio estragado. A avaria sai do estoque logo em seguida.':'Este produto não tem controle de estoque: a chegada fica só anotada.'}</p>
+  <h3 style="margin:14px 0 4px">Veio alguma avaria?</h3>${avCampos(false)}
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Confirmar chegada</button></div></form>`);
+  const A=avLiga(()=>pr,()=>x.cu||(x.q&&x.v?x.v/x.q:0)||pr.custo,()=>n2(pr.estoque)+n2(val('chQ')),true);
+  $('fChe').onsubmit=async e=>{e.preventDefault();let o;try{o=A.ler()}catch(er){toast(er.message,5000);return}
+    const n=n2(val('chQ')),em=val('chEm')||hoje();
+    const q=x.fins.map(f=>`update crm_financeiro set obs=${L(PEDF+JSON.stringify({...objPed(f),ok:em,qc:n}))} where id=${L(f.id)}`);
+    if(n&&ctl)q.push(avEst(pr.id,n));
     q.push(`update config set data=data #- ${L('{estoquePedido,'+pr.id+'}')}::text[] where id='geral'`);
-    try{await salvar(q.join(';\n'),['fin','prod','geral'],x.q&&pr.estoque!=null?'Chegou: '+x.q+' '+(pr.unidade||'un.')+' somados ao estoque de '+pr.nome:'Pedido marcado como chegou')}catch(e){}});
+    if(o){o.em=em;o.g=x.g;q.push(avGrava(avId(),o));if(o.te)q.push(avEst(pr.id,-o.te))}
+    try{await salvar(q.join(';\n'),['fin','prod','geral','avar'],(n&&ctl?'Chegou: '+vIn(n-(o?o.te:0))+' '+un+' somados ao estoque de '+pr.nome:'Pedido marcado como chegou')+(o?' · avaria de '+brl(o.v)+' anotada':''));fechar()}catch(er){}};
+}
+function dlgResolver(a){const p=S.prod.find(x=>x.id===a.p)||{},ctl=p.estoque!=null;let st='troca';
+  const cts=S.fin.filter(f=>f.tipo==='pagar'&&!f.pago_em&&f.categoria==='Compra de mercadoria');
+  const dela=f=>(a.compra&&f.obs==='compra:'+a.compra)||(a.g&&String(f.obs||'').startsWith(PEDF)&&(objPed(f).g||f.id)===a.g);
+  cts.sort((x,y)=>(dela(y)?1:0)-(dela(x)?1:0));
+  abrirDlg(`${cab('Como foi resolvido?',esc(p.nome||'')+' · '+esc(avQtd(a))+' · '+brl(a.v))}<form class="in" id="fRs">
+  <div class="chips" id="rsSt">${[['troca','Fornecedor trocou'],['desconto','Deu desconto'],['perda','Ficou no prejuízo']].map(([v,l])=>`<button type="button" class="chip" data-s="${v}">${l}</button>`).join('')}</div>
+  <div id="rsT"${ctl?'':' hidden'}><label for="rsQ">Somar ao estoque (${esc(p.unidade||'un.')})</label><input id="rsQ" type="number" inputmode="decimal" min="0" step="any" value="${n2(a.te)||''}"></div>
+  <div id="rsD"><label for="rsV">Valor do desconto (R$)</label><input id="rsV" type="number" inputmode="decimal" min="0.01" max="${n2(a.v)}" step="0.01" value="${n2(a.v).toFixed(2)}">
+  <label for="rsF">Abater de qual conta a pagar?</label><select id="rsF"><option value="">Não abater (só anotar)</option>${cts.map(f=>`<option value="${esc(f.id)}">${esc(f.descricao)}${f.parcela?' '+esc(f.parcela):''} · vence ${fd(f.vencimento)} · ${brl(f.valor)}</option>`).join('')}</select></div>
+  <p class="note" id="rsP">O valor inteiro (${brl(a.v)}) fica como perda.</p>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Salvar</button></div></form>`);
+  const pinta=()=>{document.querySelectorAll('#rsSt .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===st));$('rsT').hidden=st!=='troca'||!ctl;$('rsD').hidden=st!=='desconto';$('rsP').hidden=st!=='perda';$('rsV').disabled=st!=='desconto'};
+  document.querySelectorAll('#rsSt .chip').forEach(b=>b.onclick=()=>{st=b.dataset.s;pinta()});pinta();
+  $('fRs').onsubmit=async e=>{e.preventDefault();const{id,...o}=a;o.st=st;o.res={em:hoje()};const q=[];
+    if(st==='troca'&&ctl){o.res.volta=n2(val('rsQ'));if(o.res.volta)q.push(avEst(a.p,o.res.volta))}
+    if(st==='desconto'){o.res.desc=cent(n2(val('rsV')));const f=cts.find(x=>x.id===val('rsF'));
+      if(f){if(o.res.desc>=n2(f.valor)){toast('O desconto precisa ser menor que o valor da conta ('+brl(f.valor)+').',5000);return}
+        o.res.fin=f.id;q.push(`update crm_financeiro set valor=valor-${L(o.res.desc)} where id=${L(f.id)}`)}}
+    q.unshift(avGrava(id,o));
+    try{await salvar(q.join(';\n'),['avar','prod','fin'],'Avaria: '+AVST[st]);fechar()}catch(x){}};
+}
+// desfaz o efeito da solução (estoque da troca e desconto abatido)
+function avDesfaz(a){const r=a.res||{},q=[];if(n2(r.volta))q.push(avEst(a.p,-n2(r.volta)));
+  if(r.fin&&n2(r.desc))q.push(`update crm_financeiro set valor=valor+${L(n2(r.desc))} where id=${L(r.fin)} and pago_em is null`);return q}
+function avApaga(a){const q=[...avDesfaz(a),`update config set data=data-${L(a.id)} where id='avarias'`];if(n2(a.te))q.push(avEst(a.p,n2(a.te)));return q}
+const avPaga=a=>{const f=a.res&&a.res.fin&&S.fin.find(x=>x.id===a.res.fin);return!!(f&&f.pago_em)};
+function bindAvarias(){const bx=$('avBox');if(!bx)return;const pega=id=>avarias().find(a=>a.id===id);
+  onChips('avPer',v=>{avPer=v;vCompras()});$('avNovo').onclick=()=>dlgAvaria();
+  bx.querySelectorAll('[data-avr]').forEach(b=>b.onclick=()=>dlgResolver(pega(b.dataset.avr)));
+  const acao=(sel,k,txt,qs,msg)=>bx.querySelectorAll(sel).forEach(b=>b.onclick=async()=>{const a=pega(b.dataset[k]);if(!a)return;
+    if(avPaga(a)){toast('O desconto foi abatido de uma conta que já foi paga. Reabra a conta no Financeiro antes.',6000);return}
+    if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent=txt;return}
+    try{await salvar(qs(a).join(';\n'),['avar','prod','fin'],msg)}catch(e){}});
+  acao('[data-avv]','avv','Reabrir mesmo?',a=>{const{id,res,...o}=a;o.st='pend';return[avGrava(id,o),...avDesfaz(a)]},'Avaria reaberta');
+  acao('[data-avx]','avx','Excluir?',avApaga,'Avaria excluída e estoque ajustado');
 }
 function vCompras(){
   const ym=hoje().slice(0,7),doMes=S.compras.filter(c=>String(c.entrada||'').startsWith(ym));
@@ -1809,10 +1930,11 @@ function vCompras(){
   $('v-compras').innerHTML=`<div class="row sp"><h2>Notas de entrada</h2><div class="row"><label class="btn pri" for="nfXml" style="cursor:pointer"><i class="ti ti-file-upload" aria-hidden="true"></i> Enviar XML da nota</label><input type="file" id="nfXml" accept=".xml,text/xml,application/xml" hidden><button class="btn" id="nfMao">Lançar à mão</button></div></div>
   <p class="note">Quando a mercadoria chegar, registre a nota do fornecedor aqui. O estoque sobe sozinho, o custo dos produtos é atualizado (com imposto e frete) e a nota vira conta a pagar no Financeiro. O jeito mais fácil é enviar o arquivo XML que o fornecedor manda junto com a nota.</p>
   ${boxPedForn()}
+  ${boxAvarias()}
   <div class="kpis"><div><span>Comprado em ${MES[+ym.slice(5)-1]}</span><b>${brlK(sm('total'))}</b><em>${doMes.length} nota${doMes.length===1?'':'s'}</em></div><div><span>Impostos na compra</span><b>${brlK(sm('icms_st')+sm('ipi'))}</b><em>ST e IPI, que entram no custo</em></div><div><span>ICMS destacado</span><b>${brlK(sm('icms'))}</b><em>já incluso no preço dos itens</em></div><div><span>Frete</span><b>${brlK(sm('frete'))}</b><em>rateado no custo</em></div></div>
   ${S.compras.length?`<div class="scroll"><table class="stack"><thead><tr><th>Entrada</th><th>Fornecedor</th><th>Nota</th><th class="n">Itens</th><th class="n">Impostos</th><th class="n">Total</th></tr></thead><tbody>${S.compras.map(c=>`<tr class="click" data-nf="${esc(c.id)}"><td>${fd(c.entrada)}</td><td><button class="lnk">${esc((distPor(c.distribuidor_id)||{}).nome||c.fornecedor_nome||'—')}</button>${c.origem==='xml'?'<div class="sub">pelo XML</div>':'<div class="sub">lançada à mão</div>'}</td><td>${esc(c.numero?('nº '+c.numero+(c.serie?' / série '+c.serie:'')):'sem número')}${c.emissao?`<div class="sub">emitida ${fd(c.emissao)}</div>`:''}</td><td class="n">${(c.itens||[]).length}</td><td class="n">${brl(n2(c.icms_st)+n2(c.ipi)+n2(c.icms))}</td><td class="n">${brl(c.total)}</td></tr>`).join('')}</tbody></table></div>`
   :`<div class="empty">Nenhuma nota de entrada ainda. Quando chegar mercadoria, envie o XML da nota ou lance à mão.</div>`}`;
-  bindPedForn();
+  bindPedForn();bindAvarias();
   $('nfXml').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const E=xmlNota(await f.text());
     if(E.chave&&S.compras.some(c=>c.chave===E.chave)){toast('Essa nota já foi lançada (mesma chave de acesso).',5000);return}
     sugerir(E);dlgNota(E)}catch(x){toast(x.message||'Não consegui ler esse arquivo.',6000)}};
@@ -1898,9 +2020,11 @@ function fichaNota(c){if(!c)return;
   <div class="scroll"><table class="stack"><thead><tr><th>Item da nota</th><th>Produto do catálogo</th><th class="n">Entrou</th><th class="n">Valor</th><th class="n">ICMS</th><th class="n">ST</th><th class="n">IPI</th><th class="n">Custo un.</th></tr></thead><tbody>
   ${(c.itens||[]).map(i=>`<tr><td>${esc(i.descricao||'')}<div class="sub">${esc([i.codigo_forn?'cód. '+i.codigo_forn:'',i.ncm?'NCM '+i.ncm:'',vIn(i.qtd_nf)+' '+(i.unidade_nf||'')].filter(Boolean).join(' · '))}</div></td><td>${esc(nm(i.produto_id)||'—')}</td><td class="n">${i.entrou?vIn(i.qtd):'<span class="sub">não</span>'}</td><td class="n">${brl(i.valor_total)}</td><td class="n">${brl(i.icms)}</td><td class="n">${brl(i.icms_st)}</td><td class="n">${brl(i.ipi)}</td><td class="n">${i.custo_unit!=null?brl(i.custo_unit):'—'}</td></tr>`).join('')}</tbody></table></div>
   <h3 style="margin:16px 0 4px">Pagamento</h3>${par.length?par.map(f=>`<div class="row sp" style="margin:4px 0"><span>${esc(f.parcela||'')} · vence ${fd(f.vencimento)}</span><span>${brl(f.valor)} ${f.pago_em?'<span class="tag ok">paga</span>':'<span class="tag">em aberto</span>'}</span></div>`).join(''):'<p class="sub">Sem lançamento no Financeiro.</p>'}
-  <div class="row sp" style="margin-top:16px"><button type="button" class="btn" id="nfDel">Excluir nota</button><button type="button" class="btn" data-x>Fechar</button></div>`,true);
-  $('nfDel').onclick=()=>{abrirDlg(`${cab('Excluir esta nota?')}<p>O estoque volta ao que era antes${pagos.length?'. As parcelas já pagas ficam no Financeiro; as em aberto são apagadas.':' e as contas a pagar dela são apagadas.'} O custo dos produtos não volta sozinho: se precisar, corrija na ficha do produto.</p><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-x>Cancelar</button><button class="btn pri" id="nfDelOk">Excluir</button></div>`);
-    $('nfDelOk').onclick=async()=>{try{await salvar(`delete from crm_financeiro where obs=${L('compra:'+c.id)} and pago_em is null; update crm_financeiro set obs=null where obs=${L('compra:'+c.id)}; delete from crm_compras where id=${L(c.id)}`,['compras','prod','fin'],'Nota excluída e estoque ajustado');fechar()}catch(e){}}};
+  <div class="row sp" style="margin-top:16px"><button type="button" class="btn" id="nfDel">Excluir nota</button><div class="row"><button type="button" class="btn pri" id="nfAv">Anotar avaria desta nota</button><button type="button" class="btn" data-x>Fechar</button></div></div>`,true);
+  $('nfAv').onclick=()=>dlgAvaria(c);
+  $('nfDel').onclick=()=>{const avs=avarias().filter(a=>a.compra===c.id);if(avs.some(avPaga)){toast('Uma avaria desta nota teve desconto abatido de uma conta já paga. Reabra a conta no Financeiro antes.',6000);return}
+    abrirDlg(`${cab('Excluir esta nota?')}<p>O estoque volta ao que era antes${pagos.length?'. As parcelas já pagas ficam no Financeiro; as em aberto são apagadas.':' e as contas a pagar dela são apagadas.'}${avs.length?' As avarias anotadas nela também são apagadas.':''} O custo dos produtos não volta sozinho: se precisar, corrija na ficha do produto.</p><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-x>Cancelar</button><button class="btn pri" id="nfDelOk">Excluir</button></div>`);
+    $('nfDelOk').onclick=async()=>{try{await salvar(avs.flatMap(avApaga).map(x=>x+';\n').join('')+`delete from crm_financeiro where obs=${L('compra:'+c.id)} and pago_em is null; update crm_financeiro set obs=null where obs=${L('compra:'+c.id)}; delete from crm_compras where id=${L(c.id)}`,['compras','prod','fin','avar'],'Nota excluída e estoque ajustado');fechar()}catch(e){}}};
 }
 
 async function diagnosticar(e){
