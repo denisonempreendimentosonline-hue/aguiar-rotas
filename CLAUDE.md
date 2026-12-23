@@ -315,3 +315,8 @@ Detalhes do banco: `docs/banco.md`.
 - Os dados da nota ficam no próprio pedido, tabela `crm_pedidos`: `nf_status` (pendente, emitida, enviada, dispensada), `nf_numero`, `nf_em` (data da emissão), `nf_enviada_em` e `nf_arquivo` (caminho do PDF).
 - O PDF fica no Supabase Storage, bucket privado `notas`, na pasta `<id do pedido>/nota-<número>.pdf`. Envio ao cliente por link assinado de 30 dias.
 - Em 21/12: 1 nota enviada (19/12, com PDF), 2 pendentes, 35 sem nota.
+
+## Agente de Instagram (23/12)
+- Pedido do Denison: automatizar as publicações, no mesmo ritmo de hoje, sem ele precisar fazer. Ficou **um agente só** (marketing + design + revisor), como tarefa agendada semanal "Aguiar · agente de Instagram". Guia completo que ele segue: `tools/social/GUIA.md`.
+- Oficina: `tools/social/gerar.js` lê o roteiro da semana (`tools/social/roteiros/<segunda>.json`) e gera artes, Reels com trilha, stories, `folha.jpg` (conferência) e `agendar.json` (pedidos prontos para o Metricool). Trava preço, promoção, slogan errado, texto que não cabe e foto de produto fora do site. Fontes em `tools/social/fontes`.
+- Ele mantém a agenda com pelo menos 21 dias à frente; se já estiver cheia, não cria nada. Os arquivos de cada semana ficam só na branch da sessão dele: o Metricool copia ao agendar.

@@ -1,0 +1,32 @@
+{"semana":"2027-02-08","posts":[
+{"id":"combina-comercio","tipo":"carrossel","quando":"2027-02-08T12:00","story":"2027-02-08T18:30",
+ "legenda":"Qual doce combina com o seu comércio? 🏪\nMercadinho, padaria, lanchonete, conveniência… cada balcão tem o seu campeão. Arrasta para o lado e acha o seu 👉\nConta aqui: qual é o seu tipo de comércio?\n#Mercadinho #Padaria #Lanchonete #ComercioLocal #Aracaju",
+ "laminas":[
+  {"selo":"PARA QUEM TEM COMÉRCIO","titulo":"Qual doce *combina* com o seu balcão?","fotos":["pacoca-big-rolha","rio-real-70g","chocomoca"],"seta":"ARRASTA PARA O LADO"},
+  {"tema":"claro","numero":1,"selo":"MERCADINHO","titulo":"Paçoca *perto do caixa*","texto":"É pequena, todo mundo conhece e entra na compra na hora de pagar.","fotos":["pacoca-big-rolha"]},
+  {"tema":"claro","numero":2,"selo":"PADARIA","titulo":"Biscoito de goma ao lado do *café*","texto":"Quem compra o pão da tarde já leva o biscoito junto.","fotos":["rio-real-70g"]},
+  {"tema":"claro","numero":3,"selo":"LANCHONETE","titulo":"Um docinho para *depois do salgado*","texto":"ChocoMoça no balcão vira a sobremesa rápida do cliente.","fotos":["chocomoca"]},
+  {"tema":"claro","numero":4,"selo":"CONVENIÊNCIA","titulo":"Pé de moleque para *quem está na correria*","texto":"Crocante, individual e fácil de comer no caminho.","fotos":["pe-de-moleque-crocante"]},
+  {"tema":"noite","titulo":"E no seu comércio, *qual sai mais?*","texto":"Comenta aqui 👇\nPara pedir, o link do site está na bio.","titi":"festa"}]},
+{"id":"depois-do-carnaval","tipo":"reel","quando":"2027-02-10T12:00","story":"2027-02-10T18:30","musica":21,"tom":2,
+ "legenda":"O Carnaval passou… e a prateleira, como ficou? 🎭😅\n3 coisas para olhar hoje no seu comércio antes de a semana engrenar.\nSalva e confere aí no balcão! 📌\n#Carnaval #Mercadinho #DicaDeVendas #ComercioLocal #Aracaju",
+ "cenas":[
+  {"seg":3,"selo":"QUARTA-FEIRA DE CINZAS 🎭","titulo":"O Carnaval passou e a sua *prateleira* ficou assim?","grande":"🫙🫙🫙","titi":"ideia"},
+  {"seg":2.6,"tema":"noite","titulo":"Olha estas *3 coisas* hoje:","titi":"ideia"},
+  {"seg":3.6,"numero":1,"titulo":"O que *acabou?*","texto":"Pote vazio não vende. Anota tudo o que faltou no feriado.","titi":"oi"},
+  {"seg":3.6,"numero":2,"titulo":"O que está *para vencer?*","texto":"Traz para a frente da prateleira. Vence primeiro, sai primeiro.","titi":"ideia"},
+  {"seg":3.8,"numero":3,"titulo":"O que *mais saiu?*","texto":"Esse é o campeão: na próxima, pede um pouco a mais.","fotos":["pacoca-big-rolha","pe-de-moca"]},
+  {"seg":3.6,"tema":"noite","titulo":"Balcão cheio de novo? A *Aguiar* leva até você.","texto":"Peça pelo site: o link está na bio.","titi":"festa","rodape":"SALVA ESTA DICA 📌"}]},
+{"id":"isso-ou-aquilo","tipo":"imagem","quando":"2027-02-12T12:00","story":"2027-02-12T18:30",
+ "legenda":"Só pode escolher UM 😱\nA) Paçoca  B) Pé de moça\nComenta a letra e marca aquele amigo que vai discordar de você 👇\n#IssoOuAquilo #Pacoca #PeDeMoca #DocesNordestinos #Aracaju",
+ "laminas":[{"selo":"ISSO OU AQUILO?","titulo":"Só pode escolher *um!* 😱","duas":true,"opcoes":[{"t":"Paçoca","foto":"pacoca-big-rolha"},{"t":"Pé de moça","foto":"pe-de-moca"}],"texto":"Comenta a letra 👇","rodape":"MARCA O AMIGO 👇"}]},
+{"id":"conta-do-pedido","tipo":"reel","quando":"2027-02-13T12:00","musica":33,"tom":-2,
+ "legenda":"Faltou doce ou sobrou doce? Faz esta conta 🧮\nVenda por dia × dias até a próxima visita + uma folga. Simples assim, e o balcão não fica vazio nem encalhado.\nSalva para o próximo pedido 📌\n#DicaDeVendas #Estoque #Mercadinho #Varejo #Aracaju",
+ "cenas":[
+  {"seg":3,"selo":"DICA PARA COMERCIANTE","titulo":"Faltou doce ou *sobrou* doce?","texto":"Esta conta resolve 👇","titi":"ideia"},
+  {"seg":4,"tema":"noite","titulo":"Quantos você vende *por dia?*","texto":"Exemplo: 4 pacotes de biscoito de goma.","grande":"4","fotos":["rio-real-70g"]},
+  {"seg":4,"tema":"noite","titulo":"Quantos dias até a *próxima visita?*","texto":"A Aguiar passa toda semana: são 7 dias.","grande":"4×7 = 28","titi":"oi"},
+  {"seg":4,"tema":"noite","titulo":"Coloca uma *folga*","texto":"Mais 6, para um dia de movimento forte.","grande":"28+6 = 34","titi":"ideia"},
+  {"seg":4.4,"titulo":"Pronto: *34 pacotes*","lista":[{"i":"v","t":"Não falta na semana"},{"i":"v","t":"Não encalha na prateleira"}],"titi":"festa"},
+  {"seg":3,"tema":"noite","titulo":"*Salva* para o próximo pedido 📌","texto":"E manda para quem tem comércio.","titi":"oi","rodape":"SALVA ESTA DICA 📌"}]}
+]}
