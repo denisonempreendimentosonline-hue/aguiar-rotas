@@ -41,7 +41,7 @@ Conta nova: não aumentar a quantidade. Data comemorativa fora desses dias **sub
 - Só imagem única (o caminho gratuito, pelo Zapier, não aceita vídeo nem PDF). No roteiro: `"tipo":"imagem","rede":"linkedin"`, sem `story`. Os textos prontos saem em `linkedin.json`.
 - Tom profissional e direto, falando de giro, estoque, margem de espaço, rotina da loja. De 4 a 8 linhas, até 3 hashtags, no máximo 1 emoji. Rodapé da arte: `AGUIARDISTRIBUICAO.COM.BR`.
 - No quiz, a pergunta abre o texto e a resposta fica no fim, depois do "ver mais", ligada a uma lição para o comércio.
-- **Não há agendamento:** o Zapier publica na hora. A tarefa "Aguiar · publicar no LinkedIn" roda terça e quinta às 8h e publica o item do dia da fila `tools/social/linkedin-fila.json` (junte nela os itens de cada `linkedin.json`; as imagens precisam continuar na branch até sair o post).
+- **Não há agendamento:** o Zapier publica na hora. Uma tarefa agendada de terça e quinta às 8h, **a criar quando o Denison conectar o LinkedIn no Zapier** (em 23/12 ainda não estava conectado; confira com `list_zapier_connections`), publica o item do dia da fila `tools/social/linkedin-fila.json` (junte nela os itens de cada `linkedin.json`; as imagens precisam continuar na branch até sair o post).
 - Publicar com `create_company_update`: `company_id` 145593162, `comment` = texto, `image_type` = imagem no post (não miniatura), `image` = link. Escapar parênteses e outros caracteres reservados com barra invertida. Nunca usar `share`, que publica no perfil pessoal.
 - Até 21/01/2027 valem os posts que o Denison agenda à mão pela página de posts prontos. A automação começa em 26/01/2027.
 
@@ -50,6 +50,7 @@ Conta nova: não aumentar a quantidade. Data comemorativa fora desses dias **sub
 - As perguntas vêm de `QZ`, em `loja/quiz.js` (pergunta, opções com a certa em primeiro, explicação). **Embaralhe** as opções e use 3 ou 4, curtas. Não use a do Natal nem a do pedido mínimo (tem preço). Pode criar outras no mesmo estilo, com fato conferido.
 - Pergunta: `selo` "QUIZ DO TITI", `opcoes`. Resposta: as mesmas opções, na mesma ordem, com `certa` e `mostra:true`, mais a explicação em `texto`.
 - Convite: "Jogue o quiz completo no site: link na bio" (LinkedIn: "Jogue o quiz completo em aguiardistribuicao.com.br").
+- Os stories de quiz já agendados vão até 11/02/2027.
 - O adesivo de quiz do Instagram não funciona em post agendado: a pessoa responde pelo direct do story.
 - Não repetir a mesma pergunta na mesma rede antes de 90 dias.
 

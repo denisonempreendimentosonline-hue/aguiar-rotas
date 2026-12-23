@@ -1,0 +1,38 @@
+[
+ {
+  "id": "li-receber-mercadoria",
+  "quando": "2027-01-26T08:00",
+  "texto": "O entregador chegou, a loja está cheia e você assina sem olhar. Quem nunca?\n\nO problema aparece depois: falta um pacote, veio item trocado ou a validade está curta. E aí fica difícil resolver.\n\nAntes de assinar, confira quatro pontos: a quantidade, o produto, a validade e a embalagem. Achou diferença? Anote na hora e mostre ao entregador.\n\nSão poucos minutos na porta que evitam prejuízo na prateleira.\n\nNa sua loja, quem confere a mercadoria: você ou a equipe?\n\n#Varejo #GestãoDeEstoque #PequenosNegócios",
+  "imagem": "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/fervent-goodall-r954e6/midia/insta/auto/quiz-linkedin-2027-01/li-receber-mercadoria-1.jpg"
+ },
+ {
+  "id": "li-quiz-codigo-de-barras",
+  "quando": "2027-01-28T08:00",
+  "texto": "Quiz do Titi: o código de barras começa com 789. O que isso quer dizer?\n\nA) O produto foi fabricado no Brasil\nB) O código foi registrado no Brasil\nC) O produto é alimento\nD) O produto passou por teste de qualidade\n\nPense na sua resposta antes de continuar. 👇\n\nResposta: B. Os números 789 e 790 identificam a GS1 Brasil, entidade que licencia os códigos no país. O lugar de fabricação está no rótulo, não no código.\n\nA lição para a loja: cadastre cada produto pelo código de barras. A mesma marca em dois tamanhos tem dois códigos, e é isso que mantém o estoque certo.\n\nJogue o quiz completo em aguiardistribuicao.com.br\n\n#Varejo #CódigoDeBarras #GestãoDeEstoque",
+  "imagem": "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/fervent-goodall-r954e6/midia/insta/auto/quiz-linkedin-2027-01/li-quiz-codigo-de-barras-1.jpg"
+ },
+ {
+  "id": "li-fiado-organizado",
+  "quando": "2027-02-02T08:00",
+  "texto": "No comércio de bairro, o fiado faz parte da relação com o cliente. O que dá dor de cabeça é o fiado sem regra.\n\nTrês combinados ajudam muito:\n• limite: até quanto cada cliente pode comprar;\n• data: o dia do pagamento, combinado na hora da compra;\n• registro: valor e data anotados, com o cliente vendo.\n\nE a cobrança? Sempre em particular e com respeito. Um lembrete educado antes do vencimento evita constrangimento para os dois lados.\n\nComo você controla o fiado hoje: caderno, planilha ou aplicativo?\n\n#Varejo #GestãoFinanceira #PequenosNegócios",
+  "imagem": "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/fervent-goodall-r954e6/midia/insta/auto/quiz-linkedin-2027-01/li-fiado-organizado-1.jpg"
+ },
+ {
+  "id": "li-quiz-ruptura",
+  "quando": "2027-02-04T08:00",
+  "texto": "Quiz do Titi: no varejo, o que é \"ruptura\"?\n\nA) Embalagem rasgada\nB) Briga com o fornecedor\nC) Produto em falta na prateleira\nD) Troca de gerente\n\nJá escolheu a sua? 👇\n\nResposta: C. Ruptura é quando o cliente procura o produto e não encontra. Às vezes ele até está no depósito, mas ninguém repôs.\n\nA lição para a loja: anote todo \"não tem\" que você disser no balcão. No fim da semana, essa lista mostra o que repor e o que incluir no próximo pedido.\n\nJogue o quiz completo em aguiardistribuicao.com.br\n\n#Varejo #Estoque #GestãoDeLoja",
+  "imagem": "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/fervent-goodall-r954e6/midia/insta/auto/quiz-linkedin-2027-01/li-quiz-ruptura-1.jpg"
+ },
+ {
+  "id": "li-abrir-a-loja",
+  "quando": "2027-02-09T08:00",
+  "texto": "Os 10 minutos antes de abrir a porta podem organizar o dia inteiro.\n\nUma sequência simples para o comércio de bairro:\n1. Olhe a loja da calçada, como o cliente olha.\n2. Reponha os espaços vazios da prateleira.\n3. Separe o troco e teste a maquininha.\n4. Limpe o balcão, que é onde todo mundo para.\n\nDeixe a lista colada perto do caixa. Assim, qualquer pessoa da equipe consegue abrir a loja do mesmo jeito.\n\nO que não pode faltar na sua abertura?\n\n#Varejo #GestãoDeLoja #PequenosNegócios",
+  "imagem": "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/fervent-goodall-r954e6/midia/insta/auto/quiz-linkedin-2027-01/li-abrir-a-loja-1.jpg"
+ },
+ {
+  "id": "li-quiz-ticket-medio",
+  "quando": "2027-02-11T08:00",
+  "texto": "Quiz do Titi: como se calcula o ticket médio da loja?\n\nA) Total vendido ÷ número de vendas\nB) Total vendido ÷ número de produtos\nC) A maior venda do dia\nD) Total vendido menos as despesas\n\nFaça a sua aposta. 👇\n\nResposta: A. Some tudo o que vendeu no dia e divida pela quantidade de vendas. O resultado é quanto cada compra deixa, em média, no caixa.\n\nA lição para a loja: anote esse número por algumas semanas. Se ele sobe, o cliente está levando mais em cada visita. Se cai, vale rever o que está à vista no balcão.\n\nJogue o quiz completo em aguiardistribuicao.com.br\n\n#Varejo #TicketMédio #GestãoDeLoja",
+  "imagem": "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/fervent-goodall-r954e6/midia/insta/auto/quiz-linkedin-2027-01/li-quiz-ticket-medio-1.jpg"
+ }
+]

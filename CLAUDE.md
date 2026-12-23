@@ -316,7 +316,10 @@ Detalhes do banco: `docs/banco.md`.
 - O PDF fica no Supabase Storage, bucket privado `notas`, na pasta `<id do pedido>/nota-<número>.pdf`. Envio ao cliente por link assinado de 30 dias.
 - Em 21/12: 1 nota enviada (19/12, com PDF), 2 pendentes, 35 sem nota.
 
-## Agente de Instagram (23/12)
-- Pedido do Denison: automatizar as publicações, no mesmo ritmo de hoje, sem ele precisar fazer. Ficou **um agente só** (marketing + design + revisor), como tarefa agendada "Aguiar · agente de Instagram" (segunda, 19h36), que acorda a conversa em que foi criada: ela tem o Metricool e o repositório, uma sessão nova não teria. **Não arquivar essa conversa.** Guia completo que ele segue: `tools/social/GUIA.md`.
-- Oficina: `tools/social/gerar.js` lê o roteiro da semana (`tools/social/roteiros/<segunda>.json`) e gera artes, Reels com trilha, stories, `folha.jpg` (conferência) e `agendar.json` (pedidos prontos para o Metricool). Trava preço, promoção, slogan errado, texto que não cabe e foto de produto fora do site. Fontes em `tools/social/fontes`.
-- Ele mantém a agenda com pelo menos 21 dias à frente; se já estiver cheia, não cria nada. Os arquivos de cada semana ficam só na branch da sessão dele: o Metricool copia ao agendar.
+## Redes sociais automáticas: Instagram e LinkedIn (23/12)
+- Pedido do Denison: automatizar as publicações sem ele precisar fazer, com **dois responsáveis**: `.claude/agents/aguiar-marketing.md` (temas, textos, quiz) e `.claude/agents/aguiar-design.md` (artes, stories, Reels). A tarefa agendada "Aguiar · redes sociais" (segunda, 19h36) acorda a conversa em que foi criada, que coordena os dois: ela tem o Metricool, o Zapier e o repositório; uma sessão nova não teria. **Não arquivar essa conversa.** Guia completo: `tools/social/GUIA.md`.
+- **Nunca citar Natal nem usar símbolos dele** (pedido do Denison, por respeito a clientes que não comemoram): usar "boas festas" e agradecimento. Ano Novo pode. O gerador bloqueia a palavra.
+- Oficina: `tools/social/gerar.js` lê o roteiro (`tools/social/roteiros/*.json`) e gera artes, Reels com trilha, stories, `folha.jpg` (conferência), `agendar.json` (Metricool) e `linkedin.json`. Trava preço, promoção, slogan errado, texto que não cabe e foto de produto fora do site. Fontes em `tools/social/fontes`.
+- Mantém a agenda do Instagram com pelo menos 21 dias à frente; se já estiver cheia, não cria nada para lá.
+- **Quiz do Titi:** quinta, story às 12h com a pergunta e às 18h30 com a resposta (agendados de 07/01 a 11/02/2027), e quinta no LinkedIn.
+- **LinkedIn:** publicação pelo Zapier (ação gratuita `create_company_update`, só imagem única), terça e quinta às 8h, a partir de 26/01/2027, da fila `tools/social/linkedin-fila.json`. **Falta o Denison conectar o LinkedIn no Zapier**; depois disso, testar e criar a tarefa de publicação. Até 21/01 vale o kit que ele agenda à mão. O teste do Zapier acaba em 07/01/2027 e vira o plano grátis (100 tarefas por mês, suficiente).
