@@ -149,6 +149,7 @@ O plano é o grátis e continua grátis. Só **20 publicações por mês** saem,
 - **Quem publica:** a tarefa "Aguiar · publicar no Facebook", que abre uma sessão própria, lê a fila pelo link público da branch `claude/fervent-goodall-r954e6` e publica pelo Zapier (`FacebookV2CLIAPI`, conexão do Denison). Ela não grava `publicado`: antes de publicar, confere os últimos posts da página para não repetir.
 - **Na rodada de segunda:** toda semana nova criada para o Instagram entra também nesta fila, e o push tem de ir para `claude/fervent-goodall-r954e6`, senão a tarefa não a enxerga. Faça `git pull --rebase` antes.
 - **Adaptar o texto:** "link na bio" vira aguiardistribuicao.com.br; "direct" vira o botão do WhatsApp da página; "arrasta para o lado" vira "passe as fotos". O resto das regras do Instagram vale igual.
+- **No Zapier:** campo `page` = `1491530370717635` (Aguiar Representações; é outro número, diferente do id do endereço da página). A conta também tem a `denis_oculos_cafe`, que nunca pode ser usada. Conexão conferida em 23/12.
 - **Links da mídia:** usar o link com o código do commit (não o nome da branch), para continuar abrindo se o arquivo for apagado depois. Foto até 4 MB, no máximo 10 por post.
 - Data comemorativa em dia sem post vai para o dia de publicação mais próximo (o Ano Novo saiu da quinta 31/12 para a sexta 01/01).
 - O vídeo da rota de 28/12 ficou de fora: o post de abertura da página já traz os dias da rota.
