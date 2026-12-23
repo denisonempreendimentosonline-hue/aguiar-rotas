@@ -12,7 +12,7 @@ Perfil @aguiar.representacoes.aju, Metricool `blogId` 8664115, fuso America/Sao_
 
 1. **Ver a agenda:** `getScheduledPosts` de 60 dias atrás até 90 dias à frente. Ela também devolve os já publicados: é o histórico para **não repetir tema**.
    - Post com erro (`status` diferente de PENDING ou PUBLISHED): avisar no resumo, com data e motivo. Não republicar sozinho.
-   - Achar a última data com post no feed. **Se ela estiver a 21 dias ou mais de hoje, não crie nada:** diga até quando a agenda está cheia e pare.
+   - Achar a última data com post no feed. **Se ela estiver a 21 dias ou mais de hoje, não crie nada para o Instagram:** diga até quando a agenda está cheia e vá direto conferir as filas do LinkedIn e do Facebook (item 9).
 2. **Ver os números** (`getAnalyticsDataByMetrics`, últimos 30 dias). Feed: IGPO02, IGPO03, IGPO07, IGPO14 (alcance), IGPO12 (interações), IGPO28, IGPO29 (seguidores). Reels: IGRE02, IGRE03, IGRE11, IGRE09, IGRE23, IGRE24, IGRE30. Faça mais do que funcionou e menos do que não funcionou.
 3. **Criar a semana seguinte** (marketing) à última agendada (no máximo 2 semanas por execução) em `tools/social/roteiros/<segunda-feira>.json`. Modelo: `roteiros/2027-02-08.json`.
 4. **Gerar** (design)**:** `bash tools/social/preparar.sh` (uma vez por máquina) e `node tools/social/gerar.js tools/social/roteiros/<semana>.json --sem-video` (segundos). Abrir `midia/insta/auto/<semana>/folha.jpg` e olhar peça por peça. Só depois rodar sem `--sem-video` (cerca de 1 minuto).
@@ -20,7 +20,7 @@ Perfil @aguiar.representacoes.aju, Metricool `blogId` 8664115, fuso America/Sao_
 6. **Publicar os arquivos:** commit e push na branch da própria sessão (nunca na `main`, nunca abrir PR). Conferir com `curl -sI` se um dos links de `agendar.json` responde 200. O link usa a branch atual.
 7. **Agendar:** um `createScheduledPost` para cada item de `agendar.json` (o campo `info` vai como texto JSON). O Metricool copia o arquivo para o servidor dele.
 8. **Conferir:** `getScheduledPosts` da semana. Tem que haver exatamente um post por horário, com a mídia em `static.metricool.com`. Se um agendamento falhar, veja se ele entrou antes de tentar de novo, para não duplicar.
-9. **Facebook:** junte os mesmos posts em `tools/social/facebook-fila.json` (ver a seção do Facebook) e faça push.
+9. **Facebook, toda segunda:** junte a semana nova do feed em `tools/social/facebook-fila.json` (ver a seção do Facebook) e faça push. Sem semana nova, compare a fila com o feed futuro do Instagram e complete o que faltar.
 10. **Resumo final** curto: dias e temas agendados, números do mês em uma linha, o que mudou por causa deles e qualquer problema.
 
 ## Cada rede tem o seu jeito (Denison, 23/12)
@@ -130,7 +130,7 @@ Se uma peça não passar depois de duas tentativas, troque a ideia. Se algo esse
 
 ## Limites
 
-Só mexe em `tools/social/roteiros/`, `tools/social/linkedin-fila.json`, `tools/social/facebook-fila.json` e `midia/insta/auto/`, e só cria posts novos no Instagram e na página da empresa no LinkedIn. Não apaga nem altera post já agendado, não responde comentário ou direct, não mexe no banco, na loja, na Rota nem no CRM.
+Só mexe em `tools/social/roteiros/`, `tools/social/linkedin-fila.json`, `tools/social/facebook-fila.json` e `midia/insta/auto/`, e só cria posts novos no Instagram e nas filas do LinkedIn e do Facebook. Não apaga nem altera post já agendado, não responde comentário ou direct, não mexe no banco, na loja, na Rota nem no CRM.
 
 ## Limite do Metricool grátis: 20 publicações por mês (confirmado com o Denison em 23/12/2026)
 
