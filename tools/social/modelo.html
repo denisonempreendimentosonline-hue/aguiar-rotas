@@ -56,7 +56,7 @@ function lamina(d,anim){
  if(d.selo)h+=a('selo',T(d.selo),'pop');
  if(d.titulo)h+=a('tit',T(d.titulo));
  if(d.texto)h+=a('txt',T(d.texto));
- if(d.opcoes)h+=`<div class="ops ${d.duas?'duas':''}">`+d.opcoes.map((o,i)=>a('op',(o.foto?F(o.foto):'')+`<span><b>${L[i]})</b> ${T(o.t)}</span>`,'left',i===d.certa?'':'').replace('class="op','data-op="'+(i===d.certa?1:0)+'" class="op')).join('')+'</div>';
+ if(d.opcoes)h+=`<div class="ops ${d.duas?'duas':''}">`+d.opcoes.map((o,i)=>a('op',(o.foto?F(o.foto):'')+`<span><b>${L[i]})</b> ${T(o.t)}</span>`,'left',i===d.certa?'':'').replace('class="op','data-op="'+(i===d.certa?1:0)+'" class="'+(d.mostra?(i===d.certa?'certa ':'apaga '):'')+'op')).join('')+'</div>';
  if(d.lista)h+=`<div class="ops">`+d.lista.map((o,i)=>a('it '+(o.i==='x'?'x':o.i==='v'?'v':''),`<i>${o.i==='x'?'✕':o.i==='v'?'✓':esc(o.i??i+1)}</i><span>${T(o.t)}</span>`,'left')).join('')+'</div>';
  if(d.grande)h+=a('grande',T(d.grande),'pop');
  let p='';
@@ -80,7 +80,7 @@ function ajusta(el,ident){
 }
 const pronto=async()=>{await document.fonts.ready;await Promise.all(['900 40px Montserrat','500 40px Montserrat','700 40px Cinzel'].map(x=>document.fonts.load(x)));await Promise.all([...document.images].map(i=>i.decode().catch(()=>0)))};
 const V=document.getElementById('v');
-window.mostraLamina=async(d,id)=>{document.body.className='';V.innerHTML=lamina(d);await pronto();return ajusta(V.firstChild,id)};
+window.mostraLamina=async(d,id,st)=>{document.body.className=st?'reel':'';V.innerHTML=lamina(d);await pronto();return ajusta(V.firstChild,id)};
 window.mostraStory=async(capa,reel)=>{document.body.className='';V.innerHTML=`<div id="story"><div class="a">${reel?'NOVO REELS ▶':'NOVO POST NO FEED'}</div><img class="c" src="${capa}"><div class="b">Corre lá no perfil para ver 👆</div><div class="m"><img src="../../loja/aguia.png">AGUIAR</div></div>`;await pronto();return []};
 let C=[];
 window.montaReel=async(cenas,id)=>{

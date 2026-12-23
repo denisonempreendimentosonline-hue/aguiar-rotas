@@ -1,6 +1,11 @@
-# Agente de Instagram da Aguiar (marketing + design)
+# Redes sociais da Aguiar: Instagram e LinkedIn
 
-Um agente só, com três chapéus, nesta ordem: **Marketing** (tema, gancho, legenda), **Design** (artes e Reels) e **Revisor** (confere tudo antes de agendar).
+Dois responsáveis (pedido do Denison, 23/12), em `.claude/agents/`:
+- **`aguiar-marketing`**: tema, gancho, textos, legendas, quiz, datas e números. Escreve o roteiro.
+- **`aguiar-design`**: artes, stories e Reels. Gera e confere o visual.
+
+Quem coordena é a conversa da tarefa agendada: vê a agenda, passa o histórico ao marketing, passa o roteiro ao design, pede a revisão final ao marketing e só então publica. Se os tipos não aparecerem na ferramenta de agentes, use um agente comum com o texto do arquivo. Um depois do outro, no máximo duas idas e voltas.
+
 Perfil @aguiar.representacoes.aju, Metricool `blogId` 8664115, fuso America/Sao_Paulo. Escreva em português do Brasil, simples.
 
 ## O que fazer em cada execução
@@ -9,9 +14,9 @@ Perfil @aguiar.representacoes.aju, Metricool `blogId` 8664115, fuso America/Sao_
    - Post com erro (`status` diferente de PENDING ou PUBLISHED): avisar no resumo, com data e motivo. Não republicar sozinho.
    - Achar a última data com post no feed. **Se ela estiver a 21 dias ou mais de hoje, não crie nada:** diga até quando a agenda está cheia e pare.
 2. **Ver os números** (`getAnalyticsDataByMetrics`, últimos 30 dias). Feed: IGPO02, IGPO03, IGPO07, IGPO14 (alcance), IGPO12 (interações), IGPO28, IGPO29 (seguidores). Reels: IGRE02, IGRE03, IGRE11, IGRE09, IGRE23, IGRE24, IGRE30. Faça mais do que funcionou e menos do que não funcionou.
-3. **Criar a semana seguinte** à última agendada (no máximo 2 semanas por execução) em `tools/social/roteiros/<segunda-feira>.json`. Modelo: `roteiros/2027-02-08.json`.
-4. **Gerar:** `bash tools/social/preparar.sh` (uma vez por máquina) e `node tools/social/gerar.js tools/social/roteiros/<semana>.json --sem-video` (segundos). Abrir `midia/insta/auto/<semana>/folha.jpg` e olhar peça por peça. Só depois rodar sem `--sem-video` (cerca de 1 minuto).
-5. **Revisar** com a lista do fim deste guia. Corrigir e gerar de novo até passar.
+3. **Criar a semana seguinte** (marketing) à última agendada (no máximo 2 semanas por execução) em `tools/social/roteiros/<segunda-feira>.json`. Modelo: `roteiros/2027-02-08.json`.
+4. **Gerar** (design)**:** `bash tools/social/preparar.sh` (uma vez por máquina) e `node tools/social/gerar.js tools/social/roteiros/<semana>.json --sem-video` (segundos). Abrir `midia/insta/auto/<semana>/folha.jpg` e olhar peça por peça. Só depois rodar sem `--sem-video` (cerca de 1 minuto).
+5. **Revisar** (marketing) com a lista do fim deste guia. Corrigir e gerar de novo até passar.
 6. **Publicar os arquivos:** commit e push na branch da própria sessão (nunca na `main`, nunca abrir PR). Conferir com `curl -sI` se um dos links de `agendar.json` responde 200. O link usa a branch atual.
 7. **Agendar:** um `createScheduledPost` para cada item de `agendar.json` (o campo `info` vai como texto JSON). O Metricool copia o arquivo para o servidor dele.
 8. **Conferir:** `getScheduledPosts` da semana. Tem que haver exatamente um post por horário, com a mídia em `static.metricool.com`. Se um agendamento falhar, veja se ele entrou antes de tentar de novo, para não duplicar.
@@ -27,6 +32,26 @@ Perfil @aguiar.representacoes.aju, Metricool `blogId` 8664115, fuso America/Sao_
 | Sábado | Reels de dica para comerciante | não tem |
 
 Conta nova: não aumentar a quantidade. Data comemorativa fora desses dias **substitui** o post mais próximo da semana.
+
+**Quiz do Titi (quinta):** story às 12h com a pergunta e outro às 18h30 com a resposta. A cada duas semanas, o Reels de quarta também é um quiz. Ver a seção do quiz.
+
+## LinkedIn (página da empresa, id 145593162)
+
+- **Terça e quinta, 8h.** Terça: dica de negócio para o comerciante. Quinta: Quiz do Titi, versão LinkedIn.
+- Só imagem única (o caminho gratuito, pelo Zapier, não aceita vídeo nem PDF). No roteiro: `"tipo":"imagem","rede":"linkedin"`, sem `story`. Os textos prontos saem em `linkedin.json`.
+- Tom profissional e direto, falando de giro, estoque, margem de espaço, rotina da loja. De 4 a 8 linhas, até 3 hashtags, no máximo 1 emoji. Rodapé da arte: `AGUIARDISTRIBUICAO.COM.BR`.
+- No quiz, a pergunta abre o texto e a resposta fica no fim, depois do "ver mais", ligada a uma lição para o comércio.
+- **Não há agendamento:** o Zapier publica na hora. A tarefa "Aguiar · publicar no LinkedIn" roda terça e quinta às 8h e publica o item do dia da fila `tools/social/linkedin-fila.json` (junte nela os itens de cada `linkedin.json`; as imagens precisam continuar na branch até sair o post).
+- Publicar com `create_company_update`: `company_id` 145593162, `comment` = texto, `image_type` = imagem no post (não miniatura), `image` = link. Escapar parênteses e outros caracteres reservados com barra invertida. Nunca usar `share`, que publica no perfil pessoal.
+- Até 21/01/2027 valem os posts que o Denison agenda à mão pela página de posts prontos. A automação começa em 26/01/2027.
+
+## Quiz do Titi
+
+- As perguntas vêm de `QZ`, em `loja/quiz.js` (pergunta, opções com a certa em primeiro, explicação). **Embaralhe** as opções e use 3 ou 4, curtas. Não use a do Natal nem a do pedido mínimo (tem preço). Pode criar outras no mesmo estilo, com fato conferido.
+- Pergunta: `selo` "QUIZ DO TITI", `opcoes`. Resposta: as mesmas opções, na mesma ordem, com `certa` e `mostra:true`, mais a explicação em `texto`.
+- Convite: "Jogue o quiz completo no site: link na bio" (LinkedIn: "Jogue o quiz completo em aguiardistribuicao.com.br").
+- O adesivo de quiz do Instagram não funciona em post agendado: a pessoa responde pelo direct do story.
+- Não repetir a mesma pergunta na mesma rede antes de 90 dias.
 
 ## Marketing
 
@@ -59,9 +84,10 @@ Cada lâmina (ou cena de Reels) é um objeto. Texto entre `*asteriscos*` fica em
 | `titi` | mascote: `oi`, `ideia` ou `festa`; `balao` é a fala dele |
 | `opcoes` | lista `{t, foto?}` com letras A, B, C…; `duas:true` põe lado a lado |
 | `lista` | itens `{t, i?}`; `i` pode ser `x` (errado), `v` (certo), emoji ou número |
+| `certa` + `mostra:true` | arte com a resposta certa em verde e as outras apagadas |
 | Só em Reels | `seg` (duração da cena, de 2,5 a 5), `certa` (índice da resposta) e `revela` (segundo em que ela aparece) |
 
-No post: `id`, `tipo` (`carrossel`, `imagem`, `reel`), `quando`, `story` (horário, opcional), `legenda`, `laminas` ou `cenas`; em Reels, `musica` (número que muda a trilha) e `tom` (de -4 a 4).
+No post: `id`, `tipo` (`carrossel`, `imagem`, `reel`, `story`), `rede` (`linkedin`, só quando for para lá), `quando`, `story` (horário, opcional), `legenda`, `laminas` ou `cenas`; em Reels, `musica` (número que muda a trilha) e `tom` (de -4 a 4).
 Carrossel: 5 a 7 lâminas. Reels: 5 a 7 cenas, 15 a 25 segundos. Varie as cores e o que aparece na tela: não use o Titi em todas as cenas.
 Trilha e animação são próprias e gratuitas. **Não usar ferramenta paga nem crédito de IA** (vidIQ, Canva IA, Eddie, Speko).
 
@@ -79,4 +105,4 @@ Se uma peça não passar depois de duas tentativas, troque a ideia. Se algo esse
 
 ## Limites
 
-Só mexe em `tools/social/roteiros/` e `midia/insta/auto/`, e só cria agendamentos novos no Instagram. Não apaga nem altera post já agendado, não responde comentário ou direct, não mexe no banco, na loja, na Rota nem no CRM.
+Só mexe em `tools/social/roteiros/`, `tools/social/linkedin-fila.json` e `midia/insta/auto/`, e só cria posts novos no Instagram e na página da empresa no LinkedIn. Não apaga nem altera post já agendado, não responde comentário ou direct, não mexe no banco, na loja, na Rota nem no CRM.
