@@ -15,6 +15,7 @@
 //     - catalogo {ligar?}                                   mostra (e liga) a vitrine do catálogo no número:
 //                whatsapp_commerce_settings is_catalog_visible=true, is_cart_enabled=false (compra no site);
 //                devolve também a análise de cada produto (aprovado, em análise, reprovado e o motivo)
+//     - modelos  {criar?}                                  lista os modelos na Meta; criar=true cadastra os que faltam
 //     - push_chave {}                                       chave pública dos avisos no celular (gera na 1ª vez)
 //     - push_teste {endpoint?}                              manda um aviso de teste para este aparelho
 //  4) Pré-atendimento (robô, 20/12): ao receber mensagem, responde sozinho com boas-vindas, o catálogo em PDF
@@ -24,6 +25,7 @@
 // lidos por whatsapp_segredos(). Secrets WHATSAPP_* da Edge Function, se existirem, têm prioridade.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { enviaPush, vapidNovo } from "./push.ts";
+import { corpoModelo, MODELOS } from "./modelos.ts";
 
 const GRAPH = "https://graph.facebook.com/" + (Deno.env.get("WHATSAPP_GRAPH_VERSION") || "v23.0");
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
@@ -244,6 +246,10 @@ async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }
   const { data: humano } = await sb.from("wa_mensagens").select("id").eq("conversa_id", conv.id).eq("direcao", "out")
     .neq("enviado_por", "robo").gte("em", desde).limit(1);
   if (humano?.length) return false;
+  // O cliente está respondendo a um modelo mandado pela equipe (entrega, cobrança…): quem atende é gente, não o robô.
+  const { data: ult } = await sb.from("wa_mensagens").select("tipo,em").eq("conversa_id", conv.id).eq("direcao", "out")
+    .neq("status", "falhou").order("em", { ascending: false }).limit(1).maybeSingle();
+  if (ult?.tipo === "template" && Date.now() - Date.parse(ult.em) < 7 * 24 * 3600e3) return false;
 
   const tag = ((conv.etiquetas || []) as string[]).find((t) => t.startsWith("robo:")) || "";
   const mt = tag.match(/^robo:([a-z]+):(.+)$/);
@@ -375,6 +381,8 @@ const erroMeta = (j: any) => {
   if (e.code === 131047) return "Passou de 24 h desde a última mensagem do cliente. Use um modelo aprovado.";
   if (e.code === 190) return "O token da Meta venceu ou é inválido. Gere um token permanente e salve de novo.";
   if (e.code === 131026) return "Esse número não tem WhatsApp ou não pode receber mensagens.";
+  if (e.code === 131042) return "Falta cadastrar a forma de pagamento na Meta (Gerenciador do WhatsApp, Cobrança). Sem ela, a mensagem paga não sai.";
+  if (e.code === 131049 || e.code === 131050) return "A Meta não entregou: este cliente recebeu muitas promoções ou pediu para não receber.";
   if (e.code === 132001) return "Modelo não encontrado ou ainda não aprovado pela Meta.";
   return (e.error_user_msg || e.message || "A Meta recusou o envio") + (e.code ? ` (código ${e.code})` : "");
 };
@@ -421,6 +429,30 @@ async function acaoCrm(req: Request, body: any) {
       })) : { erro: erroMeta(p.j) };
     }
     return json({ ok: r.ok, visivel: !!ajuste?.is_catalog_visible, carrinho: !!ajuste?.is_cart_enabled, catalogos, produtos, erro: r.ok ? null : erroMeta(r.j) });
+  }
+
+  if (body.acao === "modelos") {
+    if (!c.waba_id) return json({ erro: "Falta salvar o ID da conta do WhatsApp Business (WABA)." }, 400);
+    const lista = () => graph(`/${c.waba_id}/message_templates?fields=name,status,category,language,components,rejected_reason&limit=200`, c);
+    let l = await lista();
+    if (!l.ok) return json({ erro: erroMeta(l.j) }, 400);
+    const erros: { nome: string; erro: string }[] = [];
+    if (body.criar) {
+      const ja = new Set((l.j.data || []).filter((t: any) => t.language === "pt_BR").map((t: any) => t.name));
+      for (const m of MODELOS.filter((m) => !ja.has(m.nome))) {
+        const k = await graph(`/${c.waba_id}/message_templates`, c, corpoModelo(m));
+        if (!k.ok) erros.push({ nome: m.nome, erro: erroMeta(k.j) });
+      }
+      const de_novo = await lista();
+      if (de_novo.ok) l = de_novo;
+    }
+    const modelos = (l.j.data || []).map((t: any) => ({
+      nome: t.name, idioma: t.language, status: t.status, categoria: t.category, motivo: t.rejected_reason || "",
+      texto: (t.components || []).find((x: any) => x.type === "BODY")?.text || "",
+      botoes: ((t.components || []).find((x: any) => x.type === "BUTTONS")?.buttons || []).map((b: any) => b.text),
+    }));
+    const tem = new Set(modelos.filter((t: any) => t.idioma === "pt_BR").map((t: any) => t.nome));
+    return json({ ok: true, modelos, faltam: MODELOS.filter((m) => !tem.has(m.nome)).map((m) => m.nome), erros });
   }
 
   if (body.acao === "push_chave") {
@@ -483,7 +515,7 @@ async function acaoCrm(req: Request, body: any) {
     return count || 0;
   };
 
-  let payload: Record<string, unknown>, texto: string, tipo: string;
+  let payload: Record<string, unknown>, texto: string, tipo: string, raw: unknown = null;
   if (body.acao === "enviar") {
     if (!pagos.servico_extra && (await conta("servico")) >= 990) {
       return json({ erro: "Chegou no limite grátis do mês (1.000 respostas). Para não gerar custo, as respostas pelo CRM voltam no dia 1º.", custo: true }, 400);
@@ -499,6 +531,7 @@ async function acaoCrm(req: Request, body: any) {
     if ((await conta("template")) >= (+(pagos.limite ?? 0) || 0)) return json({ erro: "Chegou no limite de mensagens pagas deste mês, definido no CRM.", custo: true }, 400);
     const vars: string[] = (body.variaveis || []).map((v: unknown) => String(v ?? ""));
     tipo = "template";
+    raw = { modelo: body.nome, categoria: body.categoria === "UTILITY" ? "UTILITY" : "MARKETING" }; // para o custo do mês
     texto = String(body.previa || `[modelo ${body.nome}]`);
     payload = {
       type: "template",
@@ -515,7 +548,7 @@ async function acaoCrm(req: Request, body: any) {
     return json({ erro: erroMeta(r.j) }, 400);
   }
   const wid = r.j.messages?.[0]?.id || null;
-  await sb.from("wa_mensagens").insert({ conversa_id: conv.id, wa_id: wid, direcao: "out", tipo, texto, status: "enviada", enviado_por: email });
+  await sb.from("wa_mensagens").insert({ conversa_id: conv.id, wa_id: wid, direcao: "out", tipo, texto, status: "enviada", enviado_por: email, raw });
   // Atendente respondeu: tira a marca do robô (ele para de responder nesta conversa).
   const et = ((conv.etiquetas || []) as string[]).filter((t) => !t.startsWith("robo:"));
   await sb.from("wa_conversas").update({ atendente: email, nao_lidas: 0, etiquetas: et }).eq("id", conv.id);

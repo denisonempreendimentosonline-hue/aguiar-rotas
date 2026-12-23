@@ -7,7 +7,7 @@ Montado em 19/12/2026 com a **API oficial da Meta** (escolha do Denison: a mais 
 - Uso principal: **receptivo** (o cliente chama, a Aguiar responde). Responder em até 24 h é grátis até 1.000 respostas por mês.
 - **Trava no servidor:** o CRM para de responder em 990 no mês (folga antes da 1.001ª, que seria paga). Volta no dia 1º.
 - **Mensagens pagas (modelos) vêm desligadas.** Para chamar um cliente que não escreveu nas últimas 24 h, o CRM mostra **"Convidar pelo meu WhatsApp"**: abre o WhatsApp pessoal de quem está usando, com um convite pronto e o link do número da Aguiar. O cliente chama, e a conversa segue grátis pelo CRM.
-- Se um dia quiser mandar aviso de entrega ou cobrança fora das 24 h: Atendimento, quadro "Ligar o WhatsApp", marcar **"Permitir mensagens pagas"** e pôr um limite por mês (cerca de R$ 0,05 cada). O servidor confere o limite. Fica em `config` id `whatsapp` → `pagos {ligado, limite}`.
+- Se um dia quiser mandar aviso de entrega ou cobrança fora das 24 h: Atendimento, quadro "Ligar o WhatsApp", marcar **"Permitir mensagens pagas"** e pôr um limite por mês (R$ 0,035 o aviso, R$ 0,32 a promoção). O servidor confere o limite. Fica em `config` id `whatsapp` → `pagos {ligado, limite}`.
 - O contador "Custo deste mês" mostra respostas usadas (de 1.000) e mensagens pagas.
 
 ## ⚠️ O chip novo
@@ -30,16 +30,17 @@ Regra do negócio que continua valendo: **pedido é pelo site**. A resposta pron
 ### A regra das 24 horas (da Meta, não nossa)
 - Depois que o cliente escreve, a Aguiar pode responder **o que quiser por 24 horas**. A tela mostra quanto tempo falta.
 - Passou de 24 horas, ou para **puxar conversa** com quem não escreveu, só dá para mandar um **modelo aprovado** pela Meta (botão "Modelo"). Quando o cliente responde, abre de novo a janela de 24 horas.
-- Modelos já sugeridos no CRM (precisam ser criados com o mesmo nome no Gerenciador do WhatsApp, categoria **Utilidade**, idioma Português (BR)):
-  - `aguiar_retorno`: Olá, {{1}}! Aqui é da Aguiar Representações. Estamos retomando o seu atendimento. Pode responder por aqui?
-  - `aguiar_entrega`: Olá, {{1}}! Seu pedido {{2}} sai para entrega {{3}}. Qualquer dúvida, responda esta mensagem.
-  - `aguiar_cobranca`: Olá, {{1}}! Lembrete da Aguiar Representações: a conta de {{2}} vence em {{3}}. Se já pagou, desconsidere.
+- **Modelos (23/12):** os 9 textos ficam em `supabase/functions/whatsapp/modelos.ts`. No CRM, Atendimento, quadro **"Mensagens depois das 24 h"**, o botão **"Criar modelos e ligar"** cadastra todos na Meta e libera até 30 mensagens pagas por mês. O quadro mostra a situação e a categoria que a Meta deu a cada um.
+  - Aviso (utilidade): retomar atendimento, aviso de entrega, entrega remarcada, lembrete de vencimento, conta vencida, pagamento recebido.
+  - Promoção (marketing, com botão "Ver o site"): repor o estoque, a rota vai passar no bairro, produto novo.
+  - A Meta pode trocar "aviso" por "promoção" (o mais provável é o "retomar atendimento"): aí custa o preço de promoção.
+  - Quando o cliente responde a um modelo, o robô fica quieto e a conversa vai para a equipe (até 7 dias).
 
 ## Quanto custa (Meta, dez/2026, conferir na hora de ligar)
 - Respostas dentro das 24 horas: as **primeiras 1.000 por mês são grátis** (por número). Depois disso, cobra por mensagem.
 - Sem mensagens pagas ligadas, **o custo é zero**.
-- Modelo de utilidade (retorno, entrega, cobrança) fora das 24 horas: cerca de **US$ 0,008 por mensagem** no Brasil.
-- Modelo de marketing (promoção): cerca de **US$ 0,07 por mensagem**. Evitar no começo.
+- Modelo de utilidade (retorno, entrega, cobrança) fora das 24 horas: **R$ 0,035 por mensagem** entregue no Brasil (US$ 0,0068).
+- Modelo de marketing (promoção): **R$ 0,3217 por mensagem** entregue (US$ 0,0625).
 - Para não travar, precisa ter **forma de pagamento cadastrada** na Meta (Billing Hub). Compras e cartão: feitos pelo Denison.
 - Não há mensalidade nossa: o servidor (Supabase) já é o que usamos.
 
@@ -65,7 +66,7 @@ Regra do negócio que continua valendo: **pedido é pelo site**. A resposta pron
    - URL de retorno: `https://rnkbibcxpojvisygxqnp.supabase.co/functions/v1/whatsapp` (botão Copiar no CRM);
    - Token de verificação: a mesma senha gerada no CRM;
    - Em "Campos do webhook", assinar **messages**.
-4. (Opcional, só se for liberar mensagens pagas) criar os 3 modelos acima no Gerenciador do WhatsApp.
+4. (Opcional) para falar depois das 24 h: cadastrar a forma de pagamento na Meta e tocar em "Criar modelos e ligar" no CRM.
 5. Teste: mandar "oi" de outro celular para o número da Aguiar. Aparece no CRM em segundos (a tela atualiza sozinha a cada 8 s). Responder pelo CRM.
 
 ## Onde fica cada coisa (técnico)

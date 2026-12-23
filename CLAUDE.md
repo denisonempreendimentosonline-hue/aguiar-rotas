@@ -275,6 +275,13 @@ Detalhes do banco: `docs/banco.md`.
 - **No CRM:** conversa só respondida pelo robô continua **Pendente** (`waRobo()`), com a etiqueta "🤖 pediu atendente" (ou o passo em que o robô parou); os balões do robô são tracejados com "🤖 Pré-atendimento automático" e o PDF aparece como link.
 - **Próxima etapa, combinada:** agente de IA no lugar do menu fixo (custo por uso, chave da Anthropic do Denison). Só depois de ver como o menu se sai.
 
+## Mensagens depois das 24 h: modelos (CRM, 23/12, cache `aguiar-crm-v26`)
+- Pedido do Denison: poder escrever ao cliente depois das 24 h. Só com modelo aprovado pela Meta, pago por mensagem entregue: **aviso (utilidade) R$ 0,035, promoção (marketing) R$ 0,3217** (tabela BRL de out/2026; `WA_PRECO` em `crm/app.js`).
+- Os 9 textos ficam em `supabase/functions/whatsapp/modelos.ts`. A ação `modelos` da função `whatsapp` lista os modelos da Meta (situação e categoria) e, com `{criar:true}`, cadastra os que faltam. No CRM: Atendimento, quadro "Mensagens depois das 24 h" (`waBoxResp()`), botão "Criar modelos e ligar" (também grava `config whatsapp.pagos = {ligado:true, limite:30}`, no máximo R$ 9,65 por mês).
+- `waModelo()` só mostra os aprovados, com nome amigável (`WA_MODT`), preço e campos preenchidos sozinhos (nome, pedido, conta em aberto, bairro). O convite grátis continua ao lado. A categoria vai em `wa_mensagens.raw.categoria`, para somar o custo do mês.
+- Quem responde a um modelo não cai no robô: se a última mensagem enviada foi um modelo (até 7 dias), a conversa vai direto para a equipe.
+- Precisa de forma de pagamento cadastrada na Meta (feito pelo Denison); sem ela dá o erro 131042.
+
 ## Avisos no celular e número no ícone (CRM, 20/12, cache `aguiar-crm-v22`)
 - Pedido do Denison: avisar no celular quando chega mensagem no WhatsApp, como o próprio WhatsApp, e mostrar no ícone do CRM quantos clientes esperam resposta.
 - **Web Push sem serviço pago** (sem Firebase/OneSignal): `supabase/functions/whatsapp/push.ts` faz a criptografia (RFC 8291) e o VAPID (RFC 8292) só com WebCrypto. A chave privada VAPID é gerada pela própria função na primeira vez (ação `push_chave`) e vai para o cofre (`whatsapp_vapid_priv`, via `whatsapp_salvar_vapid`); a pública fica em `config whatsapp.vapid_pub`.
