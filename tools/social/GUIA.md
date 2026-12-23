@@ -1,4 +1,4 @@
-# Redes sociais da Aguiar: Instagram e LinkedIn
+# Redes sociais da Aguiar: Instagram, LinkedIn e Facebook
 
 Dois responsáveis (pedido do Denison, 23/12), em `.claude/agents/`:
 - **`aguiar-marketing`**: tema, gancho, textos, legendas, quiz, datas e números. Escreve o roteiro.
@@ -20,7 +20,8 @@ Perfil @aguiar.representacoes.aju, Metricool `blogId` 8664115, fuso America/Sao_
 6. **Publicar os arquivos:** commit e push na branch da própria sessão (nunca na `main`, nunca abrir PR). Conferir com `curl -sI` se um dos links de `agendar.json` responde 200. O link usa a branch atual.
 7. **Agendar:** um `createScheduledPost` para cada item de `agendar.json` (o campo `info` vai como texto JSON). O Metricool copia o arquivo para o servidor dele.
 8. **Conferir:** `getScheduledPosts` da semana. Tem que haver exatamente um post por horário, com a mídia em `static.metricool.com`. Se um agendamento falhar, veja se ele entrou antes de tentar de novo, para não duplicar.
-9. **Resumo final** curto: dias e temas agendados, números do mês em uma linha, o que mudou por causa deles e qualquer problema.
+9. **Facebook:** junte os mesmos posts em `tools/social/facebook-fila.json` (ver a seção do Facebook) e faça push.
+10. **Resumo final** curto: dias e temas agendados, números do mês em uma linha, o que mudou por causa deles e qualquer problema.
 
 ## Cada rede tem o seu jeito (Denison, 23/12)
 
@@ -129,7 +130,7 @@ Se uma peça não passar depois de duas tentativas, troque a ideia. Se algo esse
 
 ## Limites
 
-Só mexe em `tools/social/roteiros/`, `tools/social/linkedin-fila.json` e `midia/insta/auto/`, e só cria posts novos no Instagram e na página da empresa no LinkedIn. Não apaga nem altera post já agendado, não responde comentário ou direct, não mexe no banco, na loja, na Rota nem no CRM.
+Só mexe em `tools/social/roteiros/`, `tools/social/linkedin-fila.json`, `tools/social/facebook-fila.json` e `midia/insta/auto/`, e só cria posts novos no Instagram e na página da empresa no LinkedIn. Não apaga nem altera post já agendado, não responde comentário ou direct, não mexe no banco, na loja, na Rota nem no CRM.
 
 ## Limite do Metricool grátis: 20 publicações por mês (confirmado com o Denison em 23/12/2026)
 
@@ -141,9 +142,14 @@ O plano é o grátis e continua grátis. Só **20 publicações por mês** saem,
 - Em 23/12 viraram rascunho 34 stories (2 em dezembro, 23 em janeiro, 9 em fevereiro). Continuam no planejador com arte e data, e servem para reaproveitar. Ativos: janeiro 20 (17 no feed, quiz 14/01, meme 26/01), fevereiro 11 até o dia 13 (8 no feed, quiz 04/02, meme 09/02). Para a segunda metade de fevereiro cabem mais 9: 8 no feed e 1 story.
 - Na rodada de segunda, conferir se algum post venceu sem ser publicado.
 
-## Facebook (em preparação)
+## Facebook (página id 61597813298165, criada em 23/12/2026)
 
-- Material da página em `midia/facebook/`. O Denison cria a página e conecta no Zapier (`FacebookV2CLIAPI`, ações já ligadas em 23/12, falta o login dele). Aceita foto, até 10 fotos no mesmo post e vídeo.
-- Plano: os mesmos posts do feed do Instagram, trocando "link na bio" por aguiardistribuicao.com.br, sem gastar o limite do Metricool. O Zapier publica na hora, então precisa de fila e tarefa próprias, como o LinkedIn.
-- Zapier: a partir de 05/01/2027 cada chamada gasta 1 tarefa; depois de 07/01 o plano grátis dá 100 por mês. Previsão: cerca de 18 do Facebook e 9 do LinkedIn, mais as consultas.
-- Enquanto a página não existir, não fazer nada para o Facebook.
+- **Mesmos posts do feed do Instagram**, 5 minutos depois (12h05): segunda, quarta, sexta e sábado. Sem stories. Não passa pelo Metricool nem conta nos 20 do mês.
+- **Fila:** `tools/social/facebook-fila.json`, com `id`, `quando`, `tipo` (`foto` ou `video`), `texto` e `midia` (lista de links). Já tem posts até 13/02/2027. Item com `espera` não sai.
+- **Quem publica:** a tarefa "Aguiar · publicar no Facebook", que abre uma sessão própria, lê a fila pelo link público da branch `claude/fervent-goodall-r954e6` e publica pelo Zapier (`FacebookV2CLIAPI`, conexão do Denison). Ela não grava `publicado`: antes de publicar, confere os últimos posts da página para não repetir.
+- **Na rodada de segunda:** toda semana nova criada para o Instagram entra também nesta fila, e o push tem de ir para `claude/fervent-goodall-r954e6`, senão a tarefa não a enxerga. Faça `git pull --rebase` antes.
+- **Adaptar o texto:** "link na bio" vira aguiardistribuicao.com.br; "direct" vira o botão do WhatsApp da página; "arrasta para o lado" vira "passe as fotos". O resto das regras do Instagram vale igual.
+- **Links da mídia:** usar o link com o código do commit (não o nome da branch), para continuar abrindo se o arquivo for apagado depois. Foto até 4 MB, no máximo 10 por post.
+- Data comemorativa em dia sem post vai para o dia de publicação mais próximo (o Ano Novo saiu da quinta 31/12 para a sexta 01/01).
+- O vídeo da rota de 28/12 ficou de fora: o post de abertura da página já traz os dias da rota.
+- Zapier: a partir de 05/01/2027 cada chamada gasta 1 tarefa; depois de 07/01 o plano grátis dá 100 por mês. Previsão: até 40 do Facebook (conferir e publicar) e 9 do LinkedIn.
