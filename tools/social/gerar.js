@@ -26,6 +26,10 @@ async function confere(){
     if(p.tipo==='carrossel'&&(tela.length<3||tela.length>10))e('carrossel precisa de 3 a 10 lâminas');
     if(['imagem','story'].includes(p.tipo)&&tela.length!==1)e('imagem e story têm 1 lâmina');
     if(p.rede&&(p.rede!=='linkedin'||p.tipo!=='imagem'))e('LinkedIn aceita só tipo imagem');
+    if(p.rede){for(const d of tela)d.corp=true;
+      if(tela.some(d=>d.titi||d.meme||d.balao))e('LinkedIn é corporativo: sem Titi, balão ou meme');
+      if(/quiz|\bmeme|kkk|😂|🤣/i.test(tudo))e('LinkedIn é corporativo: sem quiz, meme ou piada')}
+    for(const d of tela)if(d.meme&&d.meme.length!==2)e('meme tem 2 quadros');
     if(p.tipo==='story'){if(p.legenda)e('story não tem legenda');p.legenda=''}
     if(p.tipo==='reel'){const s=tela.reduce((a,c)=>a+c.seg,0);if(!(s>=8&&s<=35))e(`Reels com ${s}s: use de 8 a 35`)}
     const h=(p.legenda.match(/#[\p{L}\d_]+/gu)||[]).length;if(p.tipo!=='story'&&(p.rede?h<1||h>3:h<3||h>6))e(h+' hashtags: use de '+(p.rede?'1 a 3':'3 a 6'));
@@ -33,7 +37,7 @@ async function confere(){
     if(/R\$|\bpre[çc]o de custo|promo[çc][ãa]o|gr[áa]tis|desconto|menor pre[çc]o|garantid/i.test(tudo))e('fala de preço, promoção ou promessa: não pode');
     if(/\bnatal|natalin|papai noel|🎄|🎅/i.test(tudo))e('não citar Natal (decisão do Denison): use "boas festas"');
     if(/voa(?! alto)|350 ?g/i.test(tudo))e('slogan incompleto ("que voa alto") ou peso errado');
-    for(const f of new Set(tela.flatMap(d=>[...(d.fotos||[]),...(d.opcoes||[]).map(o=>o.foto).filter(Boolean)]))){
+    for(const f of new Set(tela.flatMap(d=>[...(d.fotos||[]),...[...(d.opcoes||[]),...(d.meme||[])].map(o=>o.foto).filter(Boolean)]))){
       const x=at.get(f);if(!x)e(`foto "${f}" não é de produto ativo no site`);else if(x.disponivel===false)avisos.push(`${p.id}: ${x.nome} está em falta hoje`);
     }
   }

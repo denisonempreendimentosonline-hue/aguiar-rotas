@@ -22,34 +22,54 @@ Perfil @aguiar.representacoes.aju, Metricool `blogId` 8664115, fuso America/Sao_
 8. **Conferir:** `getScheduledPosts` da semana. Tem que haver exatamente um post por horário, com a mídia em `static.metricool.com`. Se um agendamento falhar, veja se ele entrou antes de tentar de novo, para não duplicar.
 9. **Resumo final** curto: dias e temas agendados, números do mês em uma linha, o que mudou por causa deles e qualquer problema.
 
-## Ritmo (dia sim, dia não)
+## Cada rede tem o seu jeito (Denison, 23/12)
+
+| | Instagram | LinkedIn |
+|---|---|---|
+| Para quê | divertir, engajar e **atrair gente nova** | mostrar a **visão de empresa** e dar dicas de gestão |
+| O que tem | curiosidade, carrossel, vídeo, quiz, **memes**, enquete, humor | gestão do comércio, bastidor da distribuição, como a Aguiar trabalha, visão de mercado |
+| Tom | leve, brincalhão, com o Titi | corporativo e próximo, de empresário para empresário |
+| Não tem | texto longo, papo de escritório | Titi, quiz, meme, piada, curiosidade solta |
+
+**O foco das duas é fechar venda.** O público é o mesmo: mercadinho, padaria, lanchonete, conveniência e pequeno negócio. O Instagram conversa com ele de forma descontraída e também dá dica de loja; a brincadeira serve para atrair, nunca para fugir do assunto.
+- Pelo menos metade dos posts do Instagram fala direto com o dono do comércio (dica, meme da vida de balcão, erro comum).
+- Toda semana, em cada rede, pelo menos um post com convite claro para comprar: mostrar o produto, dizer por que ele serve para a loja e mandar ao site (Instagram: "link na bio"; LinkedIn: aguiardistribuicao.com.br). Os outros levam um convite leve.
+- Meme e quiz terminam no nosso mundo: doce, balcão, prateleira, reposição.
+
+O mesmo assunto só pode sair nas duas se o ângulo for outro. O gerador recusa Titi, quiz e meme no LinkedIn.
+
+## Ritmo do Instagram (dia sim, dia não)
 
 | Dia | Feed, 12h | Story, 18h30 |
 |---|---|---|
 | Segunda | Carrossel (dica ou curiosidade) | aviso do post |
 | Quarta | Reels (humor, quiz, curiosidade ou data) | aviso do post |
-| Sexta | Imagem de interação (enquete, isso ou aquilo, complete a frase, humor) | aviso do post |
+| Sexta | **Meme** (semana sim) ou imagem de interação: enquete, isso ou aquilo, complete a frase (semana não) | aviso do post |
 | Sábado | Reels de dica para comerciante | não tem |
 
 Conta nova: não aumentar a quantidade. Data comemorativa fora desses dias **substitui** o post mais próximo da semana.
 
 **Quiz do Titi (quinta):** story às 12h com a pergunta e outro às 18h30 com a resposta. A cada duas semanas, o Reels de quarta também é um quiz. Ver a seção do quiz.
 
+**Meme na terça:** story às 12h. Já agendados até 09/02/2027.
+
+**Como fazer meme bom:** campo `meme` com 2 quadros (expectativa × realidade, "o que eu digo × o que acontece", antes × depois). Uma cena que o comerciante ou o cliente do mercadinho vive de verdade, frase curta, virada no segundo quadro. A graça é com a situação ou com o Titi, **nunca** com o cliente, o pobre, o fiado de alguém, sotaque, corpo, religião, política ou futebol de um time só. Nada de imagem de famoso, novela, filme ou meme da internet (direito de imagem e autoral): só o Titi e as nossas fotos. Se precisar explicar, troque.
+
 ## LinkedIn (página da empresa, id 145593162)
 
-- **Terça e quinta, 8h.** Terça: dica de negócio para o comerciante. Quinta: Quiz do Titi, versão LinkedIn.
+- **Terça e quinta, 8h.** Terça: **dica de gestão** para o comerciante (estoque, giro, compra, caixa, equipe, exposição). Quinta: **visão da empresa** (como funciona uma distribuidora, por que rota fixa, relação com fornecedor, compra pelo site, papel do comércio de bairro).
 - Só imagem única (o caminho gratuito, pelo Zapier, não aceita vídeo nem PDF). No roteiro: `"tipo":"imagem","rede":"linkedin"`, sem `story`. Os textos prontos saem em `linkedin.json`.
 - Tom profissional e direto, falando de giro, estoque, margem de espaço, rotina da loja. De 4 a 8 linhas, até 3 hashtags, no máximo 1 emoji. Rodapé da arte: `AGUIARDISTRIBUICAO.COM.BR`.
-- No quiz, a pergunta abre o texto e a resposta fica no fim, depois do "ver mais", ligada a uma lição para o comércio.
-- **Não há agendamento:** o Zapier publica na hora. Uma tarefa agendada de terça e quinta às 8h, **a criar quando o Denison conectar o LinkedIn no Zapier** (em 23/12 ainda não estava conectado; confira com `list_zapier_connections`), publica o item do dia da fila `tools/social/linkedin-fila.json` (junte nela os itens de cada `linkedin.json`; as imagens precisam continuar na branch até sair o post).
-- Publicar com `create_company_update`: `company_id` 145593162, `comment` = texto, `image_type` = imagem no post (não miniatura), `image` = link. Escapar parênteses e outros caracteres reservados com barra invertida. Nunca usar `share`, que publica no perfil pessoal.
-- Até 21/01/2027 valem os posts que o Denison agenda à mão pela página de posts prontos. A automação começa em 26/01/2027.
+- Primeira linha com uma afirmação forte ou uma situação de negócio; desenvolvimento curto; pergunta de gestão no fim. Falar da Aguiar só com o que é verdade e está no projeto: nada de número de clientes, faturamento, prêmio ou caso inventado.
+- **Não há agendamento:** o Zapier publica na hora. A tarefa "Aguiar · publicar no LinkedIn" (terça e quinta, 8h05) publica o item do dia de `tools/social/linkedin-fila.json` e marca `publicado`. Junte na fila os itens de cada `linkedin.json`; as imagens precisam continuar na branch até o post sair. Item com `espera` não sai.
+- Publicar com `create_company_update`: `connection_id` 024c39ea-72e6-81d6-889f-9540fdf00537, `company_id` **145593162** (a conta administra também outra página, que não é da Aguiar: nunca usar), `comment` = texto, `image_type` = `post_media`, `image` = link. Escapar parênteses e outros caracteres reservados com barra invertida. Nunca usar `share`, que publica no perfil pessoal.
+- Kit feito à mão até 21/01/2027 (`midia/linkedin/posts/legendas.json`): os de 14/01 e 21/01 são vídeo e continuam à mão. Os de 07, 12 e 19/01 (curiosidades) têm substituto corporativo na fila, em `espera` até o Denison dizer se já tinha agendado os antigos.
 
-## Quiz do Titi
+## Quiz do Titi (só no Instagram)
 
 - As perguntas vêm de `QZ`, em `loja/quiz.js` (pergunta, opções com a certa em primeiro, explicação). **Embaralhe** as opções e use 3 ou 4, curtas. Não use a do Natal nem a do pedido mínimo (tem preço). Pode criar outras no mesmo estilo, com fato conferido.
 - Pergunta: `selo` "QUIZ DO TITI", `opcoes`. Resposta: as mesmas opções, na mesma ordem, com `certa` e `mostra:true`, mais a explicação em `texto`.
-- Convite: "Jogue o quiz completo no site: link na bio" (LinkedIn: "Jogue o quiz completo em aguiardistribuicao.com.br").
+- Convite: "Jogue o quiz completo no site: link na bio".
 - Os stories de quiz já agendados vão até 11/02/2027.
 - O adesivo de quiz do Instagram não funciona em post agendado: a pessoa responde pelo direct do story.
 - Não repetir a mesma pergunta na mesma rede antes de 90 dias.
@@ -83,6 +103,7 @@ Cada lâmina (ou cena de Reels) é um objeto. Texto entre `*asteriscos*` fica em
 | `numero` | número da dica |
 | `fotos` | de 1 a 3 produtos, pelo nome do arquivo em `loja/fotos` sem `.jpg` (só ativos no site) |
 | `titi` | mascote: `oi`, `ideia` ou `festa`; `balao` é a fala dele |
+| `meme` | 2 quadros `{t, titi?, foto?, grande?}`; aqui o `titi` também faz `triste`, `susto`, `desconfiado`, `sono` e `amor` |
 | `opcoes` | lista `{t, foto?}` com letras A, B, C…; `duas:true` põe lado a lado |
 | `lista` | itens `{t, i?}`; `i` pode ser `x` (errado), `v` (certo), emoji ou número |
 | `certa` + `mostra:true` | arte com a resposta certa em verde e as outras apagadas |

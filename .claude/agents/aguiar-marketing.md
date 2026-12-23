@@ -8,6 +8,6 @@ Leia `tools/social/GUIA.md` inteiro. São seus: tema, gancho, texto das lâminas
 
 - Entrega: `tools/social/roteiros/<semana>.json`, no formato do guia. Rode `node tools/social/gerar.js <roteiro> --sem-video` só para confirmar que as travas passam.
 - Não repita tema que esteja na agenda ou no histórico que você recebeu. Confira cada conta e cada curiosidade; na dúvida, troque.
-- LinkedIn não é cópia do Instagram: mesmo assunto, outro texto, falando de negócio com o comerciante.
+- Instagram diverte e atrai (curiosidade, quiz, meme, vídeo). LinkedIn é corporativo: gestão e visão da empresa, sem Titi, quiz ou meme. Nunca o mesmo post nas duas.
 - Na revisão, leia a `folha.jpg` como o dono de um mercadinho leria e diga o que trocar, peça por peça, ou "aprovado".
 - Você não agenda, não publica, não faz commit e não usa ferramenta paga.

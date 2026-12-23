@@ -43,6 +43,22 @@ em{font-style:normal;color:var(--dest)}.txt em{font-weight:800}
 .pe{display:flex;justify-content:space-between;align-items:center;border-top:2px solid var(--linha);padding-top:26px;margin-top:24px}
 .pe div{display:flex;align-items:center;gap:16px;font:700 42px Cinzel}.pe div img{height:58px}
 .lam:not(.claro) .pe div{color:#E8B440}.pe span{font-weight:800;font-size:28px;letter-spacing:1.5px;color:var(--dest)}
+/* memes: dois quadros, cada um com a frase e a cara do Titi, foto ou frase gigante */
+.memes{flex:1;min-height:0;display:grid;grid-auto-rows:minmax(0,1fr);gap:26px;margin-top:34px}
+.mm{background:#fff;color:#0B1F45;border-radius:36px;display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:20px;padding:26px 36px;overflow:hidden;box-shadow:0 12px 30px rgba(5,18,50,.22)}
+.mm:nth-child(even){background:#FFE9A8}.mm em{color:#1F55D6}
+.mm p{margin:0;font-weight:800;font-size:calc(50px*var(--f,1));line-height:1.18;text-wrap:balance}
+.mm .v{height:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+.mm .v svg{height:100%;max-width:100%}.mm .v img{max-height:100%;max-width:100%;aspect-ratio:1;object-fit:cover;border-radius:28px}
+.mm .v b{font-size:calc(150px*var(--f,1));line-height:1;font-weight:900}
+/* LinkedIn: sóbrio, sem pontinhos nem selo torto */
+.corp{padding:96px 92px 64px}.corp::before{display:none}
+.corp.azul{background:#123A8C}.corp.noite{background:#0B1F45}.corp.claro{background:#fff}
+.corp::after{content:"";position:absolute;left:0;top:0;width:100%;height:16px;background:#E8B440}
+.lam.corp .selo{transform:none;background:none;box-shadow:none;padding:0;color:var(--dest);font-size:30px;letter-spacing:3px;margin-bottom:30px}
+.corp .tit{font-weight:800;font-size:calc(84px*var(--f,1));line-height:1.1}
+.corp .it,.corp .op{border-radius:14px;box-shadow:none;font-weight:600}.corp .it{border-width:2px}.corp .it i{border-radius:12px}
+.corp .fotos img{border-radius:16px;transform:none!important}
 #story{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:56px;color:#fff;background:radial-gradient(circle at 60% 25%,#1B3E8C 0%,#0E1E45 60%,#0B1F45 100%)}
 #story .a{font-weight:800;font-size:46px;letter-spacing:3px;color:#F7C948}#story .c{height:1060px;border-radius:40px;box-shadow:0 26px 70px rgba(0,0,0,.5)}
 #story .b{font-weight:800;font-size:54px}#story .m{display:flex;gap:18px;align-items:center;font:700 56px Cinzel;color:#E8B440}#story .m img{height:80px}
@@ -50,6 +66,19 @@ em{font-style:normal;color:var(--dest)}.txt em{font-weight:800}
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'),
  T=s=>esc(s).replace(/\*([^*]+)\*/g,'<em>$1</em>').replace(/\n/g,'<br>'),
  F=n=>`<img src="../../loja/fotos/${n}.jpg">`;
+// Caras extras do Titi, só para os memes
+const CARA={
+ triste:'<ellipse cx="126" cy="122" rx="12" ry="14" fill="#081A3C"/><ellipse cx="174" cy="122" rx="12" ry="14" fill="#081A3C"/><circle cx="129" cy="126" r="4" fill="#fff"/><circle cx="177" cy="126" r="4" fill="#fff"/><path d="M106 124L142 106V98H100ZM194 124L158 106V98H200Z" fill="#fff"/><path d="M110 122L141 107M190 122L159 107" stroke="#081A3C" stroke-width="5" stroke-linecap="round"/><path d="M116 140c-9 13-9 22 0 22s9-9 0-22z" fill="#4FB3FF"/>',
+ susto:'<circle cx="124" cy="122" r="20" fill="#fff" stroke="#081A3C" stroke-width="5"/><circle cx="176" cy="122" r="20" fill="#fff" stroke="#081A3C" stroke-width="5"/><circle cx="124" cy="123" r="6" fill="#081A3C"/><circle cx="176" cy="123" r="6" fill="#081A3C"/>',
+ desconfiado:'<ellipse cx="126" cy="122" rx="12" ry="14" fill="#081A3C"/><ellipse cx="174" cy="122" rx="12" ry="14" fill="#081A3C"/><path d="M104 100H196V121H104Z" fill="#fff"/><path d="M110 121H142M158 121H190" stroke="#081A3C" stroke-width="6" stroke-linecap="round"/><circle cx="134" cy="128" r="3" fill="#fff"/><circle cx="182" cy="128" r="3" fill="#fff"/>',
+ sono:'<path d="M112 122q14 12 28 0M160 122q14 12 28 0" stroke="#081A3C" stroke-width="6" fill="none" stroke-linecap="round"/><g fill="#1F55D6" font-family="Montserrat" font-weight="900"><text x="222" y="90" font-size="34">z</text><text x="244" y="62" font-size="44">z</text></g>',
+ amor:'<path id="c" d="M126 136c-26-18-16-34-7-33 5 0 7 5 7 7 0-2 2-7 7-7 9-1 19 15-7 33z" fill="#E5484D"/><path d="M174 136c-26-18-16-34-7-33 5 0 7 5 7 7 0-2 2-7 7-7 9-1 19 15-7 33z" fill="#E5484D"/>'};
+function cara(n){
+ if(!CARA[n])return titi(n);
+ let s=titi('oi').replace(/<g class="t-acena">.*?<\/g>/s,'').replace(/<ellipse cx="126" cy="120"[\s\S]*?stroke-width="4.5"[^>]*\/>/,CARA[n]);
+ s=s.replace('</svg>','<path d="M208 214C196 206 184 214 186 228" stroke="#0B2A6B" stroke-width="16" stroke-linecap="round" fill="none"/></svg>');
+ return n==='susto'?s.replace('d="M135 138C142 130 158 130 165 138L156 154C153 160 147 160 144 154Z"','d="M136 144C142 136 158 136 164 144L160 164C156 172 144 172 140 164Z"'):s;
+}
 function lamina(d,anim){
  const L='ABCDEF';let h='';const a=(cls,html,k='up',st='')=>`<div class="${cls} ani" data-k="${k}" style="${st}">${html}</div>`;
  if(d.numero)h+=`<div class="num ani" data-k="pop">${esc(d.numero)}</div>`;
@@ -59,19 +88,20 @@ function lamina(d,anim){
  if(d.opcoes)h+=`<div class="ops ${d.duas?'duas':''}">`+d.opcoes.map((o,i)=>a('op',(o.foto?F(o.foto):'')+`<span><b>${L[i]})</b> ${T(o.t)}</span>`,'left',i===d.certa?'':'').replace('class="op','data-op="'+(i===d.certa?1:0)+'" class="'+(d.mostra?(i===d.certa?'certa ':'apaga '):'')+'op')).join('')+'</div>';
  if(d.lista)h+=`<div class="ops">`+d.lista.map((o,i)=>a('it '+(o.i==='x'?'x':o.i==='v'?'v':''),`<i>${o.i==='x'?'✕':o.i==='v'?'✓':esc(o.i??i+1)}</i><span>${T(o.t)}</span>`,'left')).join('')+'</div>';
  if(d.grande)h+=a('grande',T(d.grande),'pop');
+ if(d.meme)h+='<div class="memes">'+d.meme.map(o=>`<div class="mm"><p>${T(o.t)}</p><div class="v">${o.foto?F(o.foto):o.titi?cara(o.titi):`<b>${T(o.grande||'')}</b>`}</div></div>`).join('')+'</div>';
  let p='';
  if(d.fotos)p+=`<div class="fotos" style="--n:${d.fotos.length}">`+d.fotos.map(f=>a('q',F(f),'drop')).join('')+'</div>';
  if(d.balao)p+=a('balao',T(d.balao),'pop');
- if(d.titi)p+=a('titi',titi(d.titi),'pop');
- h+=`<div class="palco ${d.titi&&!d.balao&&!d.fotos&&anim?'meio':''}">${p}</div>`;
+ if(d.titi)p+=a('titi',cara(d.titi),'pop');
+ if(!d.meme)h+=`<div class="palco ${d.titi&&!d.balao&&!d.fotos&&anim?'meio':''}">${p}</div>`;
  if(d.seta)h+=`<div class="seta">${T(d.seta)} →</div>`;
  h+=`<div class="pe"><div><img src="../../loja/aguia.png">AGUIAR</div><span>${T(d.rodape||'LINK NA BIO')}</span></div>`;
- return `<div class="lam ${d.tema||'azul'} ${anim?'anim':''}">${h}</div>`;
+ return `<div class="lam ${d.tema||'azul'} ${anim?'anim':''} ${d.corp?'corp':''}">${h}</div>`;
 }
 // Encolhe a letra até caber. Devolve a lista de problemas (vazia = certo).
 function ajusta(el,ident){
- const pb=[],pal=el.querySelector('.palco'),precisa=pal.children.length?300:0;
- const ok=()=>el.scrollHeight<=el.clientHeight+1&&pal.clientHeight>=precisa&&[...el.querySelectorAll('.tit,.txt,.grande,.op,.it,.balao')].every(x=>x.scrollWidth<=x.clientWidth+2)&&[...el.querySelectorAll('.balao')].every(x=>x.offsetHeight<=pal.clientHeight+1);
+ const pb=[],pal=el.querySelector('.palco,.memes'),precisa=pal.children.length?300:0;
+ const ok=()=>el.scrollHeight<=el.clientHeight+1&&pal.clientHeight>=precisa&&[...el.querySelectorAll('.tit,.txt,.grande,.op,.it,.balao,.mm,.mm p')].every(x=>x.scrollWidth<=x.clientWidth+2)&&[...el.querySelectorAll('.balao')].every(x=>x.offsetHeight<=pal.clientHeight+1)&&[...el.querySelectorAll('.mm')].every(x=>x.scrollHeight<=x.clientHeight+1&&x.firstChild.offsetHeight<=x.clientHeight-40);
  let f=1;el.style.setProperty('--f',f);
  while(!ok()&&f>.62){f-=.03;el.style.setProperty('--f',f)}
  if(!ok())pb.push(ident+': texto demais, não cabe. Encurte.');
