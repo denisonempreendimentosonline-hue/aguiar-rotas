@@ -1220,7 +1220,7 @@ let fTar='abertas';
 // Regra do negócio: o WhatsApp é para dúvidas; pedidos são feitos no site (resposta pronta "Pedido pelo site").
 const WA_RESP=['Olá! Aqui é da Aguiar Representações. Como posso ajudar?','Os pedidos são feitos pelo nosso site: https://aguiardistribuicao.com.br . Lá você vê os preços, o estoque e o dia de entrega do seu bairro.','O pedido mínimo no site é de R$ 100,00.','Vou verificar e já te retorno.','Obrigado pela preferência! Qualquer dúvida é só chamar.'];
 // Modelos (mensagens pagas, depois das 24 h): os textos ficam na Meta; aqui só o nome amigável e o que vai em cada espaço.
-const WA_MODT={aguiar_retorno:['Retomar o atendimento',['Nome','Assunto (ex.: a entrega do seu pedido)']],aguiar_entrega:['Aviso de entrega',['Nome','Número do pedido','Quando (ex.: quinta-feira, 15/01)']],aguiar_entrega_remarcada:['Entrega remarcada',['Nome','Número do pedido','Novo dia']],aguiar_cobranca:['Lembrete de vencimento',['Nome','Valor','Vencimento']],aguiar_conta_vencida:['Conta vencida',['Nome','Valor','Venceu em']],aguiar_pagamento_recebido:['Pagamento recebido',['Nome','Valor','Data']],aguiar_reposicao:['Hora de repor o estoque',['Nome']],aguiar_rota_no_bairro:['A rota vai passar no bairro',['Nome','Bairro','Quando (ex.: segunda-feira, 12/01)']],aguiar_novidade:['Produto novo',['Nome','Produto']]};
+const WA_MODT={aguiar_retorno:['Retomar o atendimento',['Nome','Assunto (ex.: a entrega do seu pedido)']],aguiar_entrega:['Aviso de entrega',['Nome','Número do pedido','Quando (ex.: quinta-feira, 15/01)']],aguiar_entrega_remarcada:['Entrega remarcada',['Nome','Número do pedido','Novo dia']],aguiar_cobranca:['Lembrete de vencimento',['Nome','Valor','Vencimento']],aguiar_conta_vencida:['Conta vencida',['Nome','Valor','Venceu em']],aguiar_pagamento_recebido:['Pagamento recebido',['Nome','Valor','Data']],aguiar_reposicao:['Hora de repor o estoque',['Nome']],aguiar_rota_no_bairro:['A rota vai passar no bairro',['Nome','Bairro','Quando (ex.: segunda-feira, 12/01)']],aguiar_novidade:['Produto novo',['Nome','Produto']],aguiar_pedido_confirmado:['Pedido confirmado',['Nome','Número do pedido','Valor','Entrega (ex.: quinta-feira, 15/01)']],aguiar_aguardando_pagamento:['Pedido aguardando pagamento',['Nome','Número do pedido','Valor']],aguiar_entrega_nao_feita:['Passamos e não deu para entregar',['Nome','Número do pedido']],aguiar_item_em_falta:['Item do pedido em falta',['Nome','Número do pedido','Produto em falta']],aguiar_nota_fiscal:['Nota fiscal emitida',['Nome','Número do pedido']],aguiar_boas_vindas:['Boas-vindas com catálogo',['Nome']],aguiar_biscoito_goma:['Biscoito de goma Rio Real',['Nome']],aguiar_pacocas:['Paçocas',['Nome']],aguiar_preco_atacado:['Preço de atacado (6 ou mais)',['Nome']],aguiar_voltou_estoque:['Produto voltou ao estoque',['Nome','Produto']],aguiar_saudade:['Cliente sumido',['Nome']]};
 // Preço da Meta no Brasil por mensagem entregue (tabela em reais, out/2026).
 const WA_PRECO={MARKETING:0.3217,UTILITY:0.035};
 const waPreco=k=>WA_PRECO[k]||WA_PRECO.MARKETING;
@@ -1255,10 +1255,10 @@ async function waCarregar(soLista){
   }catch(e){if(/wa_conversas|does not exist|não existe/i.test(String(e.message||'')))WA.ok=false;else throw e}
   if(sb&&WA.st===null){try{const{data,error}=await sb.rpc('whatsapp_status');WA.st=error?{}:(data||{})}catch(e){WA.st={}}}
 }
-async function waFn(body){
+async function waFn(body,fn){
   if(DEMO)throw new Error('Modo de exemplo: nada foi enviado.');
   if(!sb)throw new Error('Para responder, abra o CRM pelo app próprio (aguiardistribuicao.com.br/crm) com seu e-mail e senha.');
-  const{data,error}=await sb.functions.invoke('whatsapp',{body});
+  const{data,error}=await sb.functions.invoke(fn||'whatsapp',{body});
   if(error){let m=error.message;try{const j=await error.context.json();m=j.erro||m}catch(x){}throw new Error(m)}
   if(data&&data.erro)throw new Error(data.erro);return data;
 }
@@ -1524,13 +1524,17 @@ async function waResolver(c){const novo=c.status==='resolvida'?'aberta':'resolvi
 async function waMods(criar){
   if(DEMO){const t={aguiar_retorno:'Olá, {{1}}! Aqui é da Aguiar Representações. Você falou com a gente sobre {{2}} e queremos concluir o seu atendimento. Pode responder por aqui?',aguiar_cobranca:'Olá, {{1}}! Lembrete da Aguiar Representações: a sua conta de {{2}} vence em {{3}}. Se já pagou, desconsidere esta mensagem.',aguiar_reposicao:'Olá, {{1}}! Aqui é da Aguiar Representações. Como está o seu estoque de doces e biscoitos?'};
     WA.mods=Object.entries(t).map(([nome,texto],i)=>({nome,texto,idioma:'pt_BR',status:i===2?'PENDING':'APPROVED',categoria:i===2?'MARKETING':'UTILITY',botoes:i===2?['Ver o site']:[]}));WA.modFaltam=[];return{erros:[]}}
-  const r=await waFn({acao:'modelos',criar:!!criar});WA.mods=(r.modelos||[]).filter(m=>m.idioma==='pt_BR');WA.modFaltam=r.faltam||[];return r}
+  const r=await waFn({criar:!!criar},'whatsapp-modelos');WA.mods=(r.modelos||[]).filter(m=>m.idioma==='pt_BR');WA.modFaltam=r.faltam||[];return r}
 const waModSt=m=>m.status==='APPROVED'?'<span class="tag ok">aprovado</span>':m.status==='REJECTED'?'<span class="tag bad">reprovado</span>':['PENDING','IN_APPEAL'].includes(m.status)?'<span class="tag" style="color:var(--warn)">em análise</span>':`<span class="tag bad">${m.status==='PAUSED'?'pausado pela Meta':'indisponível'}</span>`;
 // O que já dá para preencher sozinho: nome, pedido, conta em aberto e bairro do cliente.
 function waModAuto(nome,c){const cli=c&&c.cliente_id&&cliPor(c.cliente_id),p=c&&waPedido(c);
   const ped=p&&p.numero?String(p.numero):'',ent=p&&p.entrega_prevista?fd(p.entrega_prevista):'';
   const ab=cli?S.fin.filter(f=>f.tipo==='receber'&&f.cliente_id===cli.id&&aberto(f)&&f.vencimento).sort((a,b)=>a.vencimento.localeCompare(b.vencimento)):[];
   const x=nome==='aguiar_conta_vencida'?ab.find(f=>f.vencimento<hoje()):ab.find(f=>f.vencimento>=hoje());
+  const vp=p&&+p.total?brl(p.total):'';
+  if(nome==='aguiar_pedido_confirmado')return[ped,vp,ent];
+  if(nome==='aguiar_aguardando_pagamento')return[ped,vp];
+  if(/item_em_falta|nota_fiscal/.test(nome))return[ped];
   if(/entrega/.test(nome))return[ped,nome==='aguiar_entrega'?ent:''];
   if(/cobranca|vencida/.test(nome))return x?[brl(x.valor),fd(x.vencimento)]:[];
   if(nome==='aguiar_rota_no_bairro')return[cli&&cli.bairro||''];
@@ -1540,7 +1544,7 @@ async function waModelo(c,telefone){const nomeC=c?waNome(c):'';
   const M=WA.mods.filter(m=>m.status==='APPROVED'&&m.texto);
   if(!M.length){toast(WA.mods.some(m=>m.status==='PENDING')?'Os modelos ainda estão em análise na Meta. Tente de novo mais tarde.':'Nenhum modelo aprovado. Crie os modelos no quadro "Mensagens depois das 24 h", mais abaixo.',7000);return}
   abrirDlg(`${cab('Enviar modelo aprovado',c?esc(nomeC)+' · '+esc(waTel(c.telefone)):esc(waTel(telefone)))}<div class="in">
-    <label for="waMN">Mensagem</label><select id="waMN">${M.map((m,i)=>`<option value="${i}">${esc(waModNome(m.nome))} · ${waReal(waPreco(m.categoria))}</option>`).join('')}</select>
+    <label for="waMN">Mensagem</label><select id="waMN">${[['UTILITY','Avisos'],['MARKETING','Promoções']].map(([k,t])=>{const o=M.map((m,i)=>(m.categoria==='UTILITY')===(k==='UTILITY')?`<option value="${i}">${esc(waModNome(m.nome))} · ${waReal(waPreco(m.categoria))}</option>`:'').join('');return o?`<optgroup label="${t}">${o}</optgroup>`:''}).join('')}</select>
     <div id="waMV"></div><label>Prévia</label><div class="card" id="waMP" style="white-space:pre-wrap"></div>
     <p class="note" id="waMC"></p>
     <div class="row" style="margin-top:12px"><button class="btn pri" id="waMOk"><i class="ti ti-send" aria-hidden="true"></i>Enviar</button></div></div>`);
@@ -1638,7 +1642,7 @@ function waBoxResp(){const b=$('waRespBox');if(!b)return;const R=waCfg(),P=R.pag
   b.innerHTML=`<h3>Mensagens depois das 24 h (modelos)</h3>
     <p class="note">Quando passa de 24 h sem o cliente escrever, a Meta só deixa mandar uma mensagem aprovada por ela. <b>Aviso</b> (entrega, conta, retorno) custa <b>R$ 0,035</b>; <b>promoção</b> custa <b>R$ 0,32</b>. Só cobra a que for entregue, e quem decide aviso ou promoção é a Meta.</p>
     <p class="note">${on?`<span class="tag ok">ligado</span> até ${+P.limite||0} por mês`:'<span class="tag">desligado</span>'}</p>
-    ${WA.mods?(l.length?`<ul class="mlist">${l.map(m=>`<li><span><b style="color:var(--ink)">${esc(waModNome(m.nome))}</b> <small>${m.categoria==='UTILITY'?'aviso':'promoção'} · ${waReal(waPreco(m.categoria))}</small><br>${esc(m.texto)}${m.status==='REJECTED'&&m.motivo&&m.motivo!=='NONE'?`<br><small style="color:var(--bad)">Motivo da Meta: ${esc(m.motivo)}</small>`:''}</span><span style="flex:none;align-self:flex-start">${waModSt(m)}</span></li>`).join('')}</ul>`:'<p class="sub">Nenhum modelo criado ainda.</p>'):`<p class="sub" id="waModMsg">${sb||DEMO?'Conferindo os modelos na Meta…':'Abra o CRM pelo app próprio para ver os modelos.'}</p>`}
+    ${WA.mods?(l.length?[['UTILITY','Avisos'],['MARKETING','Promoções']].map(([k,t])=>{const g=l.filter(m=>(m.categoria==='UTILITY')===(k==='UTILITY'));const ok=g.filter(m=>m.status==='APPROVED').length;return g.length?`<details><summary class="lnk" style="margin:8px 0"><b>${t}</b>: ${g.length} (${ok} ${ok===1?'aprovado':'aprovados'})</summary><ul class="mlist">${g.map(m=>`<li><span><b style="color:var(--ink)">${esc(waModNome(m.nome))}</b> <small>${m.categoria==='UTILITY'?'aviso':'promoção'} · ${waReal(waPreco(m.categoria))}</small><br>${esc(m.texto)}${m.status==='REJECTED'&&m.motivo&&m.motivo!=='NONE'?`<br><small style="color:var(--bad)">Motivo da Meta: ${esc(m.motivo)}</small>`:''}</span><span style="flex:none;align-self:flex-start">${waModSt(m)}</span></li>`).join('')}</ul></details>`:''}).join(''):'<p class="sub">Nenhum modelo criado ainda.</p>'):`<p class="sub" id="waModMsg">${sb||DEMO?'Conferindo os modelos na Meta…':'Abra o CRM pelo app próprio para ver os modelos.'}</p>`}
     ${sb||DEMO?`<div class="row" style="margin-top:10px;gap:8px">${!on||falta?`<button class="btn pri" id="waModCria" type="button">${on?`Criar os ${falta} que faltam`:'Criar modelos e ligar (até 30 por mês)'}</button>`:''}<button class="btn" id="waModVer" type="button">Atualizar situação</button></div>
     ${on?'':'<p class="note">Criar os modelos é grátis. Com 30 por mês, o gasto máximo é R$ 9,65. Nada é enviado sozinho: cada mensagem sai só quando você manda.</p>'}`:''}
     <h3 style="margin-top:16px">Respostas prontas</h3><p class="note">Aparecem como botões em cima da caixa de texto (dentro das 24 h).</p>
