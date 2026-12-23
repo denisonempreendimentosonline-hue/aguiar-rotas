@@ -128,3 +128,10 @@ Se uma peça não passar depois de duas tentativas, troque a ideia. Se algo esse
 ## Limites
 
 Só mexe em `tools/social/roteiros/`, `tools/social/linkedin-fila.json` e `midia/insta/auto/`, e só cria posts novos no Instagram e na página da empresa no LinkedIn. Não apaga nem altera post já agendado, não responde comentário ou direct, não mexe no banco, na loja, na Rota nem no CRM.
+
+## Limite do Metricool grátis (achado em 23/12/2026)
+
+- A ajuda oficial do Metricool diz: no plano grátis só **20 publicações por mês** saem, contando cada rede; o resto fica agendado e **não publica**. Não diz se story conta: considerar que conta, até ver o contador no planejador.
+- Dezembro/2026 tem 22 (12 já saíram até 23/12 às 16h), janeiro tem 43, fevereiro tem 20 só até o dia 13. O plano da conta ainda não foi confirmado com o Denison.
+- Não agendar mais nada além de 20 por mês no Metricool enquanto isso não for resolvido. Na rodada de segunda, conferir se algum post venceu sem ser publicado.
+- Facebook: material em `midia/facebook/`. A página é criada pelo Denison.
