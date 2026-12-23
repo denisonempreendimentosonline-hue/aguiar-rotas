@@ -29,6 +29,7 @@ async function confere(){
     const h=(p.legenda.match(/#[\p{L}\d_]+/gu)||[]).length;if(h<3||h>6)e(h+' hashtags: use de 3 a 6');
     if(p.legenda.length>900)e('legenda longa demais');
     if(/R\$|\bpre[çc]o de custo|promo[çc][ãa]o|gr[áa]tis|desconto|menor pre[çc]o|garantid/i.test(tudo))e('fala de preço, promoção ou promessa: não pode');
+    if(/\bnatal|natalin|papai noel|🎄|🎅/i.test(tudo))e('não citar Natal (decisão do Denison): use "boas festas"');
     if(/voa(?! alto)|350 ?g/i.test(tudo))e('slogan incompleto ("que voa alto") ou peso errado');
     for(const f of new Set(tela.flatMap(d=>[...(d.fotos||[]),...(d.opcoes||[]).map(o=>o.foto).filter(Boolean)]))){
       const x=at.get(f);if(!x)e(`foto "${f}" não é de produto ativo no site`);else if(x.disponivel===false)avisos.push(`${p.id}: ${x.nome} está em falta hoje`);
