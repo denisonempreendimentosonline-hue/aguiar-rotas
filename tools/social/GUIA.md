@@ -49,9 +49,11 @@ O mesmo assunto só pode sair nas duas se o ângulo for outro. O gerador recusa 
 
 Conta nova: não aumentar a quantidade. Data comemorativa fora desses dias **substitui** o post mais próximo da semana.
 
+**Limite: 20 publicações por mês no Metricool, feed + stories.** Os stories desta tabela só entram no que sobrar (ver "Limite do Metricool grátis").
+
 **Quiz do Titi (quinta):** story às 12h com a pergunta e outro às 18h30 com a resposta. A cada duas semanas, o Reels de quarta também é um quiz. Ver a seção do quiz.
 
-**Meme na terça:** story às 12h. Já agendados até 09/02/2027.
+**Meme na terça:** story às 12h. Pelo limite do Metricool, só 26/01 e 09/02 estão ativos.
 
 **Como fazer meme bom:** campo `meme` com 2 quadros (expectativa × realidade, "o que eu digo × o que acontece", antes × depois). Uma cena que o comerciante ou o cliente do mercadinho vive de verdade, frase curta, virada no segundo quadro. A graça é com a situação ou com o Titi, **nunca** com o cliente, o pobre, o fiado de alguém, sotaque, corpo, religião, política ou futebol de um time só. Nada de imagem de famoso, novela, filme ou meme da internet (direito de imagem e autoral): só o Titi e as nossas fotos. Se precisar explicar, troque.
 
@@ -70,7 +72,7 @@ Conta nova: não aumentar a quantidade. Data comemorativa fora desses dias **sub
 - As perguntas vêm de `QZ`, em `loja/quiz.js` (pergunta, opções com a certa em primeiro, explicação). **Embaralhe** as opções e use 3 ou 4, curtas. Não use a do Natal nem a do pedido mínimo (tem preço). Pode criar outras no mesmo estilo, com fato conferido.
 - Pergunta: `selo` "QUIZ DO TITI", `opcoes`. Resposta: as mesmas opções, na mesma ordem, com `certa` e `mostra:true`, mais a explicação em `texto`.
 - Convite: "Jogue o quiz completo no site: link na bio".
-- Os stories de quiz já agendados vão até 11/02/2027.
+- Pelo limite do Metricool, só os quizzes de 14/01 e 04/02 estão ativos; os outros são rascunhos prontos.
 - O adesivo de quiz do Instagram não funciona em post agendado: a pessoa responde pelo direct do story.
 - Não repetir a mesma pergunta na mesma rede antes de 90 dias.
 
@@ -129,9 +131,19 @@ Se uma peça não passar depois de duas tentativas, troque a ideia. Se algo esse
 
 Só mexe em `tools/social/roteiros/`, `tools/social/linkedin-fila.json` e `midia/insta/auto/`, e só cria posts novos no Instagram e na página da empresa no LinkedIn. Não apaga nem altera post já agendado, não responde comentário ou direct, não mexe no banco, na loja, na Rota nem no CRM.
 
-## Limite do Metricool grátis (achado em 23/12/2026)
+## Limite do Metricool grátis: 20 publicações por mês (confirmado com o Denison em 23/12/2026)
 
-- A ajuda oficial do Metricool diz: no plano grátis só **20 publicações por mês** saem, contando cada rede; o resto fica agendado e **não publica**. Não diz se story conta: considerar que conta, até ver o contador no planejador.
-- Dezembro/2026 tem 22 (12 já saíram até 23/12 às 16h), janeiro tem 43, fevereiro tem 20 só até o dia 13. O plano da conta ainda não foi confirmado com o Denison.
-- Não agendar mais nada além de 20 por mês no Metricool enquanto isso não for resolvido. Na rodada de segunda, conferir se algum post venceu sem ser publicado.
-- Facebook: material em `midia/facebook/`. A página é criada pelo Denison.
+O plano é o grátis e continua grátis. Só **20 publicações por mês** saem, contando cada rede; as que passam disso ficam agendadas e **não publicam**. A ajuda deles não diz se story conta: tratar como se contasse.
+
+- **Metricool é só para o Instagram.** O Facebook e o LinkedIn saem pelo Zapier e não entram nessa conta. Nunca pôr `facebook` nos `providers` do Metricool.
+- **Antes de agendar, conte o mês:** feed + stories, publicados e agendados, sem os rascunhos (`draft:true`). O total não pode passar de 20.
+- **Feed primeiro:** 4 por semana (17 ou 18 no mês). O que sobra, 2 ou 3, vai para story: um par de quiz e, se couber, um meme. **Story de aviso do post não se faz mais.** Isso vale por cima da tabela de ritmo e das seções de quiz e meme.
+- Em 23/12 viraram rascunho 34 stories (2 em dezembro, 23 em janeiro, 9 em fevereiro). Continuam no planejador com arte e data, e servem para reaproveitar. Ativos: janeiro 20 (17 no feed, quiz 14/01, meme 26/01), fevereiro 11 até o dia 13 (8 no feed, quiz 04/02, meme 09/02). Para a segunda metade de fevereiro cabem mais 9: 8 no feed e 1 story.
+- Na rodada de segunda, conferir se algum post venceu sem ser publicado.
+
+## Facebook (em preparação)
+
+- Material da página em `midia/facebook/`. O Denison cria a página e conecta no Zapier (`FacebookV2CLIAPI`, ações já ligadas em 23/12, falta o login dele). Aceita foto, até 10 fotos no mesmo post e vídeo.
+- Plano: os mesmos posts do feed do Instagram, trocando "link na bio" por aguiardistribuicao.com.br, sem gastar o limite do Metricool. O Zapier publica na hora, então precisa de fila e tarefa próprias, como o LinkedIn.
+- Zapier: a partir de 05/01/2027 cada chamada gasta 1 tarefa; depois de 07/01 o plano grátis dá 100 por mês. Previsão: cerca de 18 do Facebook e 9 do LinkedIn, mais as consultas.
+- Enquanto a página não existir, não fazer nada para o Facebook.
