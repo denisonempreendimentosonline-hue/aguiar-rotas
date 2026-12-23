@@ -19,6 +19,15 @@ const erroMeta = (j: any) => {
   return (e.error_user_msg || e.message || "A Meta recusou") + (e.code ? ` (código ${e.code})` : "");
 };
 
+// Envio pelo servidor, sem o CRM aberto (autorizado pelo Denison em 23/12): chave de uso único no cabeçalho x-rotina.
+// O banco guarda só o SHA-256 dela em config id 'whatsapp-rotina' {hash, ate}; a linha é apagada ao usar.
+async function rotina(chave: string) {
+  if (chave.length < 40) return false;
+  const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(chave)))].map((x) => x.toString(16).padStart(2, "0")).join("");
+  const { data } = await sb.from("config").delete().eq("id", "whatsapp-rotina").eq("data->>hash", h).select("data");
+  return !!data?.length && Date.parse(data[0].data?.ate) > Date.now();
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -26,7 +35,7 @@ Deno.serve(async (req) => {
     const { data: user } = jwt ? await sb.auth.getUser(jwt) : { data: null as any };
     const email = String(user?.user?.email || "").toLowerCase();
     const { data: aut } = email ? await sb.from("usuarios").select("email").ilike("email", email.replace(/[%_\\]/g, "\\$&")).maybeSingle() : { data: null };
-    if (!aut) return json({ erro: "acesso negado" }, 403);
+    if (!aut && !(await rotina(req.headers.get("x-rotina") || ""))) return json({ erro: "acesso negado" }, 403);
 
     const body = await req.json().catch(() => ({}));
     const { data: seg } = await sb.rpc("whatsapp_segredos");
