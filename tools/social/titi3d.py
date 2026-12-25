@@ -204,9 +204,10 @@ antes = set(bpy.data.objects); HZ = 0
 # ---------- expressão de cada pose ----------
 # baixo/cima = pálpebras (altura no meio, altura nos cantos; -1 a 1, None = sem); sob = sobrancelha (sobe no meio do rosto, sobe na ponta, arco)
 # olhar = desvio da pupila; pup = tamanho; ab = bico aberto; boch = bochecha
+FESTA = dict(arco=True, baixo=None, cima=None, sob=(.10, -.05, .05), olhar=(0, 0), pup=1, ab=.24, boch=.04)
 EXP = {'oi': dict(baixo=(-.34, -.80), cima=None, sob=(.055, -.05, .03), olhar=(0, .01), pup=1.08, ab=.11, boch=.03),
        'ideia': dict(baixo=None, cima=None, sob=(.10, -.03, .045), olhar=(-.035, .045), pup=1, ab=.07, boch=0),
-       'festa': dict(baixo=(.27, -.62), cima=(.74, -.26), sob=(.115, -.06, .05), olhar=(0, .085), pup=1.34, ab=.27, boch=.06)}[POSE]
+       'festa': FESTA}[POSE]
 cab = massa('cabeca', [*([((sx*.335, -.36, -.20+EXP['boch']), (.215, .22+EXP['boch'], .165), (0, 0, 0)) for sx in (-1, 1)] if EXP['boch'] else []), ((0, .04, .04), (.60, .62, .56), (0, 0, 0)), ((0, -.34, -.06), (.36, .34, .32), (0, 0, 0)), ((0, .12, -.36), (.50, .48, .40), (0, 0, 0)),
     ((.30, -.20, -.20), (.27, .30, .25), (0, 0, 0)), ((-.30, -.20, -.20), (.27, .30, .25), (0, 0, 0))], BRANCO, .03, 12)
 def palpebra(f, curva, sinal):
@@ -237,6 +238,13 @@ for sx in (-1, 1):
     c = Vector((sx*.272, -.452, .060)); q = Vector((sx*.60, -1, .02)).normalized(); rot = q.to_track_quat('-Y', 'Z').to_euler()
     f = lambda dx, dz, pr: c+Matrix.Rotation(rot.z, 3, 'Z') @ Vector((dx, -pr, dz))
     ox = -sx*.022+EXP['olhar'][0]; oz = EXP['olhar'][1]
+    if EXP.get('arco'):  # olho fechado de quem ri: um arco limpo sobre a pálpebra branca
+        esfera('palp', f(0, 0, 0), (.200, .150, .205), BRANCO, rot); q = []; n = 21
+        pt = lambda u: f(sx*.022+.150*u, -.050+.125*(1-u*u), .150*math.sqrt(max(0, 1-((sx*.022+.150*u)/.200)**2-((-.050+.125*(1-u*u))/.205)**2))+.006)
+        for i in range(n):
+            u = -1+2*i/(n-1); t = (pt(min(1, u+.05))-pt(max(-1, u-.05))).normalized(); fr = (f(0, 0, 1)-f(0, 0, 0)).normalized(); rr = .034*(.45+.55*math.sin(math.pi*i/(n-1)))
+            q.append((pt(u), fr, t.cross(fr), rr*.7, rr))
+        tubo('arco', q, GARRA, 16, 2); continue
     esfera('orla', f(0, 0, -.01), (.202, .122, .222), GARRA, rot); esfera('olho', f(0, 0, .012), (.196, .134, .216), ESC, rot)
     esfera('iris', f(ox*.8, oz*.8, .052), (.160, .104, .178), MEL, rot); esfera('pup', f(ox, oz, .086), (.118*EXP['pup'], .080, .134*EXP['pup']), PUP, rot)
     esfera('b1', f(ox-.045, .062+oz*.6, .150), (.046, .020, .052), LUZ, rot, 24); esfera('b2', f(ox+.045, -.050, .150), (.016, .012, .017), LUZ, rot, 24)
