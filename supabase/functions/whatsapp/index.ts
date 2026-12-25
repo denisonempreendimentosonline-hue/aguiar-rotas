@@ -150,6 +150,18 @@ async function webhook(body: any) {
 // mensagem que ele não entende mostra o menu de novo. Só fica quieto quando o cliente pede atendente.
 const SITE = "https://aguiardistribuicao.com.br/loja/";
 const PDF = "https://aguiardistribuicao.com.br/loja/catalogo-aguiar.pdf";
+// 23/12: a Meta guarda uma cópia do arquivo pelo endereço e mandava o PDF antigo (capa em branco no celular).
+// Cada versão publicada vai com endereço próprio (?v=<etag>) e nome com a data do envio.
+async function docCatalogo() {
+  let v = new Date().toISOString().slice(0, 13).replace(/\D/g, ""); // reserva: muda a cada hora
+  try {
+    const h = await fetch(PDF, { method: "HEAD", signal: AbortSignal.timeout(4000) });
+    const e = (h.headers.get("etag") || "").replace(/^W\//, "").replace(/[^a-z0-9]/gi, "");
+    if (h.ok && e) v = e;
+  } catch (e) { console.error("etag do catálogo", e); }
+  const dia = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10).split("-").reverse().join("-");
+  return { type: "document", document: { link: `${PDF}?v=${v}`, filename: `Catálogo Aguiar ${dia}.pdf`, caption: "Catálogo Aguiar · toque em um produto para ver no site" } };
+}
 const DIAS = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 const semAcento = (t: string) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
   .replace(/nossa senhora|nossa sra\.?|n\.? ?sra\.?/g, "n sra ").replace(/conjunto|conj\.?/g, "conj ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
@@ -223,7 +235,8 @@ function intencao(m: any, x: { tipo: string; texto: string | null }) {
   if (/^(sim|s|quero|pode|claro|isso|aham|uhum)\b/.test(t)) return "sim";
   if (/^(nao|nada)\b|\b(obrigad|valeu|tudo certo|so isso|era so isso)/.test(t)) return "nao";
   if (/^(ah |a |hum )?(otimo|beleza|blz|show|perfeito|massa|ok|certo|entendi|top|legal)\b/.test(t) && t.split(" ").length <= 4) return "nao";
-  if (/\bsite\b|comprar|compra|pedido|preco|valor|custa|quanto|catalogo|produto/.test(t)) return "site";
+  if (/\bcatalogo\b/.test(t)) return "catalogo";
+  if (/\bsite\b|comprar|compra|pedido|preco|valor|custa|quanto|produto/.test(t)) return "site";
   if (/entrega|\brota\b|que dia|qual dia|passa (no|na|aqui|ai)|bairro/.test(t)) return "bairro";
   return "";
 }
@@ -272,7 +285,7 @@ async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }
   if ((!etapa || !recente(20)) && !m.interactive) {
     const saud = `Olá${primeiro ? ", " + primeiro : ""}! 👋 Aqui é a *Aguiar Representações*, distribuidora de doces e biscoitos no atacado em Aracaju e região.\n\nTe mandei o nosso *catálogo* aqui embaixo. As compras são feitas pelo site, com Pix ou cartão: ${SITE}`;
     await mandaRobo(conv, c, txt(saud), "text", saud);
-    await mandaRobo(conv, c, { type: "document", document: { link: PDF, filename: "Catálogo Aguiar Representações.pdf", caption: "Catálogo Aguiar · toque em um produto para ver no site" } }, "document", "Robô: catálogo em PDF");
+    await mandaRobo(conv, c, await docCatalogo(), "document", "Robô: catálogo em PDF");
     await mandaRobo(conv, c, menu(), "interactive", "Robô: opções (Comprar no site · Dia da entrega · Falar com atendente)");
     await etapaRobo(conv, "boas");
     return true;
@@ -299,6 +312,11 @@ async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }
     return true;
   }
 
+  if (quer === "catalogo") { // pediu o catálogo de novo: manda o PDF atual
+    await mandaRobo(conv, c, await docCatalogo(), "document", "Robô: catálogo em PDF");
+    await perguntaMais();
+    return true;
+  }
   if (quer === "site") {
     await mandaRobo(conv, c, txt(`Ótimo! É só entrar no nosso site, escolher os produtos e pagar por Pix ou cartão de crédito:\n${SITE}\n\nLá você vê os preços de varejo e atacado e o estoque de cada produto. Pedido mínimo de R$ 100, e a gente entrega no dia da rota do seu bairro. 🚚`, true), "text", "Robô: link do site");
     await perguntaMais();
