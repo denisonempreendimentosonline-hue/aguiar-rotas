@@ -283,7 +283,7 @@ async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }
 
   // Primeira mensagem (ou passou de 20 h): boas-vindas completas, com o catálogo (vale para qualquer texto, até "quanto custa?").
   if ((!etapa || !recente(20)) && !m.interactive) {
-    const saud = `Olá${primeiro ? ", " + primeiro : ""}! 👋 Aqui é a *Aguiar Representações*, distribuidora de doces e biscoitos no atacado em Aracaju e região.\n\nTe mandei o nosso *catálogo* aqui embaixo. As compras são feitas pelo site, com Pix ou cartão: ${SITE}`;
+    const saud = `Olá${primeiro ? ", " + primeiro : ""}! 👋 Aqui é a *Aguiar Representações*, distribuidora de doces e biscoitos em Aracaju e região.\n\nTe mandei o nosso *catálogo* aqui embaixo. As compras são feitas pelo site, com Pix ou cartão: ${SITE}`;
     await mandaRobo(conv, c, txt(saud), "text", saud);
     await mandaRobo(conv, c, await docCatalogo(), "document", "Robô: catálogo em PDF");
     await mandaRobo(conv, c, menu(), "interactive", "Robô: opções (Comprar no site · Dia da entrega · Falar com atendente)");
@@ -318,7 +318,7 @@ async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }
     return true;
   }
   if (quer === "site") {
-    await mandaRobo(conv, c, txt(`Ótimo! É só entrar no nosso site, escolher os produtos e pagar por Pix ou cartão de crédito:\n${SITE}\n\nLá você vê os preços de varejo e atacado e o estoque de cada produto. Pedido mínimo de R$ 100, e a gente entrega no dia da rota do seu bairro. 🚚`, true), "text", "Robô: link do site");
+    await mandaRobo(conv, c, txt(`Ótimo! É só entrar no nosso site, escolher os produtos e pagar por Pix ou cartão de crédito:\n${SITE}\n\nLá você vê os preços e o estoque de cada produto. Pedido mínimo de R$ 100, e a gente entrega no dia da rota do seu bairro. 🚚`, true), "text", "Robô: link do site");
     await perguntaMais();
     return true;
   }

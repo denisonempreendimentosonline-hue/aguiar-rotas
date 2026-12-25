@@ -74,3 +74,9 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 "Aguiar · novas oportunidades (a cada 5 dias)": roda às 19h23 (horário de Brasília) a cada 5 dias e procura novos distribuidores e fornecedores para a tabela `crm_distribuidores`. Foi criada no claude.ai e não existe no Claude Code.
 
 Detalhes do banco: `docs/banco.md`.
+
+## Fim do atacado (25/12/2026)
+- Decisão do Denison: "não vamos trabalhar mais com atacado, só varejo", mantendo os preços de varejo de hoje. Substitui a regra de 15/12 (6 unidades, 10%).
+- Banco: `preco_atacado` e `atacado_min` vazios em `crm_produtos`. Valores antigos em `config` id `backup-atacado-2026-12-25`. As colunas, a view `loja_produtos` e a função `loja_criar_pedido` não mudaram: com os campos vazios, o servidor cobra sempre o varejo.
+- Saiu da loja, do quiz, da abertura, da Rota, do CRM (cadastro, lista e catálogo por mensagem), do robô, do feed da Meta e do catálogo em PDF.
+- O desconto dado à mão pelo Vlamir na Rota ("Houve desconto ou acréscimo?") continua.

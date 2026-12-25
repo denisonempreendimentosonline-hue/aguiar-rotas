@@ -142,10 +142,13 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Grava em `rotas[data].ordem` (o mesmo de sempre), então vale **só para aquela data**; o Google Maps e a "próxima" seguem a ordem nova. "Voltar para a ordem do app" desfaz sem mexer em quem foi incluído ou tirado.
 - Durante o arraste, `render()` não redesenha (`arr`/`arrRender`) e quem muda de lugar no HTML são as outras paradas: mover a arrastada faz o celular soltar o toque.
 
-## Dias livres: feriado, sábado e domingo (Rota 38 e CRM v32, 25/12)
+## Dias livres: feriado, sábado e domingo (Rota 39 e CRM v33, 25/12)
 - Pedido do Denison: feriado, sábado e domingo sem nenhum cliente na rota, "deixar livre". `livre(iso)` em `rota/app.js`; vale de 26/12/2026 em diante, para não mexer no histórico.
 - Feriados em `config geral.feriados` = `{'AAAA-MM-DD': 'nome'}` (cópia em `docs/feriados.json`): nacionais, 08/07 (Sergipe) e os de Aracaju (17/03, Corpus Christi, 24/06, 08/12). **Vai até 12/2028: completar depois.** Carnaval não é feriado por lei e ficou de fora.
 - O Vlamir muda sozinho: "Folga neste dia" grava o dia na lista; "Vou trabalhar neste dia" grava `false`.
 - Os clientes do dia livre **não são remanejados**: ficam para a próxima passagem do ciclo, e o quadro do dia mostra a data. Incluir alguém à mão ou "Trocar região" continua funcionando em dia livre.
 - Também pulam dia livre: remarcar entrega, dias da prospecção, previsão de gasolina do mês e dias úteis da meta no CRM.
 - **Loja e robô:** `supabase/migrations/20261226_dias_livres.sql` (`rota_livre()`), testada com rollback em 25/12, **ainda NÃO aplicada: depende do OK do Denison**.
+
+## Versão 38 (25/12): só varejo
+- `precoPara()` devolve sempre o preço de varejo, em qualquer quantidade, mesmo com produtos antigos guardados no celular.

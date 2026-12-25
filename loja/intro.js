@@ -117,7 +117,7 @@
     el.style.setProperty('--r',r+'px');
     let est='';for(let k=0;k<40;k++)est+=`<i style="left:${(Math.random()*100).toFixed(1)}%;top:${(Math.random()*100).toFixed(1)}%;animation-delay:${(Math.random()*2.4).toFixed(2)}s"></i>`;
     el.innerHTML=`<div class="ceu">${est}</div><div class="voo">${ave}</div><div class="flash"></div>
-<div class="marca"><div class="med"><img src="logo-medalha.jpg" alt="Aguiar Representações"></div><div class="slg">Doces e biscoitos no atacado<br>Aracaju e região</div></div>
+<div class="marca"><div class="med"><img src="logo-medalha.jpg" alt="Aguiar Representações"></div><div class="slg">Doces e biscoitos para o seu comércio<br>Aracaju e região</div></div>
 <div class="ctl"><button type="button" data-pula>Entrar no site ›</button></div>`;
     document.body.appendChild(el);document.documentElement.style.overflow='hidden';
     try{localStorage.setItem(CH,new Date().toISOString())}catch(e){}

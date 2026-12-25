@@ -41,3 +41,7 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - No webhook, depois do robô: `avisar()` manda para `todas` sempre e para `atendente` só quando o robô não resolveu (pediu atendente, bairro não achado, conversa com a equipe). Título "💬 Nome" ou "🙋 Nome pediu atendente", texto da mensagem e `n` = pendentes (mesma regra do filtro Pendentes).
 - CRM: quadro `#waPushBox` embaixo das conversas, logo acima de "Ligar o WhatsApp" (21/12, pedido do Denison: no topo atrapalhava; cache `aguiar-crm-v24`) ("Ligar avisos", escolha Toda mensagem nova / Só quando pedir atendente, "Mandar aviso de teste" = ação `push_teste`, "Desligar"). `crm/sw.js` mostra o aviso (ícone `icon-192.png`, selo branco `badge-96.png`) e põe o número no ícone (`setAppBadge`); tocar no aviso abre a conversa (`?conv=<id>#atend` ou `postMessage`). O CRM também atualiza o número no ícone ao carregar as conversas (`pushBadge()`).
 - **iPhone:** só funciona com o CRM instalado na tela de início (iOS 16.4+). Android: Chrome.
+
+## Só varejo (25/12)
+- O modelo `aguiar_preco_atacado` saiu da lista oficial e o CRM o esconde (`waMods`). Ele continua cadastrado na Meta: apagar lá é opcional, no Gerenciador do WhatsApp.
+- Textos do robô e feed `catalogo-meta` sem atacado (funções republicadas).
