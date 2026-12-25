@@ -13,6 +13,59 @@ Caderno do Heitor (agente `aguiar-pesquisa`). Cada descoberta leva fonte e data.
 - Hotéis e pousadas: porção para o café da manhã, frigobar e mimo de quarto. É sugestão, ainda sem dado.
 - Página com o resumo: https://claude.ai/artifact/TdquGibiLV5PnqnMUHhrPZ
 
+## Amendoim salgado e castanha de caju em porção (25/12/2026)
+**Resposta: testar pequeno, e só depois da cotação.** Começar pelo **pacote fechado de 1 kg de amendoim (salgado e japonês)** para bar, lanchonete e restaurante. Saquinho de 24 a 30 g: agora não. Castanha: só por encomenda, em pacote de 50 a 100 g, para pousada, hotel e presente. Ninguém foi contatado.
+
+Nota pela tabela do `tools/pesquisa/GUIA.md` (0 a 16; nota provisória, com itens por confirmar): amendoim 1 kg **11**, castanha em pacote pequeno **9**, saquinho de amendoim **7**. O pacote de 1 kg chega a 12 ("testar") se o fornecedor confirmar validade de 90 dias ou mais.
+
+### Procura
+- **Sergipe:** não foi encontrado número de consumo de amendoim ou castanha no estado. Indícios: 3.886 t de amendoim colhidas em 2024, com Itabaiana em 1º (IBGE, via [Agrolink](http://www.agrolink.com.br/culturas/amendoim/estatistica/se)); boa parte dos perímetros irrigados vai para **cozimento**, que concorre com o torrado ([Coderse, 01/12/2025](https://coderse.se.gov.br/perimetros-irrigados-do-governo-de-sergipe-garantem-producao-de-amendoim-durante-todo-o-ano)). O Carrilho (Itabaiana) beneficia cerca de 30 t de castanha por mês, com matéria-prima de BA, PI e CE ([Sebrae, arquivo de nov/2025](https://datasebrae.com.br/wp-content/uploads/2025/11/12_DIAGNOSTICO-IG_SE_CASTANHA-CAJU-CARRILHO.pdf)).
+- **Verão 2027:** hotéis e bares otimistas ([Sergipe Trade Tour, 21/12/2026](http://sergipetradetour.com.br/noticias/Sergipe-reune-atrativos-que-fazem-do-estado-excelente-opcao-de-lazer-durante-o-verao/1135)), mas o Réveillon público da Orla e o Verão Caju foram cancelados pela crise hídrica ([Gazeta Capital, 01/12/2026](https://www.gazetacapital.com/post/reveillon-aracaju-2027-vai-ter-festa-na-orla-veja-o-que-ja-se-sabe-sobre-festas-e-ingressos)).
+- **Nordeste:** não foi encontrado dado de consumo só da região.
+- **Brasil:** cerca de 1,1 kg por pessoa ao ano ([Correio Braziliense, 19/09/2025](https://www.correiobraziliense.com.br/economia/2025/09/7252538-amendoim-tem-safra-historica-no-brasil-em-2025.html)); o ITAL usa 1,6 kg em 2022, contra média mundial de 6,3 kg ([ITAL](https://ital.agricultura.sp.gov.br/documento/amendoim)). Amendoim salgado vendeu 86% mais nos dias de jogo do Brasil na Copa de 2022 ([Scanntech, via ABIA, 2026](https://abia.org.br/noticias/copa-do-mundo-deve-impactar-varejo-alimentar-brasileiro-com-alta-no-ticket-medio-e-fluxo-em-loja-kit-churrasco-teve-maior-crescimento-em-campeonatos-passados)). Contra: o volume de amendoim caiu na festa junina de 2025 ([Scanntech, 05/02/2026](https://www.scanntech.com.br/app/uploads/2026/02/2026-02-05-Radar-Scanntech-Sazonal-Festa-JuninaV2.pdf)).
+- **Matéria-prima:** amendoim barato ao produtor, mas a safra 2026/27 deve cair 10,4% ([Scot/Conab, 10/11/2026](https://www.scotconsultoria.com.br/noticias/cartas/61083/carta-graos-e-agricultura-oferta-menor-e-cotacoes-baixas-pressionam-o-mercado-de-amendoim.htm)). Castanha em alta: R$ 55/kg no atacado do Ceará em novembro, média de janeiro a novembro 9,9% acima de 2025 ([Conab, 18/12/2026](https://www.gov.br/conab/pt-br/atuacao/informacoes-agropecuarias/analises-do-mercado-agropecuario-e-extrativista/analises-de-mercado/analise-mensal/castanha_de_caju/castanha-de-caju-analise-mensal-2026/castanha-de-caju-analise-mensal-novembro-2026.pdf)).
+
+### Preços vistos na internet (consulta em 25/12/2026, salvo outra data)
+| Produto | Onde | Preço | Por kg |
+|---|---|---|---|
+| Amendoim torrado salgado | [Carrilho Distribuidora, Itabaiana](https://carrilhodistribuidora.com.br/produto/amendoim-torrado-e-salgado/) | R$ 12,00 | R$ 12,00 (a página não diz o peso; parece ser o quilo) |
+| Amendoim japonês 1 kg | [Carrilho Distribuidora](https://carrilhodistribuidora.com.br/?s=amendoim&post_type=product) | R$ 17,50 | R$ 17,50 |
+| Amendoim salgado | [Mais Caju, Itabaiana](https://maiscajuatacado.com.br/?s=amendoim&post_type=product) | R$ 14,99 | R$ 14,99 (peso a confirmar) |
+| Amendoim japonês | Mais Caju | R$ 19,49 | R$ 19,49 (peso a confirmar) |
+| Santa Helena salgado 1,01 kg | [Mercantil Atacado, SE/BA, ago/2026](https://www.mercantilatacado.com.br/amendoim) (sem estoque em 24/12) | R$ 34,69 | R$ 34,35 |
+| Elma Chips sem pele ou japonês 400 g | Mercantil Atacado, ago/2026 | R$ 19,99 | R$ 49,98 |
+| **Santa Helena salgado 24 g** | [Mercantil Atacado, 24/12](https://www.mercantilatacado.com.br/amendoim-santa-helena-grelhaditos-s--pele-24g/p) | **R$ 0,89** | R$ 37,08 |
+| Amendoim Pippos (São Braz) saquinho | [Índice Custo por Prato, SE, nov/2026](https://indice.custoporprato.com.br/products/amendoim-pippos-salgado-pacote) | R$ 1,63 em média (1,45 a 1,99) | cerca de R$ 54, se for o de [30 g](https://www.saobraz.com.br/produtos/amendoim-sao-braz) |
+| Cartela 20 x 25 g | [Doce Malu, SP](https://www.docemalu.com.br/amendoim-frito-salgado-25g-cartela-c-20---pari-8056/p) | R$ 12,69 | R$ 25,38, sem frete |
+| Castanha torrada salgada | [Carrilho Distribuidora](https://carrilhodistribuidora.com.br/produto/castanha-de-caju-inteira-torrada-salgada/) / [Mais Caju](https://maiscajuatacado.com.br/produto/castanha-de-caju-torrada-com-sal/) | R$ 62,00 / R$ 69,99 | R$ 62,00 (peso a confirmar) / R$ 69,99 |
+| Castanha Maratá 50 g | [Mercantil Atacado, 24/12](https://www.mercantilatacado.com.br/castanha-de-caju-marata-torrada-e-salgada-sache-50g-281559/p) | R$ 10,69 | R$ 213,80 |
+| Castanha Yoki 100 g | [Mercantil Atacado](https://www.mercantilatacado.com.br/caju?map=ft) | R$ 19,99 | R$ 199,90 |
+| Castanha Cuisine&Co 150 g | [GBarbosa](https://www.gbarbosa.com.br/mercearia/salgadinhos-e-snacks/amendoim-e-castanha) | R$ 28,98 | R$ 193,20 |
+| Castanha natural 12 x 150 g | [Cooperacaju, BA](https://cooperacaju.com.br/) | R$ 195,00 | R$ 108,33 |
+
+Leitura: no saquinho pequeno, marca conhecida já sai barata no atacarejo. No pacote de 1 kg de amendoim e no pacote pequeno de castanha há diferença grande entre o preço de Itabaiana e o das marcas.
+
+### Concorrência
+- Santa Helena (Mendorato, Crokíssimo, Grelhaditos): distribuída em Sergipe pela [Planeta Natural](http://planetanaturalssa.com.br/), com filial em Aracaju. São Braz/Pippos, Elma Chips, Yoki, Maratá, Dori e marcas próprias do GBarbosa aparecem em lojas que atendem Sergipe. Amendoim cozido e castanha de ambulante também concorrem (percepção, sem número).
+
+### Fornecedores (lista pronta para o CRM; quem grava é a conversa principal)
+1. **Carrilho Distribuidora** (já está na lista; completar). Rua Fábio dos Santos, 499, Itabaiana. (79) 99937-3999, 99950-0207, 99999-9918. carrilhodistribuidora@hotmail.com, @carrilho.castanha. Menor preço visto. Pedido mínimo e entrega não estão no site.
+2. **Mais Caju** (completar). WhatsApp (79) 99990-7164, contato@maiscaju.com.br, Av. Valter Franco, 391, Itabaiana. Mínimo R$ 500, só vende para empresa, primeira compra à vista, prazo com cadastro e CNPJ de 12 meses. Dados recentes.
+3. **Coobec, Castanhas do Carrilho** (nova). Povoado Carrilho, Itabaiana. (79) 99847-9247, comercial@castanhasdocarrilho.com.br. Telefone ativo no Google (nov/2026). Pacotes de 40, 100 e 200 g com rótulo, segundo [Mandu, 16/06/2021](https://mandusocial.org/blog/desenvolvimento-de-negocios-comunitarios/castanha-do-carrilho-a-transformacao-do-produto-e-da-comunidade): confirmar. Preço não encontrado.
+4. **Supremo Alimentos**, Serra Talhada-PE (completar). WhatsApp (87) 99999-7016 e (87) 99961-9651, supremoserratalhada@gmail.com. Amendoim com sabores em pacote com 60 unidades ([Instagram, 31/08/2026](https://www.instagram.com/reel/DctHM1oOJ37)). Opção para o saquinho; gramatura, preço e frete não encontrados.
+5. **Cooperacaju**, Ribeira do Pombal-BA (corrigir). Comercial no site: (75) 98881-2405; atendimento (75) 99922-0706. O número anterior era de cadastro antigo. O site anuncia frete grátis na Bahia; Sergipe a confirmar.
+6. **Liamar**, Salvador. (71) 99684-2067, contato@liamarnaturais.com.br. É distribuidora, não fábrica; preço menor por quantidade de cada item. Longe demais para ser a primeira.
+- Em Alagoas não foi achada fábrica de amendoim em porção com contato confiável.
+
+### Cuidados
+- **Aflatoxina:** o limite no amendoim caiu de 20 para **15 mcg/kg**, com 180 dias para adequação, ou seja, até o começo de fevereiro de 2027 ([Anvisa, IN 463, 05/08/2026](https://www.in.gov.br/web/dou/-/instrucao-normativa-anvisa-n-463-de-5-de-agosto-de-2026-723790053)). Castanha de caju: 10 mcg/kg ([IN 160/2022](https://www.in.gov.br/en/web/dou/-/instrucao-normativa-in-n-160-de-1-de-julho-de-2022-413367081)). Pedir laudo do lote.
+- **Rótulo:** fabricante, lote, validade e "ALÉRGICOS: CONTÉM AMENDOIM" ou "CASTANHA-DE-CAJU" ([RDC 727/2022](https://www.in.gov.br/en/web/dou/-/resolucao-rdc-n-727-de-1-de-julho-de-2022-413249279)). Saco sem rótulo não serve, e reembalar exige licença sanitária.
+- **Validade:** um saquinho de outra marca declara 12 meses ([Martins](https://www.martinsatacado.com.br/produto/caixa-de-amendoim-torrado-com-sal-50g-contendo-80-saches-brazilselects_80071)); a dos fornecedores de Itabaiana não foi encontrada. Calor, luz e umidade trazem ranço e amolecem o grão.
+- **Imposto:** o produto pode ter ICMS por substituição tributária. Conferir com o contador.
+
+### Falta confirmar
+Peso e rótulo do pacote, validade, laudo, mínimo da Carrilho, entrega em Aracaju, preço da Coobec e se os fornecedores já vendem aos mesmos bares.
+
 ## Para o Vlamir perguntar nas visitas
 1. O que o cliente pede e você não tem?
 2. O que acaba primeiro na prateleira?
