@@ -89,7 +89,7 @@ const store={
   async saveCfg(){cacheSave();if(sb){const{error}=await sb.from('config').upsert({id:'geral',data:cfg});if(error)throw error}},
   async saveProspect(p){const i=prospects.findIndex(x=>x.id===p.id);if(i<0)prospects.push(p);else prospects[i]=p;cacheSave();if(sb){const{error}=await sb.from('prospects').upsert({id:p.id,data:p});if(error)throw error}},
   async saveRota(dt){cacheSave();if(sb){const{error}=await sb.from('dias').upsert({id:'rota-'+dt,data:rotas[dt]||{}});if(error)throw error}},
-  async saveDia(){if(!passado()&&isHojeSel()&&ordem.length)dia.plano=planoIds();cacheSave();if(passado())recentes[dataReg]=dia;if(sb){const{error}=await sb.from('dias').upsert({id:dataReg,data:dia});if(error)throw error}},
+  async saveDia(){if(!passado()&&!modoNoite&&isHojeSel()&&ordem.length)dia.plano=planoIds();cacheSave();if(passado())recentes[dataReg]=dia;if(sb){const{error}=await sb.from('dias').upsert({id:dataReg,data:dia});if(error)throw error}},
   async loadRecentes(){if(!sb)return;const o=new Date();o.setDate(o.getDate()-14);const ini=o.getFullYear()+'-'+pad(o.getMonth()+1)+'-'+pad(o.getDate());const{data,error}=await sb.from('dias').select('id,data').gte('id',ini).lt('id',hoje());if(error)throw error;recentes={};(data||[]).forEach(x=>{if(x.data&&x.data.res&&Object.keys(x.data.res).length)recentes[x.id]=x.data})},
   async loadDia(){let d={};if(sb){const{data,error}=await sb.from('dias').select('data').eq('id',dataReg).maybeSingle();if(error)throw error;d=data?data.data:{}}else if(!passado()){try{d=(JSON.parse(localStorage.getItem(LS)||'{}').dias||{})[hoje()]||{}}catch(e){}}dia={kmIni:null,kmFim:null,gpsKm:0,res:{},...d}}
 };
@@ -113,6 +113,7 @@ const altDe=(r,c)=>{const ci=nci(c.cidade);return ci.length>=4?(r.alt||[]).find(
 const nomeReg=(r,iso)=>r.nome+(r.alt||[]).filter(a=>naSemana(a,iso)).map(a=>' e '+a.nome).join('');
 const zonaEm=iso=>{const r=regioesEm(iso).find(x=>x.zona&&naSemana(x,iso));return r?r.zona:''};
 function regiaoDe(c,rs=regioes()){
+  if(c.noite)return null; // só atende à noite: não entra em nenhuma rota do dia
   const ci=nci(c.cidade),b=nrm(c.bairro);
   for(const r of rs){if(ci.length>=4&&ci!=='aracaju'&&(r.cidades||[]).some(x=>nci(x).startsWith(ci)))return r}
   if(b&&(!ci||ci==='aracaju'))for(const r of rs){if((r.bairros||[]).some(x=>nrm(x)===b))return r}
@@ -123,7 +124,7 @@ function regiaoDe(c,rs=regioes()){
 const livre=iso=>{if(iso<'2026-12-26')return'';const w=dowISO(iso),f=(cfg.feriados||{})[iso];return f?String(f):w===0?'domingo':w===6?'sábado':''};
 const proxReg=(r,iso)=>{for(let i=1;i<190;i++){const x=isoAdd(iso,i);if(!livre(x)&&+r.dia===dowISO(x)&&naSemana(r,x))return x}return''};
 const regBruta=iso=>regioesEm(iso).find(r=>r.tipo==='semana'&&+r.dia===dowISO(iso)&&naSemana(r,iso))||null;
-const noDia=(c,d,iso=dataDia(d))=>{if(livre(iso))return false;const r=regiaoDe(c,regioesEm(iso));if(!r)return(c.dias||[]).includes(d);if(r.tipo!=='semana'||+r.dia!==d||!naSemana(r,iso))return false;const a=altDe(r,c);return !a||naSemana(a,iso)};
+const noDia=(c,d,iso=dataDia(d))=>{if(c.noite||livre(iso))return false;const r=regiaoDe(c,regioesEm(iso));if(!r)return(c.dias||[]).includes(d);if(r.tipo!=='semana'||+r.dia!==d||!naSemana(r,iso))return false;const a=altDe(r,c);return !a||naSemana(a,iso)};
 const regDoDia=d=>{const iso=dataDia(d);if(livre(iso))return null;return regioesEm(iso).find(r=>r.tipo==='semana'&&+r.dia===d&&naSemana(r,iso))||null};
 const rotRegiao=(r,c)=>r?(r.tipo==='semana'?DN[r.dia]+(r.semanas?' de '+(c&&altDe(r,c)?'30 em 30':'15 em 15')+' dias':''):r.semDia?'sem dia fixo':'a cada '+(r.cada||15)+' dias'):'';
 let ultVis={};
@@ -134,7 +135,10 @@ const diasAte=iso=>iso?Math.round((new Date(hoje()+'T12:00')-new Date(iso+'T12:0
 // ---------- rota
 function dataDia(s){if(passado()&&s===dowISO(dataReg))return dataReg;const d=new Date();d.setDate(d.getDate()+((s-d.getDay()+7)%7));return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function dataSel(){return passado()?dataReg:dataDia(diaSem)}
-const custom=()=>rotas[dataSel()]||{};
+// Rota da noite (versão 41): fica em rotas[data].noite, separada da rota do dia. Com modoNoite ligado, a tela inteira mostra e muda só ela.
+let modoNoite=false;
+const custom=()=>{const r=rotas[dataSel()]||{};return modoNoite?{...(r.noite||{}),soProsp:true}:r};
+const nNoite=iso=>{const n=(rotas[iso]||{}).noite;return n?(n.prosp||[]).filter(id=>prospects.some(p=>p.id===id)).length+(n.extra||[]).filter(id=>clientes.some(c=>c.id===id)).length:0};
 function rotaDoDia(){
   const cu=custom(),fora=new Set(cu.fora||[]),extra=new Set(cu.extra||[]),rTroca=cu.regiao&&regioes().find(r=>r.id===cu.regiao);
   const doDia=clientes.filter(c=>!fora.has(c.id)&&((!cu.soProsp&&ativo(c)&&(rTroca?regiaoDe(c)===rTroca:noDia(c,diaSem)))||extra.has(c.id))).sort((a,b)=>String(a.nome).localeCompare(b.nome));
@@ -166,7 +170,7 @@ function ctlData(){
 async function setData(iso){
   if(!iso||iso>hoje())return;
   if(iso!==hoje()&&watchId!=null)stopGps();
-  dataReg=iso;editRota=false;avisados=new Set();
+  dataReg=iso;editRota=false;modoNoite=false;avisados=new Set();
   const dw=dowISO(iso);diaSem=passado()?dw:(dw||1);
   try{await store.loadDia()}catch(e){falha(e)}
   render();window.scrollTo(0,0);
@@ -180,7 +184,7 @@ function render(){
   const min=Math.round(km/(+cfg.vel||25)*60+ordem.length*(+cfg.par||10));
   const nf=ordem.filter(c=>dia.res[c.id]&&dia.res[c.id].r!=='nao_vis').length,vendas=ordem.filter(c=>dia.res[c.id]&&dia.res[c.id].r==='venda');
   renderKm();
-  $('kpis').innerHTML=`<div><b>${ordem.length}</b><span>paradas na ${DN[diaSem].toLowerCase()}</span></div><div><b>${num(km)} km</b><span>${Math.floor(min/60)}h${pad(min%60)} estimados (${ordem.length} paradas × ${+cfg.par||10} min + trânsito)</span></div><div><b>${brl(custo)}</b><span>gasolina: ${num(km)} km ÷ ${num(+cfg.consumo||10)} km/l = ${num(litros)} litros</span></div><div><b>${nf}/${ordem.length}</b><span>${isHojeSel()?vendas.length+' com venda hoje':'visitadas'}</span></div>`;
+  $('kpis').innerHTML=`<div><b>${ordem.length}</b><span>paradas ${modoNoite?'à noite':'na '+DN[diaSem].toLowerCase()}</span></div><div><b>${num(km)} km</b><span>${Math.floor(min/60)}h${pad(min%60)} estimados (${ordem.length} paradas × ${+cfg.par||10} min + trânsito)</span></div><div><b>${brl(custo)}</b><span>gasolina: ${num(km)} km ÷ ${num(+cfg.consumo||10)} km/l = ${num(litros)} litros</span></div><div><b>${nf}/${ordem.length}</b><span>${isHojeSel()?vendas.length+' com venda hoje':'visitadas'}</span></div>`;
   let w='';
   if(!start)w+=`<div class="warn">Cadastre o ponto de partida em Ajustes para a rota começar dele.</div>`;
   if(sem.length&&!editRota)w+=`<div class="warn">${sem.length} cliente(s) sem endereço nem bairro ficaram no fim: ${sem.map(c=>esc(c.nome)).join(', ')}. Toque em Editar para completar.</div>`;
@@ -193,7 +197,7 @@ function render(){
   const nx=proxima();
   $('stops').innerHTML=ordem.length?ordem.map((c,i)=>{
     const r=dia.res[c.id],tel=String(c.tel||'').replace(/\D/g,'').replace(/^0/,''),isNx=nx&&c.id===nx.id;
-    if(c._p)return `<li data-sid="${r?'':esc(c.id)}" class="stop prosp${r?' done':isNx?' next':''}">${numPar(c,i,r)}<div><div class="pbadge">Prospecção · ainda não é cliente</div><div class="nm">${esc(c.nome)} <span class="tag g">${esc(c.tipo||'Comércio')}</span>${isNx?' <span class="tag g">próxima</span>':''}</div><div class="sub">${esc([c.end,c.bairro].filter(Boolean).join(' · '))}</div><div>${r?`<span class="tag ok">${esc(PST[r.s]||'Visitado')} · ${esc(r.h)}</span>`:''}</div>${editRota&&!r?`<div class="acts"><button class="btn" data-up="${esc(c.id)}">▲ Subir</button><button class="btn" data-down="${esc(c.id)}">▼ Descer</button><button class="btn" data-fora="${esc(c.id)}">Tirar desta rota</button></div>`:''}<div class="acts"${editRota?' hidden':''}>${r?`${r.r==='venda'?`<button class="btn" data-imp="${esc(c.id)}">Imprimir pedido</button>`:''}<button class="btn" data-undo="${esc(c.id)}">Desfazer</button>`:`<button class="btn${isNx?' pri':''}" data-pv="${esc(c.id)}">Cheguei</button>`}<a class="btn dark" href="${wazeUrl(c)}" target="_blank" rel="noopener">Waze</a><a class="btn" href="${gmapsUrl(c)}" target="_blank" rel="noopener">Maps</a>${tel?`<a class="btn" href="https://wa.me/${tel.length<=11?'55'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div></div></li>`;
+    if(c._p)return `<li data-sid="${r?'':esc(c.id)}" class="stop prosp${r?' done':isNx?' next':''}">${numPar(c,i,r)}<div><div class="pbadge">Prospecção · ainda não é cliente</div><div class="nm">${esc(c.nome)} <span class="tag g">${esc(c.tipo||'Comércio')}</span>${isNx?' <span class="tag g">próxima</span>':''}</div><div class="sub">${esc([c.end,c.bairro,c.cidade&&c.cidade!=='Aracaju'?c.cidade:''].filter(Boolean).join(' · '))}${horaTx(c)?'<br>'+horaTx(c):''}</div><div>${r?`<span class="tag ok">${esc(PST[r.s]||'Visitado')} · ${esc(r.h)}</span>`:''}</div>${editRota&&!r?`<div class="acts"><button class="btn" data-up="${esc(c.id)}">▲ Subir</button><button class="btn" data-down="${esc(c.id)}">▼ Descer</button><button class="btn" data-fora="${esc(c.id)}">Tirar desta rota</button></div>`:''}<div class="acts"${editRota?' hidden':''}>${r?`${r.r==='venda'?`<button class="btn" data-imp="${esc(c.id)}">Imprimir pedido</button>`:''}<button class="btn" data-undo="${esc(c.id)}">Desfazer</button>`:`<button class="btn${isNx?' pri':''}" data-pv="${esc(c.id)}">Cheguei</button>`}<a class="btn dark" href="${wazeUrl(c)}" target="_blank" rel="noopener">Waze</a><a class="btn" href="${gmapsUrl(c)}" target="_blank" rel="noopener">Maps</a>${tel?`<a class="btn" href="https://wa.me/${tel.length<=11?'55'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div></div></li>`;
     const dsc=diasDesde(c.ultVenda);
     const ep=entPend(c.id),dv=devido(c.id);const tags=(dv>0?`<span class="tag" style="border-color:var(--gold);color:var(--gold)">em aberto ${brl(dv)}</span>`:'')+(ep?`<span class="tag" style="border-color:var(--blue);color:var(--blue)">levar pedido ${ep.numero} do site (já pago)</span>`:'')+(c.aprox?'<span class="tag">local aproximado</span>':'')+(dsc!=null&&dsc>=60?`<span class="tag g">${dsc} dias sem comprar</span>`:'');
     const res=r?`<span class="tag ${r.r==='venda'?'ok':'no'}">${esc(RES[r.r])}${r.v?' · '+brl(r.v):''}${r.f?' · '+esc(FNOME[r.f]||r.f):''} · ${esc(r.h)}</span>`:'';
@@ -346,17 +350,18 @@ function boxLivre(){
 const setFolga=async(iso,v)=>{try{await saveCfgKeys({feriados:{...(cfg.feriados||{}),[iso]:v}})}catch(e){falha(e)}render()};
 function renderCtl(fora){
   const cu=custom(),tem=!!(cu.ordem||(cu.fora||[]).length||(cu.extra||[]).length),dn=DN[diaSem].toLowerCase(),dt=dataSel().split('-').reverse().slice(0,2).join('/');
+  if(modoNoite&&!editRota){$('rctl').innerHTML=ordem.length?`<div class="row" style="margin:8px 0"><button class="btn" id="bEdit">Personalizar a rota da noite (${dt})</button></div>`:'';return}
   const rD=regDoDia(diaSem),rT=cu.regiao&&regioes().find(r=>r.id===cu.regiao),rA=rT||rD;
-  const linhaReg=boxLivre()+boxSemana()+(regioes().length?`<div class="box" style="margin:8px 0;padding:12px 14px"><div class="row sp" style="gap:8px;flex-wrap:wrap"><span>Região de ${dn}: <b>${rA?esc(nomeReg(rA,dataSel())):'nenhuma'}</b>${rT?' <span class="tag g">trocada só neste dia</span>':''}</span><span class="row" style="gap:6px">${rT?`<button class="btn" id="bRegVolta">Voltar para ${rD?esc(rD.nome):'a do dia'}</button>`:''}<button class="btn pri" id="bReg">Trocar região</button></span></div>${trocaReg?`<div class="regs" style="margin-top:10px">${regioes().map(r=>{const n=clientes.filter(c=>ativo(c)&&regiaoDe(c)===r).length,u=ultRegiao(r),du=diasAte(u);return`<button class="btn reg${r===rA?' on':''}" data-reg="${esc(r.id)}"><b>${esc(r.nome)}</b><small>${rotRegiao(r)}${r.zona?' · '+esc(r.zona):''} · ${n} cliente(s)${r.tipo==='interior'?' · '+(u?'última visita há '+du+' dia(s)':'sem visita registrada'):''}</small></button>`}).join('')}</div><p class="note">A troca vale só para ${dn}, ${dt}. A rota do dia é refeita com os clientes da região escolhida, organizados pelo mais perto.</p>`:''}</div>`:'');
+  const linhaReg=modoNoite?'':boxLivre()+boxSemana()+(regioes().length?`<div class="box" style="margin:8px 0;padding:12px 14px"><div class="row sp" style="gap:8px;flex-wrap:wrap"><span>Região de ${dn}: <b>${rA?esc(nomeReg(rA,dataSel())):'nenhuma'}</b>${rT?' <span class="tag g">trocada só neste dia</span>':''}</span><span class="row" style="gap:6px">${rT?`<button class="btn" id="bRegVolta">Voltar para ${rD?esc(rD.nome):'a do dia'}</button>`:''}<button class="btn pri" id="bReg">Trocar região</button></span></div>${trocaReg?`<div class="regs" style="margin-top:10px">${regioes().map(r=>{const n=clientes.filter(c=>ativo(c)&&regiaoDe(c)===r).length,u=ultRegiao(r),du=diasAte(u);return`<button class="btn reg${r===rA?' on':''}" data-reg="${esc(r.id)}"><b>${esc(r.nome)}</b><small>${rotRegiao(r)}${r.zona?' · '+esc(r.zona):''} · ${n} cliente(s)${r.tipo==='interior'?' · '+(u?'última visita há '+du+' dia(s)':'sem visita registrada'):''}</small></button>`}).join('')}</div><p class="note">A troca vale só para ${dn}, ${dt}. A rota do dia é refeita com os clientes da região escolhida, organizados pelo mais perto.</p>`:''}</div>`:'');
   if(!editRota){$('rctl').innerHTML=linhaReg+`<div class="row" style="margin:8px 0"><button class="btn" id="bEdit">Personalizar rota de ${dn} (${dt})</button>${tem?`<span class="tag g">rota personalizada</span><button class="btn" id="bReset">Voltar à sugestão do app</button>`:''}${!passado()&&!livre(dataSel())?`<button class="btn" id="bFolga">Folga neste dia</button>`:''}</div>`;return}
   const nos=new Set(ordem.map(c=>c.id));
-  $('rctl').innerHTML=`<div class="box"><b>Personalizando a rota de ${dn}, ${dt}.</b> Suba, desça ou tire paradas. Para mudar de vez os dias de um cliente, use Editar na ficha dele.
+  $('rctl').innerHTML=`<div class="box"><b>Personalizando a rota ${modoNoite?'da noite':'de '+dn}, ${dt}.</b> Suba, desça ou tire paradas. Para mudar de vez os dias de um cliente, use Editar na ficha dele.
   <label for="addCli">Adicionar cliente nesta rota</label><div class="row"><input id="addCli" list="dlCli" placeholder="Digite o nome do cliente" style="flex:1"><button class="btn pri" id="bAdd">Adicionar</button></div>
   <datalist id="dlCli">${clientes.filter(c=>!nos.has(c.id)).sort((a,b)=>String(a.nome).localeCompare(b.nome)).map(c=>`<option value="${esc(c.nome)}${c.cod?' · '+esc(c.cod):''}">`).join('')}</datalist>
   ${fora.length?`<p class="note">Fora desta rota: ${fora.map(c=>`${esc(c.nome)} <button class="btn" style="min-height:32px;padding:0 8px" data-volta="${esc(c.id)}">voltar</button>`).join(' ')}</p>`:''}
   <div class="row" style="margin-top:10px"><button class="btn" id="bOtim">Reorganizar pelo mais perto</button><button class="btn dark" id="bFim">Concluir</button></div></div>`;
 }
-async function mudaRota(fn){const dt=dataSel(),cu={...(rotas[dt]||{})};fn(cu);rotas[dt]=cu;render();try{await store.saveRota(dt)}catch(e){falha(e)}}
+async function mudaRota(fn){const dt=dataSel(),tudo=rotas[dt]||{},cu={...(modoNoite?tudo.noite||{}:tudo)};fn(cu);rotas[dt]=modoNoite?{...tudo,noite:cu}:cu;render();try{await store.saveRota(dt)}catch(e){falha(e)}}
 const pendIds=()=>ordem.filter(c=>!(dia.res[c.id]&&isHojeSel())).map(c=>c.id);
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
@@ -462,7 +467,7 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('[data-inc-abrir]')){abrirIncCli();return}
   const b=e.target.closest('[data-inc-cli]');if(!b)return;
   if(passado())await setData(hoje());
-  const hj=new Date().getDay();diaSem=hj||1;editRota=false;render();
+  modoNoite=false;const hj=new Date().getDay();diaSem=hj||1;editRota=false;render();
   document.querySelector('.tabs [data-v="rota"]').click();await incluirNaRota(b.dataset.incCli,false);
 });
 // ---------- oportunidades de novos clientes
@@ -471,13 +476,13 @@ const normN=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u0
 function jaCliente(p){const n=normN(p.nome);return clientes.some(c=>normN(c.nome)===n)}
 function oppsDaRota(){
   const st=ordem.filter(hasLoc).filter(c=>!c.aprox||true);if(!st.length)return[];
-  const out=[];const naRota=new Set(ordem.map(c=>c.id));prospects.forEach(p=>{if(naRota.has(p.id)||!hasLoc(p)||p.status==='cliente'||p.status==='sem_interesse'||jaCliente(p))return;let best=null,bd=1e9;st.forEach(c=>{const d=reta(p,c);if(d<bd){bd=d;best=c}});if(bd<=1.0)out.push({p,c:best,d:bd})});
+  const out=[];const naRota=new Set(ordem.map(c=>c.id));prospects.forEach(p=>{if(naRota.has(p.id)||!!p.noite!==modoNoite||!hasLoc(p)||p.status==='cliente'||p.status==='sem_interesse'||jaCliente(p))return;let best=null,bd=1e9;st.forEach(c=>{const d=reta(p,c);if(d<bd){bd=d;best=c}});if(bd<=1.0)out.push({p,c:best,d:bd})});
   return out.sort((a,b)=>ordem.indexOf(a.c)-ordem.indexOf(b.c)||a.d-b.d);
 }
-function cartaoOpp(p,extra){const tel=String(p.tel||'').replace(/\D/g,'');return `<div class="cl"><div><div class="nm">${esc(p.nome)} <span class="tag g">${esc(p.tipo||'Comércio')}</span>${p.desde&&diasDesde(p.desde)<=5?' <span class="tag ok">novo</span>':''}</div><div class="sub">${esc([p.end,p.bairro,p.cidade&&p.cidade!=='Aracaju'?p.cidade:''].filter(Boolean).join(' · '))}${extra?'<br>'+extra:''}</div><div><span class="tag${p.status==='interessado'?' ok':''}">${esc(PST[p.status||'novo'])}</span>${p.obs?'<span class="sub"> '+esc(p.obs)+'</span>':''}</div><div class="acts"><a class="btn dark" href="${wazeUrl(p)}" target="_blank" rel="noopener">Waze</a>${tel?`<a class="btn" href="https://wa.me/${tel.length<=11?'55'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="tel:${tel}">Ligar</a>`:''}<button class="btn pri" data-inc="${esc(p.id)}">Incluir na rota</button><button class="btn" data-pv="${esc(p.id)}">Visitei</button></div></div></div>`}
+function cartaoOpp(p,extra){const tel=String(p.tel||'').replace(/\D/g,'');return `<div class="cl"><div><div class="nm">${esc(p.nome)} <span class="tag g">${esc(p.tipo||'Comércio')}</span>${p.desde&&diasDesde(p.desde)<=5?' <span class="tag ok">novo</span>':''}</div><div class="sub">${esc([p.end,p.bairro,p.cidade&&p.cidade!=='Aracaju'?p.cidade:''].filter(Boolean).join(' · '))}${horaTx(p)?'<br>'+horaTx(p):''}${extra?'<br>'+extra:''}</div><div><span class="tag${p.status==='interessado'?' ok':''}">${esc(PST[p.status||'novo'])}</span>${p.obs?'<span class="sub"> '+esc(p.obs)+'</span>':''}</div><div class="acts"><a class="btn dark" href="${wazeUrl(p)}" target="_blank" rel="noopener">Waze</a>${tel?`<a class="btn" href="https://wa.me/${tel.length<=11?'55'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="tel:${tel}">Ligar</a>`:''}<button class="btn pri" data-inc="${esc(p.id)}">Incluir na rota</button><button class="btn" data-pv="${esc(p.id)}">Visitei</button></div></div></div>`}
 function renderOpp(){
   const o=oppsDaRota();
-  $('opp').innerHTML=o.length?`<details class="box" ${oppAberto?'open':''} id="oppD"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700">Oportunidades nesta rota: ${o.length} comércio(s) perto das suas paradas</summary><p class="note">Mercadinhos, mercearias, açougues e frios que ainda não são clientes, a menos de 1 km de alguma parada de hoje.</p>${o.map(x=>cartaoOpp(x.p,`perto da parada ${ordem.indexOf(x.c)+1} (${esc(x.c.nome)}) · ${x.d<1?Math.round(x.d*1000)+' m':num(x.d)+' km'}`)).join('')}</details>`:'';
+  $('opp').innerHTML=o.length?`<details class="box" ${oppAberto?'open':''} id="oppD"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700">Oportunidades nesta rota: ${o.length} comércio(s) perto das suas paradas</summary><p class="note">Mercadinhos, mercearias, restaurantes e outros comércios que ainda não são clientes, a menos de 1 km de alguma parada de hoje.</p>${o.map(x=>cartaoOpp(x.p,`perto da parada ${ordem.indexOf(x.c)+1} (${esc(x.c.nome)}) · ${x.d<1?Math.round(x.d*1000)+' m':num(x.d)+' km'}`)).join('')}</details>`:'';
   const d=$('oppD');if(d)d.addEventListener('toggle',()=>oppAberto=d.open);
 }
 let negF='abertos';
@@ -491,27 +496,27 @@ function renderNeg(){
 }
 let pvId=null;
 function marcaPv(p){if(ordem.some(c=>c.id===p.id)&&isHojeSel()){dia.res[p.id]={r:'prosp',s:p.status,h:hora()};store.saveDia().catch(()=>{})}}
-function abrirPv(id){const p=prospects.find(x=>x.id===id);if(!p)return;pvId=id;$('pvNome').textContent=p.nome;$('pvEnd').textContent=[p.end,p.bairro].filter(Boolean).join(' · ');$('pvObs').value=p.obs||'';$('pvDias').innerHTML=[1,2,3,4,5,6].map(d=>`<label><input type="checkbox" value="${d}"${d===diaSem?' checked':''}>${DN[d]}</label>`).join('');$('pvCli').hidden=true;$('dPv').showModal()}
+function abrirPv(id){const p=prospects.find(x=>x.id===id);if(!p)return;pvId=id;$('pvNome').textContent=p.nome;$('pvEnd').textContent=[p.end,p.bairro].filter(Boolean).join(' · ');$('pvObs').value=p.obs||'';$('pvDias').innerHTML=[1,2,3,4,5,6].map(d=>`<label><input type="checkbox" value="${d}"${d===diaSem?' checked':''}>${DN[d]}</label>`).join('');$('pvCli').hidden=true;$('pvDiasW').hidden=!!p.noite;$('pvNoite').hidden=!p.noite;$('dPv').showModal()}
 document.querySelector('#dPv .res').addEventListener('click',async e=>{const b=e.target.closest('[data-ps]');if(!b)return;const p={...prospects.find(x=>x.id===pvId)};
   if(b.dataset.ps==='cliente'){$('pvCli').hidden=false;return}
   p.status=b.dataset.ps;p.visita=dataReg;p.obs=$('pvObs').value.trim();$('dPv').close();marcaPv(p);try{await store.saveProspect(p);toast('Registrado.');render()}catch(err){falha(err)}});
 $('pvOk').onclick=async()=>{const p={...prospects.find(x=>x.id===pvId)};p.status='cliente';p.visita=dataReg;p.obs=$('pvObs').value.trim();
-  const c={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome:p.nome,end:p.end,bairro:p.bairro,cidade:p.cidade||'Aracaju',tel:p.tel||'',obs:p.obs||'',status:'ativo',dias:[...document.querySelectorAll('#pvDias input:checked')].map(i=>+i.value),lat:p.lat,lng:p.lng,aprox:false,origem:'prospeccao'};
+  const c={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome:p.nome,end:p.end,bairro:p.bairro,cidade:p.cidade||'Aracaju',tel:p.tel||'',obs:p.obs||'',status:'ativo',dias:p.noite?[]:[...document.querySelectorAll('#pvDias input:checked')].map(i=>+i.value),...(p.noite?{noite:true}:{}),...(p.horas?{horas:p.horas}:{}),...(p.tipo?{segmento:p.tipo}:{}),lat:p.lat,lng:p.lng,aprox:false,origem:'prospeccao'};
   $('dPv').close();marcaPv(p);try{await store.saveCliente(c);await store.saveProspect(p);toast(esc(c.nome)+' agora é cliente e entrou na rota.');render()}catch(err){falha(err)}};
 $('pvCan').onclick=()=>$('dPv').close();
 $('negBusca').addEventListener('input',renderNeg);
 $('negF').addEventListener('click',e=>{const b=e.target.closest('[data-nf]');if(b){negF=b.dataset.nf;renderNeg()}});
-$('bNovaOpp').onclick=()=>{$('npNome').value='';$('npEnd').value='';$('npBairro').value='';$('npTel').value='';$('npTipo').value='Mercadinho';$('npLoc').value='';$('dNp').showModal()};
+$('bNovaOpp').onclick=()=>{$('npNome').value='';$('npEnd').value='';$('npBairro').value='';$('npTel').value='';$('npTipo').value='Mercadinho';$('npNoite').checked=false;$('npLoc').value='';$('dNp').showModal()};
 $('npAqui').onclick=()=>navigator.geolocation&&navigator.geolocation.getCurrentPosition(p=>{$('npLoc').value=p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6)},()=>toast('Não consegui pegar o GPS.'),{enableHighAccuracy:true,timeout:20000});
 $('npCan').onclick=()=>$('dNp').close();
 $('fNp').addEventListener('submit',async e=>{e.preventDefault();let loc=parseLoc($('npLoc').value);if(!loc&&window.AGUIAR_APROX){const a=window.AGUIAR_APROX({nome:$('npNome').value,bairro:$('npBairro').value,cidade:'Aracaju'});if(a.lat!=null)loc=a}
-  const p={id:'p'+Date.now().toString(36),nome:$('npNome').value.trim(),end:$('npEnd').value.trim(),bairro:$('npBairro').value.trim(),cidade:'Aracaju',tel:$('npTel').value.trim(),tipo:$('npTipo').value,lat:loc?loc.lat:null,lng:loc?loc.lng:null,status:'novo',fonte:'cadastrado no app'};
+  const p={id:'p'+Date.now().toString(36),nome:$('npNome').value.trim(),end:$('npEnd').value.trim(),bairro:$('npBairro').value.trim(),cidade:'Aracaju',tel:$('npTel').value.trim(),tipo:$('npTipo').value,...($('npNoite').checked?{noite:true}:{}),lat:loc?loc.lat:null,lng:loc?loc.lng:null,status:'novo',fonte:'cadastrado no app'};
   if(!p.nome)return;$('dNp').close();try{await store.saveProspect(p);toast('Oportunidade salva.');render()}catch(err){falha(err)}});
 
 let incId=null;
 function abrirInc(id){const p=prospects.find(x=>x.id===id);if(!p)return;incId=id;$('incNome').textContent=p.nome;const hj=new Date().getDay();
   $('incDias').innerHTML=[1,2,3,4,5,6].filter(d=>d===hj||!livre(dataDia(d))).map(d=>`<button class="chip" data-incd="${d}">${DN[d]}${d===hj?' (hoje)':''}</button>`).join('');$('dInc').showModal()}
-$('incDias').addEventListener('click',async e=>{const b=e.target.closest('[data-incd]');if(!b)return;const id=incId;$('dInc').close();diaSem=+b.dataset.incd;editRota=false;
+$('incDias').addEventListener('click',async e=>{const b=e.target.closest('[data-incd]');if(!b)return;const id=incId;$('dInc').close();diaSem=+b.dataset.incd;editRota=false;modoNoite=!!(prospects.find(p=>p.id===id)||{}).noite;
   await mudaRota(cu=>{cu.prosp=[...new Set([...(cu.prosp||[]),id])];if(cu.ordem)cu.ordem=[...cu.ordem,id]});
   document.querySelector('.tabs [data-v="rota"]').click();toast('Prospecção incluída na rota de '+DN[diaSem].toLowerCase()+'. Use Personalizar rota para mudar a posição.',6000)});
 $('incCan').onclick=()=>$('dInc').close();
@@ -630,7 +635,11 @@ function avisoEstoqueDia(){const l=acabando().filter(p=>!jaPedido(p));if(!l.leng
 // ---------- dia de prospecção (captar novos clientes)
 function locProsp(p){if(hasLoc(p)||!window.AGUIAR_APROX)return p;const a=window.AGUIAR_APROX({nome:p.nome,bairro:p.bairro,cidade:p.cidade||'Aracaju'});return a&&a.lat!=null?{...p,lat:a.lat,lng:a.lng,aprox:true}:p}
 const prospAberto=p=>!['cliente','sem_interesse'].includes(p.status)&&!jaCliente(p);
-const regProsp=p=>{const r=regiaoDe(p);return r?r.id:'outros'};
+// horário pesquisado do comércio: horas = 7 textos, de domingo a sábado ('' = fechado); sem o campo = não sabemos
+const horaDe=(p,iso)=>Array.isArray(p.horas)?String(p.horas[dowISO(iso)]||''):null;
+const horaTx=p=>{const h=horaDe(p,dataSel());return h===null?'':h?'abre '+esc(h.replace(/-/g,' às ').replace(/, /g,' e ')):'<b>costuma fechar '+(dowISO(dataSel())%6?'na ':'no ')+DNL[dowISO(dataSel())]+'</b>'};
+const ehRest=p=>/restaurante|bar|lanchonete/i.test(p.tipo||'');
+const regProsp=p=>{if(p.noite)return'noite';const r=regiaoDe(p);return r?r.id:'outros'};
 // vendas dos últimos dias de rota (sem contar hoje)
 function vendasFracas(){
   const ds=Object.keys(recentes).filter(k=>k<hoje()&&reais(recentes[k])).sort();if(ds.length<2)return null;
@@ -645,55 +654,91 @@ function vendasFracas(){
 function renderProspBox(){
   const bx=$('prospBox');if(!bx)return;
   if(passado()||editRota){bx.innerHTML='';return}
+  const nn=nNoite(dataSel()),hj=dataSel()===hoje();
+  const aba=nn||modoNoite?`<div class="noiteTab" role="group" aria-label="Qual rota mostrar"><button class="btn" data-noite="0" aria-pressed="${!modoNoite}">Rota do dia</button><button class="btn" data-noite="1" aria-pressed="${modoNoite}">Rota da noite (${nn})</button></div>`:'';
+  if(modoNoite){bx.innerHTML=aba+`<div class="prospOn"><div><b>Rota da noite: ${hj?'hoje':DNL[dowISO(dataSel())]+', '+dm(dataSel())}</b><br><small>Bares e restaurantes da Orla. A rota do dia continua guardada, sem mudar nada.</small></div><div class="acts" style="margin-top:0"><button class="btn" data-noite-abrir="1">Trocar lugares</button><button class="btn" id="bNoiteFim">Cancelar rota da noite</button></div></div>`;return}
   const cu=custom();
-  if(cu.soProsp){const r=regioes().find(x=>x.id===cu.prospReg);bx.innerHTML=`<div class="prospOn"><div><b>Dia de prospecção${r?': '+esc(r.nome):cu.prospReg==='outros'?': outros bairros':''}</b><br><small>${(cu.prosp||[]).length} comércio(s) que ainda não são clientes. Em cada um, toque em Cheguei e marque como foi.</small></div><div class="acts" style="margin-top:0"><button class="btn" data-prosp-abrir="1">Trocar comércios</button><button class="btn" id="bProspFim">Voltar à rota normal</button></div></div>`;return}
-  const f=vendasFracas(),n=prospects.filter(prospAberto).length;
-  if(f)bx.innerHTML=`<div class="prospSug"><div><b>As vendas andaram fracas.</b> ${f.caiu?`Nos últimos ${f.dias} dias de rota a média foi de ${brl(f.mU)} por dia, contra ${brl(f.mA)} antes.`:`Nos últimos ${f.dias} dias de rota, ${f.ven} de ${f.vis} visitas tiveram venda (${Math.round(f.conv*100)}%).`} Que tal tirar um dia para captar clientes novos?</div><button class="btn pri" data-prosp-abrir="1">Vamos prospectar</button></div>`;
-  else bx.innerHTML=`<div class="row" style="margin:6px 0"><button class="btn" data-prosp-abrir="1">Dia de prospecção: captar novos clientes</button><span class="note" style="margin:0">${n} comércio(s) na lista para visitar</span></div>`;
+  if(cu.soProsp){const r=regioes().find(x=>x.id===cu.prospReg);bx.innerHTML=aba+`<div class="prospOn"><div><b>Dia de prospecção${r?': '+esc(r.nome):cu.prospReg==='outros'?': outros bairros':''}</b><br><small>${(cu.prosp||[]).length} comércio(s) que ainda não são clientes. Em cada um, toque em Cheguei e marque como foi.</small></div><div class="acts" style="margin-top:0"><button class="btn" data-prosp-abrir="1">Trocar comércios</button><button class="btn" id="bProspFim">Voltar à rota normal</button></div></div>`;return}
+  const f=vendasFracas(),n=prospects.filter(p=>prospAberto(p)&&!p.noite).length,qn=nn?0:listaNoite().length;
+  if(f)bx.innerHTML=aba+`<div class="prospSug"><div><b>As vendas andaram fracas.</b> ${f.caiu?`Nos últimos ${f.dias} dias de rota a média foi de ${brl(f.mU)} por dia, contra ${brl(f.mA)} antes.`:`Nos últimos ${f.dias} dias de rota, ${f.ven} de ${f.vis} visitas tiveram venda (${Math.round(f.conv*100)}%).`} Que tal tirar um dia para captar clientes novos?</div><button class="btn pri" data-prosp-abrir="1">Vamos prospectar</button></div>`;
+  else bx.innerHTML=aba+`<div class="row" style="margin:6px 0"><button class="btn" data-prosp-abrir="1">Dia de prospecção: captar novos clientes</button><span class="note" style="margin:0">${n} comércio(s) na lista para visitar</span></div>`;
+  if(qn)bx.insertAdjacentHTML('beforeend',`<div class="row" style="margin:6px 0"><button class="btn" data-noite-abrir="1">Rota da noite: bares e restaurantes da Orla</button><span class="note" style="margin:0">${qn} lugares, quando você quiser</span></div>`);
 }
-let psDia=null,psReg=null,psSel=new Set();
+let psDia=null,psReg=null,psSel=new Set(),psTipo='';
+const cliNoite=()=>clientes.filter(c=>c.noite&&ativo(c));
+const listaNoite=()=>[...cliNoite().map(c=>({...c,_c:true})),...prospects.filter(p=>p.noite&&prospAberto(p))];
+const proxDias=()=>psReg==='noite'?[...Array(7)].map((_,i)=>isoAdd(hoje(),i)):proxDiasUteis();
+const ORDN={'ótima':0,'muito boa':1,'boa':2};
+// sugestão: aberto nesse dia (e, de dia, aberto antes das 16h); à noite, os 10 mais bem avaliados
+const abreCedo=(p,iso)=>{const h=horaDe(p,iso);return h===null||(h!==''&&(h==='24 horas'||h.slice(0,5)<'16:00'))};
+// na BR Sul, Lagarto e Estância se alternam: sugere só as cidades da passagem daquele dia
+const cidadeDaVez=p=>{const rs=regioesEm(psDia),rg=regiaoDe(p,rs),a=rg&&altDe(rg,p);return !a||naSemana(rg,psDia)===false||naSemana(a,psDia)};
+const sugere=()=>{if(psReg==='noite'){const l=listaNoite().filter(p=>horaDe(p,psDia)!=='');return new Set([...l.filter(p=>p._c),...l.filter(p=>!p._c).sort((a,b)=>(ORDN[a.nota]??3)-(ORDN[b.nota]??3))].slice(0,10).map(p=>p.id))}
+  return new Set(listaProsp().filter(p=>abreCedo(p,psDia)&&cidadeDaVez(p)).slice(0,15).map(p=>p.id))};
+const listaProsp=()=>(psReg==='noite'?listaNoite():prospects.filter(p=>prospAberto(p)&&regProsp(p)===psReg)).filter(p=>!psTipo||ehRest(p)===(psTipo==='rest')).sort((a,b)=>String(a.cidade||'').localeCompare(String(b.cidade||''))||String(a.bairro).localeCompare(String(b.bairro))||String(a.nome).localeCompare(String(b.nome)));
+function abrirNoite(){
+  psReg='noite';psTipo='';psDia=dataSel();if(!proxDias().includes(psDia)||(dowISO(hoje())===0&&!nNoite(psDia)))psDia=hoje(); // no domingo o app abre na segunda
+  const n=(rotas[psDia]||{}).noite||{};
+  psSel=new Set([...(n.extra||[]),...(n.prosp||[])]);if(!psSel.size)psSel=sugere();renderProsp();$('dProsp').showModal();
+}
 function proxDiasUteis(){const out=[];let i=0;while(out.length<6&&i<20){const d=isoAdd(hoje(),i++);if(!livre(d)&&dowISO(d)!==0)out.push(d)}return out}
 function abrirProsp(){
-  const cu=custom();psDia=proxDiasUteis().includes(dataSel())?dataSel():proxDiasUteis()[0];
+  const cu=custom();psTipo='';psReg=null;psDia=proxDiasUteis().includes(dataSel())?dataSel():proxDiasUteis()[0];
   psReg=cu.soProsp?cu.prospReg:null;psSel=new Set(cu.soProsp?cu.prosp||[]:[]);$('psSo').checked=true;renderProsp();$('dProsp').showModal();
 }
+const txMontar=()=>psReg==='noite'?'Montar a rota da noite com '+psSel.size+' lugar(es)':'Montar a rota com '+psSel.size+' comércio(s)';
 function renderProsp(){
-  $('psDias').innerHTML=proxDiasUteis().map(d=>`<button class="chip" data-psd="${d}" aria-pressed="${d===psDia}">${d===hoje()?'Hoje':DN[dowISO(d)]+' '+dm(d)}</button>`).join('');
-  const ab=prospects.filter(prospAberto),cnt={};ab.forEach(p=>{const k=regProsp(p);cnt[k]=(cnt[k]||0)+1});
+  const noite=psReg==='noite';
+  $('psTit').textContent=noite?'Rota da noite':'Dia de prospecção';
+  $('psExp').textContent=noite?'Bares e restaurantes da Orla de Atalaia. Faça quando quiser, inclusive no fim de semana e no feriado. A rota do dia não muda. Muitos abrem entre 16h e 18h: chegue no começo, antes de encher.':'Escolha o dia e a região. Aparecem os comércios que ainda não compram da Aguiar, trazidos pela pesquisa automática de 5 em 5 dias ou anotados por você.';
+  $('psRegW').hidden=noite;$('psSoW').hidden=noite;
+  $('psDias').innerHTML=proxDias().map(d=>`<button class="chip" data-psd="${d}" aria-pressed="${d===psDia}">${d===hoje()?'Hoje':DN[dowISO(d)]+' '+dm(d)}</button>`).join('');
+  const ab=prospects.filter(p=>prospAberto(p)&&!p.noite),cnt={};ab.forEach(p=>{const k=regProsp(p);cnt[k]=(cnt[k]||0)+1});
   const regs=[...regioes().map(r=>({id:r.id,nome:r.nome,sub:rotRegiao(r)})),...(cnt.outros?[{id:'outros',nome:'Outros bairros',sub:'fora das regiões da rota'}]:[])];
   $('psRegs').innerHTML=regs.map(r=>`<button class="btn reg${r.id===psReg?' on':''}" data-psr="${esc(r.id)}"><b>${esc(r.nome)}</b><small>${esc(r.sub)} · ${cnt[r.id]||0} comércio(s) novo(s)</small></button>`).join('');
   const box=$('psLista');
   if(!psReg){box.innerHTML='<p class="note">Escolha a região acima para ver os comércios que ainda não compram da Aguiar.</p>';$('psOk').hidden=true;return}
-  const l=ab.filter(p=>regProsp(p)===psReg).sort((a,b)=>String(a.bairro).localeCompare(String(b.bairro))||String(a.nome).localeCompare(String(b.nome)));
+  const l=listaProsp();
   const pedido=(cfg.prospPedidos||[]).some(x=>x.regiao===psReg&&diasDesde(x.em)<=10);
-  const pedir=psReg==='outros'?'':`<div class="row sp" style="margin-top:10px"><span class="note" style="margin:0">${pedido?'Já pedido: a próxima pesquisa automática (de 5 em 5 dias) vai trazer mais comércios desta região.':'Quer mais opções nesta região? A pesquisa automática de 5 em 5 dias pode priorizar ela.'}</span>${pedido?'':'<button class="btn" id="psPedir">Pedir mais comércios desta região</button>'}</div>`;
+  const pedir=psReg==='outros'||noite?'':`<div class="row sp" style="margin-top:10px"><span class="note" style="margin:0">${pedido?'Já pedido: a próxima pesquisa automática (de 5 em 5 dias) vai trazer mais comércios desta região.':'Quer mais opções nesta região? A pesquisa automática de 5 em 5 dias pode priorizar ela.'}</span>${pedido?'':'<button class="btn" id="psPedir">Pedir mais comércios desta região</button>'}</div>`;
+  if(!l.length&&psTipo){psTipo='';toast('Não há desse tipo nesta região.');return renderProsp()}
   if(!l.length){box.innerHTML=`<div class="empty">Ainda não há comércios novos cadastrados nesta região. Anote os que você vir na rua em Novos negócios.</div>${pedir}`;$('psOk').hidden=true;return}
   let bai='';
-  box.innerHTML=`<div class="row sp" style="margin:6px 0"><b>${l.length} comércio(s)</b><span class="row" style="gap:6px"><button class="btn" id="psTodos">Marcar todos</button><button class="btn" id="psNenhum">Desmarcar</button></span></div>`+l.map(p=>{const h=p.bairro!==bai?`<h3>${esc(p.bairro||'Sem bairro')}${p.cidade&&p.cidade!=='Aracaju'?' · '+esc(p.cidade):''}</h3>`:'';bai=p.bairro;const tel=telZap(p.tel);
-    return h+`<label class="psi"><input type="checkbox" data-psp="${esc(p.id)}"${psSel.has(p.id)?' checked':''}><span><b>${esc(p.nome)}</b> <span class="tag g">${esc(p.tipo||'Comércio')}</span>${p.desde&&diasDesde(p.desde)<=5?'<span class="tag ok">novo na lista</span>':''}${p.status==='interessado'?'<span class="tag ok">interessado</span>':''}<br><small>${esc(p.end||'endereço não informado')}${p.tel?' · '+esc(p.tel):''}${p.visita?' · visitado em '+fmtData(p.visita):''}${p.obs?' · '+esc(p.obs):''}</small>${tel?`<br><a class="lk" href="https://wa.me/${tel}" target="_blank" rel="noopener">WhatsApp</a> · <a class="lk" href="tel:${tel}">Ligar</a>`:''}</span></label>`}).join('')+pedir;
-  $('psOk').hidden=false;$('psOk').textContent='Montar a rota com '+psSel.size+' comércio(s)';$('psOk').disabled=!psSel.size;
-  if(!psSel.size)box.insertAdjacentHTML('afterbegin','<p class="note">Até 15 por dia costuma dar certo. Marque os que quer visitar.</p>');
+  const chips=noite?'':`<div class="days" style="flex-wrap:wrap">${[['','Todos'],['merc','Mercadinhos'],['rest','Restaurantes e bares']].map(([k,t])=>`<button class="chip" data-pst="${k}" aria-pressed="${psTipo===k}">${t}</button>`).join('')}</div>`;
+  const hr=p=>{const h=horaDe(p,psDia);return h===null?'':h?' · abre '+esc(h.replace(/-/g,' às ').replace(/, /g,' e ')):' · <b>costuma fechar nesse dia</b>'};
+  box.innerHTML=chips+`<div class="row sp" style="margin:6px 0"><b>${l.length} comércio(s)</b><span class="row" style="gap:6px"><button class="btn" id="psTodos">Marcar todos</button><button class="btn" id="psNenhum">Desmarcar</button></span></div>`+l.map(p=>{const h=p.bairro+'|'+p.cidade!==bai?`<h3>${p.cidade&&p.cidade!=='Aracaju'?esc(p.cidade)+(p.bairro?' · '+esc(p.bairro):''):esc(p.bairro||'Sem bairro')}</h3>`:'';bai=p.bairro+'|'+p.cidade;const tel=telZap(p.tel);
+    return h+`<label class="psi"><input type="checkbox" data-psp="${esc(p.id)}"${psSel.has(p.id)?' checked':''}><span><b>${esc(p.nome)}</b> <span class="tag g">${esc(p.tipo||p.segmento||'Comércio')}</span>${p._c?'<span class="tag ok">já é cliente</span>':''}${p.nota==='ótima'?'<span class="tag">avaliação ótima</span>':''}${!p._c&&p.desde&&diasDesde(p.desde)<=5?'<span class="tag ok">novo na lista</span>':''}${p.status==='interessado'?'<span class="tag ok">interessado</span>':''}<br><small>${esc(p.end||'endereço não informado')}${hr(p)}${p.tel?' · '+esc(p.tel):''}${p.visita?' · visitado em '+fmtData(p.visita):''}${p.obs?' · '+esc(p.obs):''}</small>${tel?`<br><a class="lk" href="https://wa.me/${tel}" target="_blank" rel="noopener">WhatsApp</a> · <a class="lk" href="tel:${tel}">Ligar</a>`:''}</span></label>`}).join('')+pedir;
+  $('psOk').hidden=false;$('psOk').textContent=txMontar();$('psOk').disabled=!psSel.size;
+  if(!psSel.size)box.insertAdjacentHTML('afterbegin','<p class="note">Até '+(noite?10:15)+' por '+(noite?'noite':'dia')+' costuma dar certo. Marque os que quer visitar.</p>');
 }
 $('dProsp').addEventListener('click',async e=>{
-  const d=e.target.closest('[data-psd]'),r=e.target.closest('[data-psr]');
-  if(d){psDia=d.dataset.psd;renderProsp();return}
-  if(r){psReg=r.dataset.psr;psSel=new Set(prospects.filter(p=>prospAberto(p)&&regProsp(p)===psReg).sort((a,b)=>String(a.bairro).localeCompare(String(b.bairro))||String(a.nome).localeCompare(String(b.nome))).slice(0,15).map(p=>p.id));renderProsp();return}
+  const d=e.target.closest('[data-psd]'),r=e.target.closest('[data-psr]'),tp=e.target.closest('[data-pst]');
+  if(d){psDia=d.dataset.psd;if(psReg==='noite'){const n=(rotas[psDia]||{}).noite||{};psSel=new Set([...(n.extra||[]),...(n.prosp||[])]);if(!psSel.size)psSel=sugere()}renderProsp();return}
+  if(tp){psTipo=tp.dataset.pst;psSel=sugere();renderProsp();return}
+  if(r){psReg=r.dataset.psr;psTipo='';psSel=sugere();renderProsp();return}
   if(e.target.id==='psTodos'){$('psLista').querySelectorAll('[data-psp]').forEach(i=>psSel.add(i.dataset.psp));renderProsp();return}
   if(e.target.id==='psNenhum'){psSel.clear();renderProsp();return}
   if(e.target.id==='psPedir'){const l=(cfg.prospPedidos||[]).filter(x=>x.regiao!==psReg&&diasDesde(x.em)<=30);l.push({regiao:psReg,em:hoje()});try{await saveCfgKeys({prospPedidos:l});toast('Pedido anotado. A próxima pesquisa automática vai buscar mais comércios nesta região.',6000);renderProsp()}catch(err){falha(err)}return}
   if(e.target.id==='psCan')$('dProsp').close();
 });
-$('psLista').addEventListener('change',e=>{const i=e.target.closest('[data-psp]');if(!i)return;if(i.checked)psSel.add(i.dataset.psp);else psSel.delete(i.dataset.psp);$('psOk').textContent='Montar a rota com '+psSel.size+' comércio(s)';$('psOk').disabled=!psSel.size});
+$('psLista').addEventListener('change',e=>{const i=e.target.closest('[data-psp]');if(!i)return;if(i.checked)psSel.add(i.dataset.psp);else psSel.delete(i.dataset.psp);$('psOk').textContent=txMontar();$('psOk').disabled=!psSel.size});
 $('psOk').addEventListener('click',async()=>{
-  const ids=[...psSel].filter(id=>prospects.some(p=>p.id===id));if(!ids.length)return;
+  const noite=psReg==='noite',ex=noite?[...psSel].filter(id=>clientes.some(c=>c.id===id)):[];
+  const ids=[...psSel].filter(id=>prospects.some(p=>p.id===id));if(!ids.length&&!ex.length)return;
   $('dProsp').close();if(passado())await setData(hoje());
+  modoNoite=noite;
+  if(noite){diaSem=dowISO(psDia);editRota=false;await mudaRota(cu=>{delete cu.ordem;cu.prosp=ids;cu.extra=ex;cu.fora=[]});document.querySelector('.tabs [data-v="rota"]').click();
+    toast('Rota da noite '+(psDia===hoje()?'de hoje':'de '+DNL[dowISO(psDia)])+' montada com <b>'+(ids.length+ex.length)+' lugar(es)</b>. A rota do dia continua igual.',7000);return}
   diaSem=dowISO(psDia);editRota=false;const so=$('psSo').checked;
   await mudaRota(cu=>{delete cu.ordem;cu.prosp=ids;cu.prospReg=psReg;if(so){cu.soProsp=true;cu.extra=[];cu.fora=[]}else delete cu.soProsp});
   document.querySelector('.tabs [data-v="rota"]').click();
   toast((psDia===hoje()?'Rota de hoje':'Rota de '+DNL[dowISO(psDia)])+' montada com <b>'+ids.length+' comércio(s)</b> para prospectar'+(so?'':' junto com os clientes do dia')+'. Boa sorte!',7000);
 });
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-prosp-abrir]')){abrirProsp();return}
+  if(e.target.closest('[data-noite-abrir]')){abrirNoite();return}
+  const nt=e.target.closest('[data-noite]');if(nt){modoNoite=nt.dataset.noite==='1';editRota=false;render();return}
+  if(e.target.id==='bNoiteFim'){if(!confirm('Cancelar a rota da noite deste dia? O que você já marcou nas visitas continua guardado.'))return;mudaRota(cu=>{cu.prosp=[];cu.extra=[];cu.fora=[];delete cu.ordem}).then(()=>{});modoNoite=false;if(diaSem===0)diaSem=1;render();return}
+  if(e.target.closest('[data-prosp-abrir]')){modoNoite=false;abrirProsp();return}
   if(e.target.id==='bProspFim')mudaRota(cu=>{delete cu.soProsp;delete cu.prospReg;delete cu.ordem;cu.prosp=[]});
 });
 
@@ -728,7 +773,7 @@ function marcaNaoVis(d,ids){let n=0;d.res=d.res||{};(ids||[]).forEach(id=>{if(!d
 function fechaExpediente(){
   if(passado()||!isHojeSel()||dia.fechado||!reais(dia))return;
   const n=new Date();if(n.getHours()*60+n.getMinutes()<FIM_EXP)return;
-  const q=marcaNaoVis(dia,planoIds());
+  const q=marcaNaoVis(dia,modoNoite?dia.plano||[]:planoIds());
   store.saveDia().catch(()=>{});render();
   if(q)toast('Expediente encerrado às 18h: '+q+' cliente(s) sem marcação ficaram como <b>Não visitado</b>. Se visitou algum, toque em Desfazer nele e registre.',9000);
 }
@@ -1061,7 +1106,7 @@ $('fBairro').addEventListener('input',mostraReg);$('fCid').addEventListener('inp
 function abrir(c){
   editId=c?c.id:null;$('dTit').textContent=c?'Editar cliente':'Novo cliente';
   $('fCnpj').value=c?.cnpj||'';$('fIe').value=c?.ie||'';$('fEmail').value=c?.email||'';$('fNome').value=c?.nome||'';$('fEnd').value=c?.end||'';$('fBairro').value=c?.bairro||'';$('fCid').value=c?.cidade||'';$('fTel').value=c?.tel||'';
-  mostraReg();$('fLoc').value=hasLoc(c)&&!c.aprox?c.lat+', '+c.lng:'';$('fObs').value=c?.obs||'';$('fStatus').value=c?.status||'ativo';$('fSemNota').checked=!!c?.semNota;
+  mostraReg();$('fLoc').value=hasLoc(c)&&!c.aprox?c.lat+', '+c.lng:'';$('fObs').value=c?.obs||'';$('fStatus').value=c?.status||'ativo';$('fSemNota').checked=!!c?.semNota;$('fNoite').checked=!!c?.noite;
   $('fLocNote').textContent=c&&c.aprox?'Hoje este cliente está no centro do bairro. Salve o local exato quando estiver lá, ou cole as coordenadas do Google Maps.':'';
   $('fUlt').textContent=c&&c.ultVenda?fmtData(c.ultVenda)+(c.ultValor?' · '+brl(c.ultValor):'')+' ('+diasDesde(c.ultVenda)+' dias)':'Sem registro';
   $('fVer').href='https://www.google.com/maps/search/?api=1&query='+(c?dest(c):'Aracaju');
@@ -1073,9 +1118,10 @@ $('fCan').onclick=()=>$('dlg').close();
 $('fDel').onclick=()=>{if($('fDel').dataset.c!=='1'){$('fDel').dataset.c='1';$('fDel').textContent='Confirmar exclusão';return}store.delCliente(editId).then(render).catch(falha);$('dlg').close()};
 $('fCli').addEventListener('submit',e=>{e.preventDefault();
   const old=clientes.find(x=>x.id===editId)||{},loc=parseLoc($('fLoc').value);
-  const c={...old,id:editId||'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome:$('fNome').value.trim(),end:$('fEnd').value.trim(),bairro:$('fBairro').value.trim(),cidade:$('fCid').value.trim(),tel:$('fTel').value.trim(),cnpj:$('fCnpj').value.trim(),ie:$('fIe').value.trim(),email:$('fEmail').value.trim(),obs:$('fObs').value.trim(),status:$('fStatus').value,semNota:$('fSemNota').checked,dias:[...document.querySelectorAll('#fDias input:checked')].map(i=>+i.value)};
+  const c={...old,id:editId||'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome:$('fNome').value.trim(),end:$('fEnd').value.trim(),bairro:$('fBairro').value.trim(),cidade:$('fCid').value.trim(),tel:$('fTel').value.trim(),cnpj:$('fCnpj').value.trim(),ie:$('fIe').value.trim(),email:$('fEmail').value.trim(),obs:$('fObs').value.trim(),status:$('fStatus').value,semNota:$('fSemNota').checked,noite:$('fNoite').checked,dias:[...document.querySelectorAll('#fDias input:checked')].map(i=>+i.value)};
   if(loc){c.lat=loc.lat;c.lng=loc.lng;c.aprox=false}else if(!hasLoc(old)||old.aprox){const ap=window.AGUIAR_APROX?window.AGUIAR_APROX({nome:c.nome,bairro:c.bairro,cidade:c.cidade||'Aracaju'}):null;if(ap&&ap.lat!=null){c.lat=ap.lat;c.lng=ap.lng;c.aprox=true;if(!c.dias.length&&ap.dia)c.dias=[ap.dia]}else if(!old.id){c.lat=null;c.lng=null;c.aprox=false}}
   {const r=regiaoDe({...c,regiao:null});if(r){c.regiao=r.id;c.dias=r.tipo==='semana'?[+r.dia]:[]}else delete c.regiao}
+  if(c.noite)c.dias=[];else delete c.noite;
   if(!c.nome)return;$('dlg').close();store.saveCliente(c).then(()=>{toast('Cliente salvo.');render()}).catch(falha)});
 $('bNovo').onclick=()=>abrir(null);
 $('busca').addEventListener('input',renderLista);
@@ -1292,7 +1338,7 @@ $('bIna').onclick=async()=>{const n=+$('cIna').value||180;cfg.inativoDias=n;cons
 
 // ---------- eventos gerais
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['rota','clientes','negocios','resumo','notas','ajustes'].forEach(v=>$('v-'+v).hidden=v!==b.dataset.v);if(b.dataset.v==='notas'){nfLink();carregarNotas()}if(b.dataset.v==='rota')requestAnimationFrame(draw);window.scrollTo(0,0)});
-$('days').addEventListener('click',async e=>{const b=e.target.closest('[data-d]');if(b){const d=+b.dataset.d;if(passado())await setData(hoje());diaSem=d;render()}});
+$('days').addEventListener('click',async e=>{const b=e.target.closest('[data-d]');if(b){modoNoite=false;const d=+b.dataset.d;if(passado())await setData(hoje());diaSem=d;render()}});
 document.addEventListener('change',e=>{if(e.target.classList.contains('dReg')&&e.target.value)setData(e.target.value)});
 document.addEventListener('click',e=>{if(e.target.closest('[data-hoje]'))setData(hoje());const rd=e.target.closest('[data-rd]');if(rd)setData(rd.dataset.rd)});
 document.addEventListener('click',e=>{
@@ -1312,6 +1358,7 @@ async function entrar(){
   $('v-login').hidden=true;$('app').hidden=false;$('status').textContent='Carregando…';
   cacheLoad();fillCfg();render();
   try{await store.load();$('status').textContent=sb?'Sincronizado':'Prévia: dados só neste aparelho'}catch(e){$('status').textContent='Sem internet: mostrando a última cópia'}
+  if(!passado()&&new Date().getHours()>=16&&nNoite(hoje())){modoNoite=true;diaSem=new Date().getDay()}
   carregarNotas();carregarUltVis();carregarGiro();carregarAbertos();
   try{await store.loadRecentes();await fechaDiasAnteriores()}catch(e){}
   fillCfg();render();fechaExpediente();avisoEstoqueDia();
@@ -1320,7 +1367,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 41';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 42';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;

@@ -159,7 +159,15 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - O PDF guardado no pedido 490 (GN Carnes) foi emitido para a **LL Comércio Atacadista**. O Denison confirmou que são o mesmo cliente: a GN Carnes (vm209) recebeu CNPJ, IE e telefone da LL, e a observação dela diz o nome e o endereço que vão na nota. Os dois cadastros continuam (endereços diferentes).
 - Os PDFs subiram por uma Edge Function temporária, `notas-importa-tmp`, já desligada (responde 410). Pode ser apagada no painel do Supabase.
 
-## Lançar saída de dinheiro (Rota 41, 25/12)
+## Restaurantes, bares e Rota da noite (Rota 41, 25/12)
+- Pedido do Denison: prospectar restaurantes e bares nas regiões do roteiro e no "meio de BR", e uma rota à parte, à noite, para a Orla de Atalaia, sem dia fixo ("quando ele quiser").
+- **Dados:** 172 lugares em `prospects` (ids `r001`…`r174`, `fonte` "pesquisa de restaurantes e bares, dez/2026"), 26 deles da Orla com `noite:true`. Campos novos: `horas` (7 textos, domingo a sábado; `''` = fechado; sem o campo = horário não sabido), `nota` ('ótima', 'muito boa', 'boa') e tipos Restaurante, Bar e Lanchonete. Horários e telefones são de pesquisa pública: confirmar na visita.
+- **Dia de prospecção:** filtro Todos / Mercadinhos / Restaurantes e bares. Sugere até 15, sem quem abre depois das 16h ou fecha no dia. Na terça da BR sugere só as cidades daquela passagem (Lagarto ou Estância).
+- **Rota da noite:** botão na aba Rota (`abrirNoite()`, mesmo diálogo `#dProsp` com `psReg='noite'`). Vale em qualquer um dos próximos 7 dias, inclusive fim de semana e feriado. Fica em `rotas[data].noite` = `{prosp, extra, fora, ordem}`, **separada da rota do dia**, que não muda. A variável `modoNoite` diz qual das duas está na tela (abas "Rota do dia / Rota da noite").
+- Depois das 16h, se houver rota da noite hoje, o app abre nela. O fechamento das 18h só marca "não visitado" nos clientes do dia (`dia.plano`), nunca nos da noite.
+- **Cliente que só atende à noite:** `noite:true` na ficha ("Só atende à noite"). Não entra nas rotas do dia (`regiaoDe` devolve null) e aparece na lista da Rota da noite. Quem vira cliente pela rota da noite já nasce assim.
+
+## Lançar saída de dinheiro (Rota 42, 25/12)
 - No Resumo, "Despesas da empresa" e "Retirada para a casa" viraram um quadro só (`#saiBox`): para quê (empresa ou pessoal), valor, descrição, tipo, **já paguei / ainda vou pagar**, data, forma, conta e repetir por meses.
 - Embaixo, **Contas a pagar** (`#aPagar`, todas em aberto, inclusive as lançadas no CRM) e as saídas do dia, com Paguei, Editar e Apagar. Editar usa o mesmo formulário (`editaSai`).
 - Saída de pedido ao fornecedor ou nota não pode ser apagada por aqui, nem mudar de grupo (`saiTec`). O abastecimento continua no quadro do km.
