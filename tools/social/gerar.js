@@ -56,6 +56,7 @@ const foto=(p,f)=>p.screenshot({path:f,type:'jpeg',quality:92});
     if(p.tipo!=='reel'){
       const st=p.tipo==='story',g=await pagina(b,st?1920:1350);
       for(const [i,d] of p.laminas.entries()){
+        if(d.pronta){const f=path.join(dir,`${p.id}-${i+1}.jpg`);fs.copyFileSync(path.join(RAIZ,d.pronta),f);folha.push(f);capa??=f;continue}
         erros.push(...await g.evaluate(([d,i,s])=>mostraLamina(d,i,s),[d,`${p.id} lâmina ${i+1}`,st]));
         const f=path.join(dir,`${p.id}-${i+1}.jpg`);await foto(g,f);folha.push(f);capa??=f;
       }

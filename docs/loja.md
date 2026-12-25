@@ -5,7 +5,7 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 ## Loja (`loja/index.html`, `ilustra.js`, `capas.js`, `titi.js`, `rota.js`)
 
 - **Tema e capa:** tema A, azul reluzente (`data-tema="a"`). A capa escolhida é o **emblema animado**: o logo num medalhão com aro dourado girando. As alternativas ficam em `?capa=rota` e `?capa=mascote`.
-- **Titi, o mascote entregador** (`titi.js`, escolhido pelo Denison em 11/12): águia de boné azul com o "A" e caixa da Aguiar. `titi(pose)` devolve o SVG; poses `oi` (acenando), `ideia` (lâmpada, curiosidades) e `festa` (comemorando). Fica num botão flutuante à esquerda, com balão de fala:
+- **Titi, o mascote entregador** (`titi.js`, escolhido pelo Denison em 11/12): águia de boné azul com o "A" e caixa da Aguiar. desde 25/12 em 3D: `titi(pose)` devolve uma imagem de `loja/titi/*.webp` (se criar lugar novo para ele, definir a largura no CSS, porque a imagem tem 420 px); poses `oi` (acenando), `ideia` (lâmpada, curiosidades) e `festa` (comemorando). Fica num botão flutuante à esquerda, com balão de fala:
   - dá oi ao abrir, avisa quanto falta para o pedido mínimo, comemora quando bate o mínimo;
   - tocar nele mostra uma curiosidade;
   - **compra efetivada:** aparece comemorando e agradecendo pelo nome do comércio, na tela de pagamento aprovado e no balão.

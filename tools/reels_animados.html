@@ -1,6 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Montserrat;src:url(social/fontes/montserrat.woff2);font-weight:500 900}
+@font-face{font-family:Cinzel;src:url(social/fontes/cinzel.woff2);font-weight:600 700}
 body{margin:0;width:1080px;height:1920px;overflow:hidden;font-family:Montserrat,sans-serif}
 #v{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 60% 30%,#3a86ff 0%,#1F55D6 35%,#0B2A6B 100%);color:#fff}
 #v::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.16) 1.6px,transparent 1.7px);background-size:40px 40px}
@@ -25,13 +26,13 @@ body{margin:0;width:1080px;height:1920px;overflow:hidden;font-family:Montserrat,
 .end{box-shadow:0 0 0 3000px rgba(6,15,36,.72);z-index:5;left:60px;right:60px;background:#0B1F45;border:5px solid #F7C948;border-radius:50px;padding:60px 54px;text-align:center}
 .end .h{position:static;font-size:84px}
 .end .m{position:static;margin-top:24px;color:#d6e2ff}
-svg.titi{width:100%;height:100%}
+.tt img{position:absolute;right:0;bottom:0;width:110%;height:110%;object-fit:contain;object-position:right bottom}
 </style></head><body><div id="v"></div>
-<script src="titi.js"></script>
+<script>const titi=p=>`<img src="../midia/titi3d/recorte/${p}.png">`;</script>
 <script>
 {
 const R=new URLSearchParams(location.search).get('r');
-const FT=(r)=>`<div class="a ft" data-t="0.2" data-k="fade"><div class="lg"><img src="aguia.png"><span>AGUIAR</span></div><i>${r}</i></div>`;
+const FT=(r)=>`<div class="a ft" data-t="0.2" data-k="fade"><div class="lg"><img src="../loja/aguia.png"><span>AGUIAR</span></div><i>${r}</i></div>`;
 const A=(t,k,style,html,cls='',out)=>`<div class="a ${cls}" data-t="${t}" data-k="${k}" ${out!=null?`data-o="${out}"`:''} style="${style}">${html}</div>`;
 const TT=(pose,t,style,out)=>A(t,'pop',style,titi(pose),'tt',out);
 const S={};
@@ -40,8 +41,8 @@ S.rota={len:15,h:()=>{
  return A(0.3,'pop','left:80px;top:170px','ROTA DA AGUIAR','pill')+A(0.6,'up','top:290px','Toda semana <em>no seu bairro</em> 🚗','h')+
  D.map(([d,t],i)=>A(1.8+i*0.8,'left',`top:${560+i*150}px`,`<div class="d">${d}</div><div class="t">${t}</div>`,'row')).join('')+
  A(6.2,'up','top:1330px;right:440px;font-size:44px','<b>Interior a cada 15 dias:</b> São Cristóvão, Itaporanga, Estância, Lagarto, Itabaiana e Propriá.','m')+
- A(11,'pop','top:620px','<div class="h">Seu bairro não está aqui?</div><div class="m">Chama no direct que a gente vai até você!</div>','end')+
- TT('oi',6.8,'width:380px;height:380px;right:40px;top:1290px')+FT('CHAME NO DIRECT')}};
+ A(11,'pop','top:620px','<div class="h">Seu bairro não está aqui?</div><div class="m">Fale com a gente pelo site: o link está na bio.</div>','end')+
+ TT('oi',6.8,'width:370px;height:370px;right:40px;top:1345px')+FT('LINK NA BIO')}};
 S.quiz={len:13,h:()=>{
  const O=[['A','Pão francês'],['B','Bolo simples'],['C','Biscoito de goma'],['D','Macarrão']];
  return A(0.3,'pop','left:80px;top:170px','QUIZ RELÂMPAGO ⚡','pill')+A(0.6,'up','top:290px','Qual destes <em>NÃO leva</em> farinha de trigo?','h')+
@@ -49,14 +50,14 @@ S.quiz={len:13,h:()=>{
  ['3','2','1'].map((n,i)=>A(3.8+i*1,'pop','top:1420px',n,'big',4.7+i*1)).join('')+
  A(6.9,'pop','top:1500px;font-size:110px','✓ Letra C!','big')+
  A(8.3,'up','top:740px','O biscoito de goma é feito com <b>polvilho</b>, a goma da mandioca. Zero trigo!','bub')+
- TT('ideia',8.6,'width:400px;height:400px;right:40px;top:1080px')+FT('COMENTA SE ACERTOU 👇')}};
+ TT('ideia',8.6,'width:400px;height:400px;right:40px;top:1100px')+FT('COMENTA SE ACERTOU 👇')}};
 S.pov={len:11,h:()=>{
  const P=[[90,680,-8],[620,660,6],[150,960,5],[620,980,-6],[370,820,2]];
  return A(0.3,'pop','left:80px;top:170px','POV','pill')+A(0.6,'up','top:290px;font-size:84px','O cliente pergunta se ainda tem <em>biscoito de goma</em>…','h')+
- P.map(([x,y,r],i)=>A(3+i*0.45,'drop',`left:${x}px;top:${y}px;--r:${r}deg`,`<img class="ph" src="fotos/${i%2?'rio-real-70g':'rio-real-35g'}.jpg" style="width:330px;height:330px">`)).join('')+
+ P.map(([x,y,r],i)=>A(3+i*0.45,'drop',`left:${x}px;top:${y}px;--r:${r}deg`,`<img class="ph" src="../loja/fotos/${i%2?'rio-real-70g':'rio-real-35g'}.jpg" style="width:330px;height:330px">`)).join('')+
  A(5.6,'pop','top:1370px;left:300px;right:40px;font-size:130px','TEM, SIM!','big')+
  A(7.2,'up','top:1540px;left:360px;text-align:center;font-size:44px','A Aguiar passa <b>toda semana</b> no seu bairro.','m')+
- TT('festa',2.2,'width:330px;height:330px;left:0;top:1310px')+FT('MARCA O AMIGO 👇')}};
+ TT('festa',2.2,'width:260px;height:260px;left:60px;top:1420px')+FT('MARCA O AMIGO 👇')}};
 S.caju={len:14,h:()=>{
  const caju=`<svg viewBox="0 0 300 380" width="520" height="660"><path d="M150 18v34" stroke="#5a3b1a" stroke-width="10" stroke-linecap="round"/><path d="M150 50c-70 0-100 50-95 110 5 70 50 110 95 110s90-40 95-110c5-60-25-110-95-110z" fill="#F25C2A"/><path d="M110 90c-25 15-35 45-30 80" stroke="#FFD15C" stroke-width="16" stroke-linecap="round" fill="none" opacity=".7"/><path d="M120 268c-40 10-55 50-30 80 22 26 70 20 78-14 6-26-8-36-4-58" fill="#8a8f5c"/><path d="M118 300c10 10 26 12 36 4" stroke="#6b704a" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`;
  return A(0.3,'pop','left:80px;top:170px','VOCÊ SABIA? 💡','pill')+
@@ -71,7 +72,7 @@ S.caju={len:14,h:()=>{
 S.campeoes={len:16,h:()=>{
  const P=[['rio-real-35g','Bolachinha de goma Rio Real 35g'],['rio-real-70g','Biscoito de goma Rio Real 70g'],['chocomoca','ChocoMoça Premium'],['pe-de-moca','Pé de Moça Amendolândia'],['pacoca-molecao','Paçoca Molecão'],['pe-de-moleque-crocante','Pé de Moleque Crocante']];
  return A(0.3,'pop','left:80px;top:170px','OS CAMPEÕES DA AGUIAR 🏆','pill')+
- P.map(([f,n],i)=>{const t=0.8+i*1.8;return A(t,'zoom','left:140px;top:420px',`<img class="ph" src="fotos/${f}.jpg" style="width:800px;height:800px">`,'',t+1.8)+A(t+0.2,'up','top:1290px;text-align:center',`<b style="color:#fff">${n}</b>`,'m',t+1.8)}).join('')+
+ P.map(([f,n],i)=>{const t=0.8+i*1.8;return A(t,'zoom','left:140px;top:420px',`<img class="ph" src="../loja/fotos/${f}.jpg" style="width:800px;height:800px">`,'',t+1.8)+A(t+0.2,'up','top:1290px;text-align:center',`<b style="color:#fff">${n}</b>`,'m',t+1.8)}).join('')+
  A(12,'pop','top:560px','<div class="h">Qual é o <em style="color:#F7C948;font-style:normal">seu</em> preferido?</div><div class="m">Peça pelo site: o link está na bio.</div>','end')+
  TT('festa',12.4,'width:480px;height:480px;left:300px;top:1180px')+FT('LINK NA BIO')}};
 
@@ -81,21 +82,21 @@ S.erros={len:17,h:()=>{
  return A(0.3,'pop','left:80px;top:170px','DICA PARA COMERCIANTE','pill')+A(0.6,'up','top:290px','3 erros que fazem o doce <em>encalhar</em>','h')+
  E.map(([e,c],i)=>{const t=2.2+i*4.2;return A(t,'up','top:680px;left:80px;right:80px',`<div style="font:800 46px Montserrat;color:#F7C948;margin-bottom:24px">ERRO ${i+1}</div>`+X('x',e),'',t+4.1)+A(t+1.8,'pop','top:1110px;left:80px;right:80px',`<div style="font:800 46px Montserrat;color:#F7C948;margin-bottom:24px">FAÇA ASSIM</div>`+X('v',c),'',t+4.1)}).join('')+
  A(14.8,'pop','top:620px','<div class="h">Salva e manda para quem <em style="color:#F7C948;font-style:normal">tem comércio!</em> 📌</div>','end')+
- TT('ideia',1.6,'width:360px;height:360px;right:30px;top:1330px')+FT('AGUIAR · VOA ALTO')}};
+ TT('ideia',1.6,'width:260px;height:260px;right:60px;top:1440px')+FT('SALVA ESTA DICA 📌')}};
 S.kit={len:18,h:()=>{
  const P=[['rio-real-35g','Biscoito de goma'],['pacoca-big-rolha','Paçoca'],['pe-de-moleque-crocante','Pé de moleque'],['bananada-lisa','Bananada']];
  const cesta=`<svg viewBox="0 0 400 260" width="720" height="468"><path d="M70 90 Q200 -40 330 90" stroke="#E8B440" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M20 90h360l-40 160H60z" fill="#C98A2E"/><path d="M20 90h360v24H20z" fill="#E8B440"/><path d="M60 140h280M70 180h260M80 220h240" stroke="#8a5a1c" stroke-width="6"/><path d="M120 90l-10 160M200 90v160M280 90l10 160" stroke="#8a5a1c" stroke-width="6"/></svg>`;
  return A(0.3,'pop','left:80px;top:170px','DICA PARA COMERCIANTE','pill')+A(0.6,'up','top:290px','Monte um <em>kit café da tarde</em> e venda mais ☕','h')+
  A(1.4,'pop','left:180px;top:1050px',cesta)+
- P.map(([f,n],i)=>A(2.2+i*0.9,'drop',`left:${70+i*235}px;top:${760+(i%2)*70}px;--r:${(i%2?5:-5)}deg`,`<img class="ph" src="fotos/${f}.jpg" style="width:220px;height:220px"><div style="font:800 34px Montserrat;text-align:center;margin-top:10px;text-shadow:0 2px 8px #0008">${n}</div>`,'',8)).join('')+
+ P.map(([f,n],i)=>A(2.2+i*0.9,'drop',`left:${70+i*235}px;top:${760+(i%2)*70}px;--r:${(i%2?5:-5)}deg`,`<img class="ph" src="../loja/fotos/${f}.jpg" style="width:220px;height:220px"><div style="font:800 34px Montserrat;text-align:center;margin-top:10px;text-shadow:0 2px 8px #0008">${n}</div>`,'',8)).join('')+
  [['1','Junte biscoito + doce + café num só lugar'],['2','Deixe o kit perto do caixa'],['3','Coloque um cartaz: “Kit café da tarde”']].map(([n,t],i)=>A(8.4+i*1.6,'left',`top:${660+i*190}px`,`<div class="d" style="font-size:60px">${n}</div><div class="t" style="font-size:46px">${t}</div>`,'row',15.3)).join('')+
  A(15.5,'pop','top:620px','<div class="h">Um produto <em style="color:#F7C948;font-style:normal">puxa o outro!</em></div><div class="m">Tudo isso a Aguiar leva até você.</div>','end')+
  FT('SALVA ESTA DICA 📌')}};
 S.pacoca={len:19,h:()=>{
  const P=[['A','pacoca-big-rolha','Big Rolha','Clássico: não troca o certo pelo duvidoso.'],['B','pacoca-molecao','Molecão','Generoso: divide tudo com a turma.'],['C','pacoca-caseira','Caseira','Raiz: gosta das coisas do jeito antigo.'],['D','biriba','Biriba com doce de leite','Romântico: um docinho a mais em tudo.']];
  return A(0.3,'pop','left:80px;top:170px','TESTE RÁPIDO 😄','pill')+A(0.6,'up','top:290px','Qual <em>paçoca</em> é você?','h')+
- P.map(([l,f,n,d],i)=>{const t=1.8+i*3.1;return A(t,'zoom','left:240px;top:520px',`<img class="ph" src="fotos/${f}.jpg" style="width:600px;height:600px">`,'',t+3.1)+A(t+0.3,'up','top:1180px;text-align:center',`<div style="font:900 70px Montserrat;color:#F7C948">${l}) ${n}</div><div style="margin-top:14px">${d}</div>`,'m',t+3.1)}).join('')+
- A(14.6,'up','top:560px;left:190px;right:190px',`<div style="display:grid;grid-template-columns:1fr 1fr;gap:26px">${P.map(([l,f,n])=>`<div style="background:#fff;border-radius:28px;padding:16px;text-align:center;color:#0B1F45"><img src="fotos/${f}.jpg" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:20px"><div style="font:800 38px Montserrat;margin-top:10px">${l}) ${n.split(' ')[0]}</div></div>`).join('')}</div>`,'m')+
+ P.map(([l,f,n,d],i)=>{const t=1.8+i*3.1;return A(t,'zoom','left:240px;top:520px',`<img class="ph" src="../loja/fotos/${f}.jpg" style="width:600px;height:600px">`,'',t+3.1)+A(t+0.3,'up','top:1180px;text-align:center',`<div style="font:900 70px Montserrat;color:#F7C948">${l}) ${n}</div><div style="margin-top:14px">${d}</div>`,'m',t+3.1)}).join('')+
+ A(14.6,'up','top:560px;left:190px;right:190px',`<div style="display:grid;grid-template-columns:1fr 1fr;gap:26px">${P.map(([l,f,n])=>`<div style="background:#fff;border-radius:28px;padding:16px;text-align:center;color:#0B1F45"><img src="../loja/fotos/${f}.jpg" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:20px"><div style="font:800 38px Montserrat;margin-top:10px">${l}) ${n.split(' ')[0]}</div></div>`).join('')}</div>`,'m')+
  A(15.4,'pop','top:1500px;font-size:72px','Comenta a letra! 👇','big')+FT('MARCA OS AMIGOS 👇')}};
 S.tupi={len:20,h:()=>{
  const W=[['Caju','acajú','o fruto do cajueiro'],['Mandioca','mani’oka','a raiz que vira goma e farinha'],['Paçoca','pa’soka','esmigalhar, socar no pilão'],['Pipoca','pi’poka','pele que estala'],['Aracaju','ara + acaju','cajueiro dos papagaios 🦜']];
@@ -115,7 +116,7 @@ window.setT=t=>{for(const e of els){const t0=+e.dataset.t,k=e.dataset.k,o=e.data
  if(e.classList.contains('tt')&&p>=1)tr+=` translateY(${Math.sin((t-t0)*3.2)*12}px)`;
  e.style.opacity=op;e.style.transform=tr}
  for(const e of document.querySelectorAll('.opt.ok'))e.style.background=t>=6.9?'#2E9E5B':'#fff',e.style.color=t>=6.9?'#fff':'#0B1F45';for(const e of document.querySelectorAll('.opt.no'))if(t>=6.9&&t<8)e.style.opacity=.35;
- const v=document.getElementById('v');v.style.backgroundPosition=`${t*8}px 0`};
+ const v=document.getElementById('v');v.style.backgroundPosition='0 0'};
 setT(0);
 }
 </script></body></html>

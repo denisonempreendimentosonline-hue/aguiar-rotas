@@ -1,0 +1,63 @@
+{
+ "semana": "titi3d-estreia",
+ "posts": [
+  {
+   "id": "cara-nova",
+   "tipo": "carrossel",
+   "quando": "2026-12-26T12:00",
+   "story": "2026-12-26T18:30",
+   "legenda": "O Titi está de cara nova! 🦅\nEle ouviu tanto que parecia um pinguim… que resolveu mostrar a águia que sempre foi. 😂\nMudou o visual, mas o nosso entregador é o mesmo: o boné, a caixa e as dicas para o seu comércio continuam.\nO que achou? Conta para ele nos comentários! 👇\n#Mascote #Titi #AguiarRepresentacoes #Aracaju #Sergipe",
+   "laminas": [
+    {
+     "selo": "NOVIDADE NA AGUIAR",
+     "titulo": "O Titi está de *cara nova!*",
+     "titi": "festa",
+     "seta": "ARRASTA PARA O LADO",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "noite",
+     "selo": "ANTES E AGORA",
+     "titulo": "Diziam que eu era *um pinguim…*",
+     "meme": [
+      {
+       "t": "Antes: \"Que *pinguim* bonitinho!\" 🐧",
+       "titi": "antigo"
+      },
+      {
+       "t": "Agora: *águia* de verdade! 🦅",
+       "titi": "oi"
+      }
+     ],
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "titulo": "Mudou o visual. *O Titi é o mesmo!*",
+     "lista": [
+      {
+       "i": "v",
+       "t": "O mesmo boné com o A"
+      },
+      {
+       "i": "v",
+       "t": "A mesma caixa da Aguiar"
+      },
+      {
+       "i": "v",
+       "t": "As mesmas dicas para o seu comércio"
+      }
+     ],
+     "titi": "ideia",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "titulo": "E aí, *o que achou?*",
+     "texto": "Conta para mim nos comentários 👇",
+     "titi": "amor",
+     "rodape": "REPRESENTAÇÃO QUE VOA ALTO"
+    }
+   ]
+  }
+ ]
+}

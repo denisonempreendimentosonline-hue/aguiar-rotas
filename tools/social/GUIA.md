@@ -105,8 +105,8 @@ Cada lâmina (ou cena de Reels) é um objeto. Texto entre `*asteriscos*` fica em
 | `selo`, `titulo`, `texto`, `grande`, `rodape`, `seta` | textos; `grande` é número ou frase enorme no meio |
 | `numero` | número da dica |
 | `fotos` | de 1 a 3 produtos, pelo nome do arquivo em `loja/fotos` sem `.jpg` (só ativos no site) |
-| `titi` | mascote: `oi`, `ideia` ou `festa`; `balao` é a fala dele |
-| `meme` | 2 quadros `{t, titi?, foto?, grande?}`; aqui o `titi` também faz `triste`, `susto`, `desconfiado`, `sono` e `amor` |
+| `titi` | mascote **em 3D (oficial desde 26/12/2026; o desenho antigo não se usa mais)**: `oi`, `ideia` ou `festa`; `balao` é a fala dele |
+| `meme` | 2 quadros `{t, titi?, foto?, grande?}`; aqui o `titi` também faz `triste`, `susto`, `desconfiado` e `amor` |
 | `opcoes` | lista `{t, foto?}` com letras A, B, C…; `duas:true` põe lado a lado |
 | `lista` | itens `{t, i?}`; `i` pode ser `x` (errado), `v` (certo), emoji ou número |
 | `certa` + `mostra:true` | arte com a resposta certa em verde e as outras apagadas |
@@ -152,5 +152,6 @@ O plano é o grátis e continua grátis. Só **20 publicações por mês** saem,
 - **No Zapier:** campo `page` = `1491530370717635` (Aguiar Representações; é outro número, diferente do id do endereço da página). A conta também tem a `denis_oculos_cafe`, que nunca pode ser usada. Conexão conferida em 23/12.
 - **Links da mídia:** usar o link com o código do commit (não o nome da branch), para continuar abrindo se o arquivo for apagado depois. Foto até 4 MB, no máximo 10 por post.
 - Data comemorativa em dia sem post vai para o dia de publicação mais próximo (o Ano Novo saiu da quinta 31/12 para a sexta 01/01).
+- **26/12/2026:** estreia do Titi 3D nas duas redes. A dica do caixa saiu de 26/12: no Facebook vai em 28/12 e no Instagram em 29/12.
 - O vídeo da rota de 28/12 ficou de fora: o post de abertura da página já traz os dias da rota.
 - Zapier: a partir de 05/01/2027 cada chamada gasta 1 tarefa; depois de 07/01 o plano grátis dá 100 por mês. Previsão: até 40 do Facebook (conferir e publicar) e 9 do LinkedIn.
