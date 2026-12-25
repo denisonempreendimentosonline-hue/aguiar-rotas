@@ -17,7 +17,7 @@
    ['De onde é nativa a mandioca?',['América do Sul','Europa','Ásia','África'],'Os povos indígenas já plantavam mandioca muito antes de 1500.'],
    ['Goiabada com queijo tem qual apelido famoso?',['Romeu e Julieta','Casal 20','Doce de casamento','Par perfeito'],'Romeu e Julieta: o par que nunca se separa.'],
    ['Qual é o nome do mascote entregador da Aguiar?',['Titi','Zezé','Bibi','Tatá'],'Sou eu, o Titi! Uma águia de boné azul.'],
-   ['Qual é o pedido mínimo na loja da Aguiar?',['R$ 100','R$ 10','R$ 500','Não tem mínimo'],'R$ 100, e o preço de atacado entra sozinho na quantidade.'],
+   ['Qual é o pedido mínimo na loja da Aguiar?',['R$ 100','R$ 10','R$ 500','Não tem mínimo'],'R$ 100, juntando os produtos que você quiser.'],
    ['O quebra-queixo é feito principalmente de...',['Coco','Amendoim','Banana','Leite'],'Coco com açúcar ou rapadura, bem firme. Daí o apelido!'],
    ['A tapioca é feita com...',['Goma de mandioca','Farinha de trigo','Massa de milho','Arroz moído'],'A mesma família do biscoito de goma: tudo vem da mandioca.'],
    ['A águia enxerga como, comparada a uma pessoa?',['Muito melhor, umas 4 vezes','Igual','Pior','Só enxerga de noite'],'A águia vê um coelho a mais de 2 km de distância. Por isso o Titi nunca erra o endereço!'],
@@ -25,7 +25,7 @@
    ['Como deixar o biscoito de goma crocante por mais tempo?',['Guardar em pote bem fechado','Deixar o pacote aberto','Guardar na geladeira úmida','Deixar no sol'],'Ar e umidade amolecem o biscoito. Pote fechado e lugar seco!'],
    ['A cajuína é uma bebida típica de qual estado?',['Piauí','Rio Grande do Sul','Paraná','Amazonas'],'A cajuína é feita do suco do caju, clarificado e cozido. Patrimônio do Piauí.'],
    ['Como chega o pedido feito no site da Aguiar?',['Na rota do seu bairro','Pelo correio','Por drone','Você busca em São Paulo'],'O Vlamir leva na próxima passada da rota pelo seu bairro.'],
-   ['O que é o "preço de atacado" da loja?',['Preço menor ao levar mais unidades','Preço de fim de semana','Preço só para quem tem CNPJ','Taxa de entrega'],'Bateu a quantidade, o preço cai sozinho no carrinho.'],
+   ['Como dá para pagar o pedido no site da Aguiar?',['Pix ou cartão de crédito','Só em cheque','Só com moedas','Só em dólar'],'Pix ou cartão de crédito, no próprio site.'],
    ['Doce de leite é feito de leite e...',['Açúcar','Sal','Café','Farinha'],'Leite e açúcar no fogo baixo, mexendo com paciência.'],
    ['Qual fruta é a base da bananada?',['Banana','Goiaba','Caju','Manga'],'Essa foi fácil! Banana cozida com açúcar até dar ponto de corte.'],
    ['O que significa "fardo" na venda do biscoito?',['Um pacote grande com vários pacotinhos','Um biscoito quebrado','Uma caixa vazia','Um tipo de recheio'],'O fardo junta vários pacotes: melhor para o comércio repor a prateleira.']

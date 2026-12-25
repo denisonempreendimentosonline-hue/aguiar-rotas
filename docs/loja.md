@@ -45,3 +45,7 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
   - **Águia (20/12):** a águia desenhada à mão "parecia fada" (Denison). Agora é a **águia da própria logo**, recortada de `logo-medalha.jpg` em `loja/aguia.png` (dourado com transparência, 888×670). Duas metades (`.aE`/`.aD`) batem as asas em 3D (`rotateY`); o voo é feito em JS (`voa()`, requestAnimationFrame): uma volta em elipse, inclinando nas curvas, crescendo e mergulhando no centro na hora do clarão, com rastro de brilhos (`.brilho`). A tela de toque também usa essa águia. A classe da tela parada é `aguarda` (não `espera`, que já existe na loja e desenhava aros azuis). `intro.js` em `?v=6`.
 - **Quiz (`loja/quiz.js`, `abreQuiz()` ou qualquer `[data-quiz]`):** 10 perguntas sorteadas de `QZ` (26 perguntas: doces, Sergipe, Aguiar), 20 s cada, 100 pontos + até 50 de rapidez + 25 em sequência de 3+. Recorde em `localStorage aguiar-quiz` (`melhor`, `jogos`), botão "Desafiar no WhatsApp" (wa.me sem número). Entradas: quadro "Vem brincar com o Titi!" no fim de "Você sabia?", balão de oi do Titi e balão de curiosidade ("Outra curiosidade" / "Jogar o quiz").
 - `CUR` ganhou 10 curiosidades e dicas (18 no total); o Titi começa numa curiosidade sorteada.
+
+## Só varejo (25/12)
+- O cartão do produto mostra um preço só ("Preço"), sem o quadro de atacado. O kit Paçoqueiro deixou de anunciar economia.
+- Catálogo em PDF: esgotado sai do catálogo. Para manter um que só espera reposição: `MANTER=9e930524 python3 tools/catalogo_pdf.py` (usado em 25/12 para a bolachinha 35g).

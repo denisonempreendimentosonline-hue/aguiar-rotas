@@ -30,9 +30,9 @@ Regra do negócio que continua valendo: **pedido é pelo site**. A resposta pron
 ### A regra das 24 horas (da Meta, não nossa)
 - Depois que o cliente escreve, a Aguiar pode responder **o que quiser por 24 horas**. A tela mostra quanto tempo falta.
 - Passou de 24 horas, ou para **puxar conversa** com quem não escreveu, só dá para mandar um **modelo aprovado** pela Meta (botão "Modelo"). Quando o cliente responde, abre de novo a janela de 24 horas.
-- **Modelos (23/12):** os 20 textos ficam em `supabase/functions/whatsapp-modelos/modelos.ts`. No CRM, Atendimento, quadro **"Mensagens depois das 24 h"**, o botão **"Criar modelos e ligar"** cadastra todos na Meta e libera até 30 mensagens pagas por mês. O quadro mostra a situação e a categoria que a Meta deu a cada um.
+- **Modelos (23/12):** os 19 textos ficam em `supabase/functions/whatsapp-modelos/modelos.ts`. No CRM, Atendimento, quadro **"Mensagens depois das 24 h"**, o botão **"Criar modelos e ligar"** cadastra todos na Meta e libera até 30 mensagens pagas por mês. O quadro mostra a situação e a categoria que a Meta deu a cada um.
   - Aviso (utilidade): retomar atendimento, aviso de entrega, entrega remarcada, lembrete de vencimento, conta vencida, pagamento recebido, pedido confirmado, aguardando pagamento, entrega não feita, item em falta, nota fiscal.
-  - Promoção (marketing, com botão "Ver o site"): repor o estoque, a rota vai passar no bairro, produto novo, boas-vindas com catálogo, biscoito de goma, paçocas, preço de atacado, voltou ao estoque, cliente sumido.
+  - Promoção (marketing, com botão "Ver o site"): repor o estoque, a rota vai passar no bairro, produto novo, boas-vindas com catálogo, biscoito de goma, paçocas, voltou ao estoque, cliente sumido.
   - A Meta pode trocar "aviso" por "promoção" (o mais provável é o "retomar atendimento"): aí custa o preço de promoção.
   - Quando o cliente responde a um modelo, o robô fica quieto e a conversa vai para a equipe (até 7 dias).
 

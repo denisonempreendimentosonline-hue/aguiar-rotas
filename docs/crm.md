@@ -54,3 +54,6 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Três entradas: "Anotar avaria" no quadro, **"Chegou"** do pedido ao fornecedor (`dlgChegou`: quantidade que chegou, data e avaria; soma tudo e tira o estragado) e "Anotar avaria desta nota" na ficha da nota. Aceita unidades soltas quando o produto tem `un_por_emb`.
 - **Resolver:** `troca` (volta ao estoque, perda zero), `desconto` (perda = custo − desconto, pode abater de uma conta a pagar em aberto) ou `perda`. Reabrir e excluir desfazem o estoque e o abatimento. Excluir a nota apaga as avarias dela.
 - **Perda %** = perda ÷ mercadoria que chegou no período (total das notas de entrada + pedidos com `ok`). Avaria ainda sem solução conta como perda. A perda **não** entra no lucro do Financeiro.
+
+## Cache v32 (25/12): só varejo
+- Saíram os campos de atacado do cadastro, da lista de produtos e do texto do catálogo.

@@ -48,7 +48,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 **Raiz do site (versão 22 da Rota):** `index.html` da raiz só encaminha: visitante vai para `loja/`; app instalado em tela cheia (`display-mode: standalone`, o ícone antigo da Rota) e links de login/troca de senha (`access_token`, `type=recovery`, `?code=`) vão para `rota/`. `sw.js` da raiz só apaga os caches `aguiar-v1..21` e se desliga. Ficam na raiz os arquivos comuns: `config.js`, `logo.jpg`, `icon-*.png` (a Rota, a loja e o CRM usam `../`). Com o domínio: `aguiardistribuicao.com.br` → loja, `/rota` → Rota, `/crm` → CRM.
 
-**Versões no ar:** Rota 37 (`aguiar-v37`), CRM `aguiar-crm-v32`.
+**Versões no ar:** Rota 40 (`aguiar-v40`), CRM `aguiar-crm-v34`.
 
 ## Regras do código
 
@@ -63,7 +63,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 - A compra acontece **no site**. O WhatsApp serve para dúvida e atendimento, e o catálogo que o robô manda **não tem preço**.
 - Pedido mínimo do site: R$ 100, conferido no servidor.
-- Atacado: a partir de 6 unidades, 10% de desconto (`preco_atacado = preco × 0,9`, `atacado_min = 6`). Recalcular quando o preço mudar.
+- **Só varejo (25/12):** acabou o atacado. Um preço por produto em qualquer quantidade; não escrever "atacado" no site, no robô, no catálogo nem nas redes. `preco_atacado` e `atacado_min` ficam vazios.
 - A taxa do cartão já é repassada ao cliente pela InfinitePay: o link leva só os itens, sem acréscimo nosso.
 - WhatsApp só pela API oficial da Meta. Nunca APIs não oficiais (Evolution, WAHA, Z-API).
 - Não gastar sem ele pedir: nada de vídeo pago por IA nem emissor de nota pago. As travas de custo do WhatsApp ficam no servidor.
@@ -110,5 +110,5 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - lembrete no fim do dia;
    - alertas do extrato do Inter.
 6. **WhatsApp Business no CRM (19/12): API oficial, banco e função ativados** (avisos no celular desde 20/12). Falta a conta da Meta (chip novo fora do app WhatsApp) e colar o token no CRM. Custo zero: mensagens pagas desligadas. Ver `docs/whatsapp.md`.
-7. **Roteiro por zona: NO AR (25/12)** na Rota, no CRM, na loja e no robô; vale a partir de 04/01/2027. Ver `docs/rota.md`. Nas redes, nunca escrever que a Aguiar passa "toda semana": é de 15 em 15 dias.
+7. **Roteiro por zona: NO AR (25/12)** na Rota, no CRM, na loja e no robô; vale a partir de 28/12/2026 (os posts dizem 04/01, por decisão do Denison). Ver `docs/rota.md`. Nas redes, nunca escrever que a Aguiar passa "toda semana": é de 15 em 15 dias.
 8. **Sugestão ainda aberta:** consultar um contador sobre as atividades do CNPJ, antes da NF-e.
