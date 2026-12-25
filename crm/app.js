@@ -856,7 +856,7 @@ function dlgDist(d,sit){
 let fPedM=hoje().slice(0,7),fPedS='todos';
 function vPedidos(){
   const meses=[...new Set([hoje().slice(0,7),...S.ped.map(p=>String(p.data).slice(0,7))])].sort().reverse().slice(0,12);
-  const l=S.ped.filter(p=>String(p.data).startsWith(fPedM)&&(fPedS==='todos'||(fPedS==='rota'?p.origem==='rota':fPedS==='nf'?(vendaOk(p)&&(p.nf_status==='pendente'||p.nf_status==='emitida')):p.status===fPedS)));
+  const l=S.ped.filter(p=>fPedS==='nfg'?!!p.nf_arquivo:(fPedS==='nf'||String(p.data).startsWith(fPedM))&&(fPedS==='todos'||(fPedS==='rota'?p.origem==='rota':fPedS==='nf'?(vendaOk(p)&&(p.nf_status==='pendente'||p.nf_status==='emitida')):p.status===fPedS)));
   const nfPend=S.ped.filter(p=>vendaOk(p)&&(p.nf_status==='pendente'||p.nf_status==='emitida')).length;
   const cobr=new Set(S.fin.filter(f=>f.pedido_id).map(f=>f.pedido_id));
   const semCobL=S.ped.filter(p=>vendaOk(p)&&!cobr.has(p.id)&&p.origem==='rota'&&+p.total>0).sort((a,b)=>String(b.data).localeCompare(String(a.data))),semCob=semCobL.length;
@@ -866,8 +866,8 @@ function vPedidos(){
     <ul class="tl" style="margin-top:6px">${semCobL.slice(0,8).map(p=>`<li><span>${fd(p.data)}</span><span><button class="lnk" data-ped="${esc(p.id)}">${esc(nomeCli(p.cliente_id))}</button><div class="sub">${brl(p.total)}</div></span><span class="row" style="gap:4px;justify-content:flex-end">${['Dinheiro','Cartão','Pix'].map(f=>`<button class="btn sm" data-qp="${esc(p.id)}" data-f="${f}">${f}</button>`).join('')}<button class="btn sm" data-qp="${esc(p.id)}" data-f="boleto">Boleto</button></span></li>`).join('')}</ul>${semCob>8?`<p class="sub">+${semCob-8} vendas. Use o filtro Vindos da Rota.</p>`:''}</div>`:''}
   <div class="row" style="margin:8px 0"><label for="pdMes" style="margin:0">Mês</label><select id="pdMes" style="width:auto">${meses.map(m=>`<option value="${m}" ${m===fPedM?'selected':''}>${MES[+m.slice(5)-1]}/${m.slice(0,4)}</option>`).join('')}</select><span class="sub">${l.length} pedidos · ${brl(tot)} vendidos</span></div>
   ${nfPend||fPedS==='nf'?`<div class="card" style="margin:8px 0"><div class="row sp"><div><b>Notas fiscais${nfPend?': '+nfPend+' para emitir ou enviar':''}</b><div class="sub">O portal da Sefaz abre no <b>Firefox</b>: no Chrome do celular o PDF da nota não baixa. No Firefox, o PDF vai para a pasta Downloads.</div></div><a class="btn pri" id="pdNfPortal" rel="noopener" target="_blank">Abrir a Nota Avulsa no Firefox</a></div><p class="sub" style="margin-top:6px">Sem o Firefox, abre a Play Store para instalar (grátis). <a href="${esc(nfUrlCrm())}" target="_blank" rel="noopener">Abrir no navegador normal</a></p><div class="row"><button type="button" class="btn sm" id="pdEmp">Dados da Aguiar para copiar</button></div></div>`:''}
-  ${chips('pdF',[['todos','Todos'],['orcamento','Orçamentos'],['confirmado','Confirmados'],['entregue','Entregues'],['rota','Vindos da Rota'],['nf','Nota pendente'+(nfPend?' ('+nfPend+')':'')],['cancelado','Cancelados']],fPedS)}
-  ${l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Distribuidor</th><th>Situação</th><th>Pagamento</th><th>Nota fiscal</th><th class="n">Total</th></tr></thead><tbody>${l.map(p=>`<tr class="click" data-ped="${esc(p.id)}"><td>#${p.numero}</td><td>${fd(p.data)}</td><td>${esc(p.cliente_id?nomeCli(p.cliente_id):(p.contato&&p.contato.nome)||'')}${!p.cliente_id&&p.contato?'<div class="sub">'+esc([p.contato.bairro,p.contato.tel].filter(Boolean).join(' · '))+'</div>':''}</td><td>${esc((distPor(p.distribuidor_id)||{}).nome||'')}</td><td><span class="tag ${p.status==='cancelado'?'bad':p.status==='orcamento'?'':'ok'}">${STP[p.status]}</span>${p.origem!=='crm'?'<span class="tag g">'+ORI[p.origem]+'</span>':''}${p.pag_status==='aguardando'?'<span class="tag">aguardando pagamento</span>':p.pag_status==='pago'?'<span class="tag ok">pago no site</span>':''}${p.origem==='site'&&p.entrega_prevista?(p.status==='entregue'?'<span class="tag ok">entregue</span>':'<span class="tag '+(p.entrega_original?'g':'')+'">entrega '+fd(p.entrega_prevista)+(p.entrega_original?' (remarcada)':'')+'</span>'):''}</td><td>${cobr.has(p.id)?esc(p.forma_pagamento||'lançado'):vendaOk(p)?'<span class="tag bad">a definir</span>':''}</td><td>${vendaOk(p)?nfTag(p):''}</td><td class="n">${brl(p.total)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum pedido neste filtro.</div>'}`;
+  ${chips('pdF',[['todos','Todos'],['orcamento','Orçamentos'],['confirmado','Confirmados'],['entregue','Entregues'],['rota','Vindos da Rota'],['nf','Nota pendente'+(nfPend?' ('+nfPend+')':'')],['nfg','Notas guardadas ('+S.ped.filter(p=>p.nf_arquivo).length+')'],['cancelado','Cancelados']],fPedS)}
+  ${l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Distribuidor</th><th>Situação</th><th>Pagamento</th><th>Nota fiscal</th><th class="n">Total</th></tr></thead><tbody>${l.map(p=>`<tr class="click" data-ped="${esc(p.id)}"><td>#${p.numero}</td><td>${fd(p.data)}</td><td>${esc(p.cliente_id?nomeCli(p.cliente_id):(p.contato&&p.contato.nome)||'')}${!p.cliente_id&&p.contato?'<div class="sub">'+esc([p.contato.bairro,p.contato.tel].filter(Boolean).join(' · '))+'</div>':''}</td><td>${esc((distPor(p.distribuidor_id)||{}).nome||'')}</td><td><span class="tag ${p.status==='cancelado'?'bad':p.status==='orcamento'?'':'ok'}">${STP[p.status]}</span>${p.origem!=='crm'?'<span class="tag g">'+ORI[p.origem]+'</span>':''}${p.pag_status==='aguardando'?'<span class="tag">aguardando pagamento</span>':p.pag_status==='pago'?'<span class="tag ok">pago no site</span>':''}${p.origem==='site'&&p.entrega_prevista?(p.status==='entregue'?'<span class="tag ok">entregue</span>':'<span class="tag '+(p.entrega_original?'g':'')+'">entrega '+fd(p.entrega_prevista)+(p.entrega_original?' (remarcada)':'')+'</span>'):''}</td><td>${cobr.has(p.id)?esc(p.forma_pagamento||'lançado'):vendaOk(p)?'<span class="tag bad">a definir</span>':''}</td><td>${vendaOk(p)?nfTag(p):''}${p.nf_arquivo?` <button type="button" class="btn sm" data-nfv="${esc(p.id)}">Ver nota</button>`:''}</td><td class="n">${brl(p.total)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum pedido neste filtro.</div>'}`;
   $('pdMes').onchange=e=>{fPedM=e.target.value;vPedidos()};
   onChips('pdF',v=>{fPedS=v;vPedidos()});
   $('pdNovo').onclick=()=>dlgPedido(null);
@@ -875,6 +875,7 @@ function vPedidos(){
   const pnf=$('pdNfPortal');if(pnf){const u=nfUrlCrm(),fx=linkFirefox(u);pnf.href=fx;if(fx===u)pnf.textContent='Abrir a Nota Avulsa da Sefaz';pnf.onclick=e=>{if(/^(intent|firefox):/.test(fx)){e.preventDefault();location.href=fx}}}
   bindComuns($('v-pedidos'));
   $('v-pedidos').querySelectorAll('[data-qp]').forEach(b=>b.onclick=()=>pagRapido(S.ped.find(p=>p.id===b.dataset.qp),b.dataset.f));
+  $('v-pedidos').querySelectorAll('[data-nfv]').forEach(b=>b.onclick=e=>{e.stopPropagation();verNotaPdf(S.ped.find(p=>p.id===b.dataset.nfv))});
   $('v-pedidos').querySelectorAll('tr[data-ped]').forEach(tr=>tr.onclick=()=>dlgPedido(S.ped.find(p=>p.id===tr.dataset.ped)));
 }
 const nfUrlCrm=()=>/^https:\/\//.test(G().nfUrl||'')?G().nfUrl:'https://www.sefaz.se.gov.br/SitePages/servico_frame.aspx';
@@ -883,7 +884,7 @@ function linkFirefox(u){const ua=navigator.userAgent||'';
   if(/Android/i.test(ua)&&!/Firefox/i.test(ua))return'intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=org.mozilla.firefox;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=org.mozilla.firefox')+';end';
   if(/iPhone|iPad|iPod/i.test(ua)&&!/FxiOS/i.test(ua))return'firefox://open-url?url='+encodeURIComponent(u);
   return u}
-const nfTag=p=>({pendente:'<span class="tag bad">pendente</span>',emitida:'<span class="tag g">emitida, falta enviar</span>',enviada:'<span class="tag ok">enviada'+(p.nf_numero?' nº '+esc(p.nf_numero):'')+'</span>',dispensada:'<span class="sub">sem nota</span>'})[p.nf_status]||'';
+const nfTag=p=>({pendente:'<span class="tag bad">pendente</span>',emitida:p.nf_arquivo?'<span class="tag g">emitida, falta enviar</span>':'<span class="tag bad">emitida, falta o PDF</span>',enviada:'<span class="tag ok">enviada'+(p.nf_numero?' nº '+esc(p.nf_numero):'')+'</span>',dispensada:'<span class="sub">sem nota</span>'})[p.nf_status]||'';
 // Dados da Aguiar para copiar na nota (config id 'empresa'). O que não foi salvo ainda usa o padrão
 const EMPC=[['cnpj','CNPJ'],['ie','Inscrição estadual'],['razao_social','Nome / razão social'],['cep','CEP'],['end','Endereço'],['num','Número'],['bairro','Bairro'],['cidade','Cidade'],['uf','Estado (UF)'],['tel','Telefone'],['email','E-mail'],['nat','Natureza da operação'],['cfop','CFOP']];
 const EMPP={end:'Rua Argentina',num:'576',nat:'Venda de mercadoria'};
@@ -908,6 +909,23 @@ function dlgNfDados(p,linhas){
     $('fEmp').onsubmit=async ev=>{ev.preventDefault();const o={conferido:hoje()};EMPC.forEach(([k])=>o[k]=val('emp_'+k));
       try{await salvar(`insert into config(id,data) values('empresa',${J(o)}) on conflict (id) do update set data=coalesce(config.data,'{}'::jsonb)||excluded.data`,['empresa'],'Dados da Aguiar salvos');dlgNfDados(p,linhas)}catch(x){}}};
 }
+// PDF da nota emitida: o mesmo arquivo da Rota (bucket privado 'notas'). Só no CRM do site, que tem login no Supabase
+const nfSb=()=>{if(DEMO){toast('Modo de exemplo: sem arquivos.');return null}if(!sb){toast('Abra o CRM pelo site (aguiardistribuicao.com.br/crm) para ver ou guardar o PDF.',6000);return null}return sb};
+async function verNotaPdf(p){if(!nfSb())return;const w=window.open('','_blank');
+  try{const{data,error}=await sb.storage.from('notas').createSignedUrl(p.nf_arquivo,3600);if(error)throw error;if(w)w.location.href=data.signedUrl;else location.href=data.signedUrl}catch(e){if(w)w.close();toast('Não consegui abrir a nota: '+errMsg(e))}}
+function nfBoxPed(id){const p=S.ped.find(x=>x.id===id),q=$('pdNfBox');if(!p||!q)return;
+  q.innerHTML=`<h3 style="margin-top:0">Nota fiscal</h3><div>${nfTag(p)}${p.nf_em?` <span class="sub">emitida em ${fd(p.nf_em)}${p.nf_enviada_em?', enviada em '+fd(String(p.nf_enviada_em).slice(0,10)):''}</span>`:''}</div>
+    <div class="row" style="margin-top:8px">${p.nf_arquivo?'<button type="button" class="btn sm pri" id="pdNfVer">Ver nota</button>':''}<button type="button" class="btn sm" id="pdNfEsc">${p.nf_arquivo?'Trocar o PDF':'Guardar o PDF da nota'}</button><input type="file" id="pdNfArq" accept="application/pdf,image/*" hidden aria-label="PDF da nota"></div>`;
+  if($('pdNfVer'))$('pdNfVer').onclick=()=>verNotaPdf(p);
+  $('pdNfEsc').onclick=()=>{if(nfSb())$('pdNfArq').click()};
+  $('pdNfArq').onchange=async()=>{const f=$('pdNfArq').files[0];if(!f)return;const ext=(f.name.split('.').pop()||'').toLowerCase(),pdf=f.type==='application/pdf'||ext==='pdf';
+    if(!f.size||!(pdf||/^image\//.test(f.type))){toast('Escolha o PDF da nota.');return}
+    const b=$('pdNfEsc');b.disabled=true;b.textContent='Guardando…';
+    try{const nome=p.id+'/nota-'+Date.now()+'.'+(pdf?'pdf':ext||'jpg');const{error}=await sb.storage.from('notas').upload(nome,f,{contentType:pdf?'application/pdf':f.type});if(error)throw error;
+      await salvar(`update crm_pedidos set nf_arquivo=${L(nome)}, nf_em=coalesce(nf_em,${L(hoje())}::date), nf_status=case when nf_status='enviada' then 'enviada' else 'emitida' end where id=${L(p.id)}`,['ped'],'Nota guardada')}
+    catch(e){toast('A nota NÃO foi guardada. Tente de novo. '+errMsg(e),7000)}
+    nfBoxPed(id)};
+}
 async function pagRapido(p,f){
   if(!p)return;const c=cliPor(p.cliente_id)||{};const desc='Venda na visita de '+fd(p.data);
   if(f==='fiado'||f==='boleto'){const venc=addDias(p.data,+c.prazo||7),fm=f==='boleto'?'Boleto':'A prazo (fiado)';
@@ -930,6 +948,7 @@ async function dlgPedido(p,cliId){
     <div><label for="pdData">Data</label><input id="pdData" type="date" value="${esc(p.data)}"></div>
     <div><label for="pdSt">Situação</label><select id="pdSt">${Object.entries(STP).map(([v,l])=>`<option value="${v}" ${v===p.status?'selected':''}>${l}</option>`).join('')}</select></div></div>
     ${!n&&p.origem==='site'?`<div class="box" style="margin-top:10px"><h3 style="margin-top:0">Entrega do pedido do site</h3><div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><div><label for="pdEnt">Entrega prevista</label><input id="pdEnt" type="date" value="${esc(p.entrega_prevista||'')}"></div><button type="button" class="btn" id="pdEntOk">Salvar data</button></div><p class="note">${p.entrega_original?'Remarcada: era '+fd(p.entrega_original)+'. ':''}${p.status==='entregue'?'Entregue'+(p.entregue_em?' em '+fd(String(p.entregue_em).slice(0,10)):'')+'. ':''}Aparece no app Rota no dia da entrega. Pedido feito em ${fd(String(p.criado_em||p.data).slice(0,10))}.</p></div>`:''}
+    ${!n&&vendaOk(p)?'<div class="box" id="pdNfBox" style="margin-top:10px"></div>':''}
     <h3>Itens</h3>
     ${semItensRota?`<p class="note">Venda registrada no app Rota com valor de ${brl(p.total)}. Você pode detalhar os itens abaixo; se detalhar, o total passa a ser a soma deles.</p>`:''}
     <div id="pdItens"></div><button type="button" class="btn sm" id="pdAdd" style="margin-top:6px">Adicionar item</button>
@@ -945,6 +964,7 @@ async function dlgPedido(p,cliId){
     <label for="pdObs">Observações</label><input id="pdObs" value="${esc(p.obs)}">
     <div class="row sp" style="margin-top:14px">${n?'<span></span>':'<button type="button" class="btn" id="pdDel">Excluir</button>'}<div class="row">${!n?`<button type="button" class="btn" id="pdNota">Dados para a nota</button><button type="button" class="btn" id="pdCopy">Copiar resumo</button>`:''}<button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Salvar pedido</button></div></div>
   </form>`,true);
+  if(!n)nfBoxPed(p.id);
   const prodOpts=S.prod.filter(x=>x.ativo).map(x=>`<option value="${esc(x.id)}">${esc(x.nome)}${x.codigo?' ('+esc(x.codigo)+')':''}</option>`).join('');
   const desenhar=()=>{
     $('pdItens').innerHTML=linhas.length?`<table><thead><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Preço</th><th class="n">Subtotal</th><th></th></tr></thead><tbody>${linhas.map((l,i)=>`<tr><td><select data-i="${i}" data-k="produto_id" aria-label="Produto"><option value="">Outro (digitar)</option>${prodOpts}</select>${!l.produto_id?`<input data-i="${i}" data-k="descricao" value="${esc(l.descricao)}" placeholder="Descrição" style="margin-top:4px" aria-label="Descrição">`:''}</td><td style="width:90px"><input data-i="${i}" data-k="qtd" inputmode="decimal" value="${l.qtd}" aria-label="Quantidade"></td><td style="width:120px"><input data-i="${i}" data-k="preco" inputmode="decimal" value="${String(l.preco).replace('.',',')}" aria-label="Preço"></td><td class="n">${brl(l.qtd*l.preco)}</td><td><button type="button" class="btn sm" data-rm="${i}" aria-label="Remover item">×</button></td></tr>`).join('')}</tbody></table>`:'<p class="sub">Sem itens.</p>';

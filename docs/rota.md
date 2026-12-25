@@ -112,3 +112,16 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - **Caminhos gratuitos pesquisados em 25/12:** (1) NFA-e da Sefaz-SE: a página cita o MEI não credenciado à NF-e, sem falar em certificado; dúvidas (79) 3216-7321 e dfe@fazenda.se.gov.br. (2) App **Nota Fiscal Fácil (NFF)**: grátis, login gov.br, sem certificado; em Sergipe foi anunciado para produtor rural e transportador, **MEI não confirmado**: perguntar à Sefaz. (3) Emissor do Sebrae: grátis, mas exige certificado digital, que é pago.
 - **2027:** sites de contabilidade dizem que as Resoluções CGSN 190 e 195/2026 mantêm a nota obrigatória na venda para CNPJ e indicam a NFF como meio preferencial do MEI. Não conferido no texto oficial.
 - Em 25/12: 7 de 242 clientes com CNPJ e nenhum dos 25 produtos com NCM. É o que mais trava a emissão.
+
+## Nota guardada na plataforma (Rota 34 e CRM v30, 25/12)
+- Reclamação do Denison: nota "emitida" pedia o PDF de novo e nota "enviada" não mostrava o arquivo. Causa: dava para marcar como emitida sem PDF; escolher o arquivo não guardava nada até tocar em outro botão; não existia botão para ver.
+- **Regra agora: só vira "emitida" quando o PDF está guardado.** Escolher o arquivo já sobe para o bucket `notas` (`<id do pedido>/nota-<momento>.pdf`), grava `nf_arquivo` e passa para "Falta enviar". O botão "Marcar como emitida" saiu. Se o envio falhar, avisa e o status não muda.
+- Lista: "Ver a nota" e "Enviar ao cliente" direto no cartão (`verNota`, `enviarNota`); Enviadas têm "Ver a nota" e "Enviar de novo". O PDF é baixado antes (`nfBlob`) porque o compartilhar do celular exige o arquivo pronto no toque. A lista mostra 400 dias (eram 45).
+- "Já enviei por fora" marca como enviada; "Ainda não emiti" volta para "Para emitir" (tira o vínculo, o arquivo fica no bucket).
+- CRM: quadro "Nota fiscal" no pedido (`nfBoxPed`: ver, guardar, trocar), "Ver nota" na tabela e filtro "Notas guardadas". Ele e o "Nota pendente" ignoram o mês. PDF só no CRM do site (o do claude.ai não tem acesso ao arquivo).
+- Em 25/12 ficaram 4 notas antigas "emitidas" sem PDF (pedidos 388, 688, 795 e 766): o arquivo nunca chegou ao banco, precisa ser guardado de novo.
+
+## Enviadas organizadas por mês e dia (Rota 35, 25/12)
+- Pedido do Denison: a aba Enviadas não pode virar um monte de cartões. Agora é um arquivo (`nfArquivo()`): um grupo por mês (nº de notas e soma), o mais novo aberto e os outros fechados; dentro, separado por **data de emissão** (`nf_em`), uma linha por nota com "Ver". Tocar no nome abre os detalhes (Enviar de novo, Trocar o PDF). Busca por cliente ou número (`#nfBusca`, ignora acento) abre todos os meses.
+- Campo **"Emitida em"** (`#nfEm`) no quadro do PDF: vem com hoje e dá para corrigir, porque o PDF pode ser guardado dias depois. Não aceita data futura.
+- "Para emitir" e "Falta enviar" continuam em cartões, porque são tarefas.
