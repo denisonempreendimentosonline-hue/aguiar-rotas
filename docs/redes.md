@@ -27,9 +27,11 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - **Facebook (23/12):** página criada (id 61597813298165), WhatsApp do CRM ligado e Vlamir convidado como administrador. Repete o feed do Instagram às 12h05 (seg, qua, sex, sáb) pela fila `tools/social/facebook-fila.json` e pela tarefa "Aguiar · publicar no Facebook", via Zapier. Regras no `tools/social/GUIA.md`.
 - **Agenda visual:** artifact "Agenda das redes Aguiar" https://claude.ai/artifact/6E3Tq1r8R4kH2WJJZiZNz1 (retrato de 23/12, não se atualiza sozinho).
 - **Titi em 3D: OFICIAL, aprovado pelo Denison em 25/12/2026.** o Denison achou o Titi "muito cartonizado". Modelo novo em `tools/social/titi3d.py` (Blender, sem custo) e poses `oi`, `ideia` e `festa` com fundo transparente em `midia/titi3d/`. A primeira versão (penugem e barriga branca) foi recusada: "parece um pinguim" e as penas pareciam mão. A segunda é águia: corpo todo de penas azuis (**nunca barriga branca**), cabeça branca com gola pontuda, bico em gancho, asas abertas, cauda branca e garras. Ele gostou da águia e pediu **mais expressão**: na comemoração o olho é **fechado em arco** (o semicerrado, com a pupila preta aparecendo, foi recusado: "esquisitíssimo"). Cada pose tem a sua cara na tabela `EXP` do `titi3d.py` (pálpebra, sobrancelha, pupila, bico, bochecha). Falta o sim dele; o Titi antigo continua na loja e nas artes.
-- **Troca do Titi antigo pelo 3D (preparada em 25/12, esperando o sim do Denison para ir ao ar):**
-  - Plano: primeiro o carrossel "O Titi está de cara nova!" (`titi3d-estreia.json`), depois as artes novas. Posts antigos ficam no perfil (4 de 6 têm o Titi antigo); não apagar.
-  - Caras extras `triste`, `susto`, `desconfiado`, `amor`. Recortes para as artes em `midia/titi3d/recorte/` (o `modelo.html` usa estes).
-  - Artes refeitas em `midia/insta/auto/titi3d*/`, roteiros em `tools/social/roteiros/titi3d*.json` (o campo `metricool` é o id do agendamento antigo). Reels antigos: `tools/reels_animados.js`, reaproveitando a trilha dos mp4.
-  - Falta: trocar no Metricool, na fila do Facebook e levar a oficina nova para a branch `claude/fervent-goodall-r954e6`; senão a rodada de segunda faz artes com o Titi antigo.
-  - Reel da rota (28/12) e "nossa visita" (04/01) diziam "Chama no direct": trocados por "link na bio".
+- **Troca do Titi antigo pelo 3D: FEITA em 25/12/2026, com o sim do Denison ("Pode trocar tudo").**
+  - Estreia em 26/12 às 12h com o carrossel "O Titi está de cara nova!" (`titi3d-estreia.json`). Posts antigos ficam no perfil: não apagar.
+  - Instagram: todos os ativos com Titi até 13/02 trocados, sem mudar a conta do mês (limite de 20). A dica do caixa foi para 29/12, no lugar da story de aviso de 28/12. Quizzes e memes em rascunho também trocados.
+  - **As stories de aviso em rascunho ("Novo post no feed", 18h30) continuam com a arte antiga: não reativar.** As versões novas estão em `midia/insta/auto/titi3d*/*-story.jpg`.
+  - Facebook: fila trocada; dica do caixa em 28/12 (não há publicação às terças). Loja, quiz e oficina (`modelo.html`) no ar.
+  - Caras: `oi`, `ideia`, `festa`, `triste`, `susto`, `desconfiado`, `amor` (não existe mais `sono`). Recortes em `midia/titi3d/recorte/`.
+  - Reel da rota (28/12) e "nossa visita" (04/01) diziam "Chama no direct": agora mandam para o site.
+  - Falta o Denison: fixar o post de estreia no topo e trocar a capa do destaque (`midia/perfil/capa-destaque-titi.jpg`).
