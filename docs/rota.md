@@ -167,7 +167,12 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Depois das 16h, se houver rota da noite hoje, o app abre nela. O fechamento das 18h só marca "não visitado" nos clientes do dia (`dia.plano`), nunca nos da noite.
 - **Cliente que só atende à noite:** `noite:true` na ficha ("Só atende à noite"). Não entra nas rotas do dia (`regiaoDe` devolve null) e aparece na lista da Rota da noite. Quem vira cliente pela rota da noite já nasce assim.
 
-## Metas, hotéis e dezembro guardado (Rota 42, 25/12)
+## Lançar saída de dinheiro (Rota 42, 25/12)
+- No Resumo, "Despesas da empresa" e "Retirada para a casa" viraram um quadro só (`#saiBox`): para quê (empresa ou pessoal), valor, descrição, tipo, **já paguei / ainda vou pagar**, data, forma, conta e repetir por meses.
+- Embaixo, **Contas a pagar** (`#aPagar`, todas em aberto, inclusive as lançadas no CRM) e as saídas do dia, com Paguei, Editar e Apagar. Editar usa o mesmo formulário (`editaSai`).
+- Saída de pedido ao fornecedor ou nota não pode ser apagada por aqui, nem mudar de grupo (`saiTec`). O abastecimento continua no quadro do km.
+
+## Metas, hotéis e dezembro guardado (Rota 44, 25/12)
 - **Metas:** quadro `#metaBox` na aba Rota (fechado, mostra a meta de hoje) e `#metaRes` no Resumo, com Hoje, Esta semana (desde segunda) e Este mês. Lê `config.metas` e soma `crm_pedidos` confirmados e entregues, então inclui o site; a venda marcada agora entra na hora.
 - **Hotéis e pousadas:** 109 em `prospects` (ids `h001` a `h109`, `fonte` "pesquisa de hotéis e pousadas, dez/2026"), tipos Hotel e Pousada, com filtro próprio no Dia de prospecção (`grupoP`). Os de rede têm `obs` "pergunte pelo setor de compras". Atendem de dia, por isso não têm `noite`.
 - **Início do zero:** de 01/01/2027 em diante os botões de dias do Resumo não mostram dezembro. Ele fica em "Dezembro guardado", no Resumo, e cada dia abre o resumo completo.

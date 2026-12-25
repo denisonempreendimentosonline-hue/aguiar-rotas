@@ -1139,7 +1139,7 @@ const totDia=d=>{const cs=Object.entries(d.res||{}).filter(([id,x])=>x.r!=='nao_
 const rotDia=iso=>'rota de '+DNL[dowISO(iso)]+', '+fmtData(iso);
 function lancadosHoje(){return Object.keys(recentes).sort().map(iso=>{const its=Object.entries(recentes[iso].res||{}).filter(([id,x])=>x.pd===hoje()&&clientes.some(c=>c.id===id));return{iso,its}}).filter(x=>x.its.length)}
 function textoLancados(){const l=lancadosHoje();if(!l.length)return'';return'\n\n*Lançado hoje de dias anteriores*\n'+l.map(({iso,its})=>{const v=its.filter(([,x])=>x.r==='venda');return`_${rotDia(iso).replace(/^r/,'R')}_ · ${its.length} visita(s), ${v.length} venda(s) (${brl(v.reduce((s,[,x])=>s+(+x.v||0),0))})\n`+its.map(([id,x])=>`${clientes.find(c=>c.id===id).nome}: ${RES[x.r]}${x.v?' '+brl(x.v):''}`).join('\n')}).join('\n\n')}
-// Metas (versão 42): config.metas = {padrao, meses, semana, dia, inicio}. Conta os pedidos confirmados e entregues do mesmo banco do CRM.
+// Metas (versão 44): config.metas = {padrao, meses, semana, dia, inicio}. Conta os pedidos confirmados e entregues do mesmo banco do CRM.
 let metas=null,mvPed=[],metaEm=0,dezDias=null,dezAberto=false;
 const corteR=()=>{const i=metas&&metas.inicio;return i&&hoje()>=i?i:''};
 async function carregarMetas(ja){
@@ -1192,27 +1192,20 @@ async function caixa(){
   if(!sb){$('depMsg').textContent='Disponível quando o app estiver conectado.';return}
   if(!contasCRM){try{const{data,error}=await sb.rpc('crm_saldos');if(error)throw error;contasCRM=data||[];caixa()}catch(e){$('depMsg').textContent='Não consegui ler as contas do CRM agora.'}}
 }
-let retMot='Contas fixas da casa';
-$('retMot').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;retMot=b.dataset.m;document.querySelectorAll('#retMot [data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+// limites do mês: pró-labore (config.financeiro.prolabore) e tipos de despesa da empresa (config.financeiro.limites)
 async function retiradas(){
-  if(!sb){$('retInfo').textContent='Disponível quando o app estiver conectado.';return}
-  try{const ini=hoje().slice(0,8)+'01';
-    const[a,b]=await Promise.all([sb.from('config').select('data').eq('id','financeiro').maybeSingle(),sb.from('crm_financeiro').select('valor,valor_pago').eq('tipo','pagar').in('categoria',['Pró-labore','Retirada pessoal']).gte('pago_em',ini)]);
-    const lim=+((a.data&&a.data.data&&a.data.data.prolabore&&a.data.data.prolabore.valor)||0),usado=(b.data||[]).reduce((s,f)=>s+(+(f.valor_pago??f.valor)||0),0);
-    $('retInfo').innerHTML=lim>0?(lim-usado>=0?`Este mês: <b>${brl(usado)}</b> de ${brl(lim)}. Ainda pode retirar <b>${brl(lim-usado)}</b>.`:`Este mês: <b>${brl(usado)}</b>, <b style="color:var(--bad)">${brl(usado-lim)} acima</b> do limite de ${brl(lim)}.`):`Retirado este mês: <b>${brl(usado)}</b>. O limite mensal é definido no CRM.`}
-  catch(e){$('retInfo').textContent=''}
+  if(!sb){$('retInfo').textContent='Disponível quando o app estiver conectado.';$('limEmp').innerHTML='';return}
+  try{const ym=dataReg.slice(0,7),nm=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][+ym.slice(5)-1];
+    const[a,b]=await Promise.all([sb.from('config').select('data').eq('id','financeiro').maybeSingle(),sb.from('crm_financeiro').select('categoria,valor,valor_pago').eq('tipo','pagar').gte('pago_em',ym+'-01').lte('pago_em',ym+'-'+pad(new Date(+ym.slice(0,4),+ym.slice(5),0).getDate()))]);
+    if(a.error||b.error)throw a.error||b.error;
+    const cf=(a.data&&a.data.data)||{},gasto=f=>(b.data||[]).filter(f).reduce((s,x)=>s+(+(x.valor_pago??x.valor)||0),0);
+    const bar=(t,us,l)=>{const p=Math.min(100,us/l*100),r=l-us;return`<div style="margin:8px 0"><div class="row sp"><b>${esc(t)}</b><span${r<0?' style="color:var(--bad);font-weight:700"':''}>${r>=0?'restam '+brl(r):brl(-r)+' acima'}</span></div><div style="height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:4px 0"><i style="display:block;height:100%;width:${p}%;background:${r<0?'var(--bad)':p>80?'var(--gold)':'var(--blue)'}"></i></div><span class="sub">${brl(us)} de ${brl(l)}</span></div>`};
+    const lim=+((cf.prolabore||{}).valor)||0,usado=gasto(x=>SAI_PES.includes(x.categoria));
+    $('retInfo').innerHTML=lim>0?bar('Pró-labore de '+nm,usado,lim):`Retirado em ${nm}: <b>${brl(usado)}</b>. O limite mensal é definido no CRM.`;
+    const ls=Object.entries(cf.limites||{}).filter(([,v])=>+v>0);
+    $('limEmp').innerHTML=ls.length?`<b>Limites da empresa em ${nm}</b>`+ls.map(([c,v])=>bar((SAI_CAT.find(o=>o[0]===c)||[0,c])[1],gasto(x=>x.categoria===c),+v)).join(''):''}
+  catch(e){$('retInfo').textContent='';$('limEmp').innerHTML=''}
 }
-$('bRet').onclick=async()=>{
-  const v=+$('retVal').value||0;if(v<=0){$('retMsg').textContent='Digite o valor retirado.';return}
-  if(!sb){$('retMsg').textContent='Sem conexão com o CRM.';return}
-  if(!contasCRM){try{const{data}=await sb.rpc('crm_saldos');contasCRM=data||[]}catch(e){}}
-  const de=$('retDe').value==='maos'?(contasCRM||[]).find(c=>/m[ãa]os/i.test(c.nome)):(contasCRM||[]).find(c=>/inter/i.test(c.nome));
-  $('bRet').disabled=true;
-  const txt=$('retDesc').value.trim().replace(/\s*·\s*/g,', ');
-  try{const{error}=await sb.from('crm_financeiro').insert({tipo:'pagar',descricao:'Retirada para casa · '+retMot+(txt?' · '+txt:''),categoria:'Pró-labore',valor:v,vencimento:dataReg,pago_em:dataReg,valor_pago:v,conta_id:de?de.id:null,obs:'Registrado no Rota'});if(error)throw error;
-    $('retVal').value='';$('retDesc').value='';contasCRM=null;toast('Retirada de '+brl(v)+' registrada ('+esc(retMot)+')'+(passado()?' no dia '+fmtData(dataReg):'')+'.');await saidasDia();$('retMsg').textContent='Registrado. Já aparece no Financeiro do CRM.';await retiradas();await caixa()}
-  catch(e){falha(e)}finally{$('bRet').disabled=false}
-};
 $('bDep').onclick=async()=>{
   const v=+$('depVal').value||0;if(v<=0){$('depMsg').textContent='Digite o valor depositado.';return}
   if(!sb){$('depMsg').textContent='Sem conexão com o CRM.';return}
@@ -1235,28 +1228,89 @@ $('bTrf').onclick=async()=>{
     $('trfVal').value='';contasCRM=null;toast('Transferência de '+brl(v)+' da Caixa para o Inter registrada'+(passado()?' no dia '+fmtData(dataReg):'')+'.');await caixa();$('trfMsg').textContent='Registrado. Já aparece no Financeiro do CRM.'}
   catch(e){falha(e)}finally{$('bTrf').disabled=false}
 };
-let despCat='Combustível';
-$('despCat').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;despCat=b.dataset.c;document.querySelectorAll('#despCat [data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
 const contaPorChave=k=>(contasCRM||[]).find(c=>k==='maos'?/m[ãa]os/i.test(c.nome):k==='caixa'?/caixa/i.test(c.nome):/inter/i.test(c.nome));
-$('bDesp').onclick=async()=>{
-  const v=+$('despVal').value||0;if(v<=0){$('despMsg').textContent='Digite o valor da despesa.';return}
-  if(!sb){$('despMsg').textContent='Sem conexão com o CRM.';return}
-  if(!contasCRM){try{const{data}=await sb.rpc('crm_saldos');contasCRM=data||[]}catch(e){}}
-  const de=contaPorChave($('despDe').value),nome=$('despDesc').value.trim(),rot=$('despCat').querySelector('[aria-pressed=true]')?.textContent||despCat;
-  $('bDesp').disabled=true;
-  try{const{error}=await sb.from('crm_financeiro').insert({tipo:'pagar',descricao:nome||rot,categoria:despCat,valor:v,vencimento:dataReg,pago_em:dataReg,valor_pago:v,conta_id:de?de.id:null,obs:'Registrado no Rota'});if(error)throw error;
-    $('despVal').value='';$('despDesc').value='';contasCRM=null;gasMes=null;toast('Despesa de '+brl(v)+' ('+esc(rot)+') registrada'+(passado()?' no dia '+fmtData(dataReg):'')+'.');$('despMsg').textContent='Registrado. Já aparece no Financeiro do CRM.';await saidasDia();await caixa()}
-  catch(e){falha(e)}finally{$('bDesp').disabled=false}
+// ---------- saídas: despesa da empresa ou uso pessoal (pró-labore), paga ou a pagar (crm_financeiro, tipo pagar)
+const SAI_CAT=[['Combustível','Gasolina'],['Compra de mercadoria','Compra de mercadoria'],['Manutenção do carro','Manutenção do carro'],['Alimentação','Almoço'],['Taxas da maquininha','Taxa da maquininha'],['Telefone/internet','Celular/internet'],['Impostos','Impostos (DAS)'],['Outros','Outro']];
+const SAI_MOT=[['Contas fixas da casa','Contas da casa'],['Mercado e compras','Mercado'],['Imprevisto','Imprevisto'],['Outro','Outro']];
+const SAI_COLS='id,descricao,categoria,valor,valor_pago,vencimento,pago_em,forma,conta_id,parcela,obs',SAI_PES=['Pró-labore','Retirada pessoal'];
+// saída ligada a pedido ao fornecedor ou nota de entrada: tipo e obs são do sistema
+const saiTec=f=>/^(estoque-pedido:|compra:)/.test(String((f&&f.obs)||''));
+const saiPes=f=>SAI_PES.includes(f.categoria);
+const saiPart=f=>{const d=String(f.descricao||'');return d.startsWith('Retirada para casa')?{m:d.split(' · ')[1]||'Outro',t:d.split(' · ').slice(2).join(' · ')}:{m:'Outro',t:d}};
+const saiNome=f=>saiPes(f)?(saiPart(f).t||saiPart(f).m):(f.descricao||f.categoria||'Despesa');
+const saiVal=f=>+(f.pago_em?(f.valor_pago??f.valor):f.valor)||0;
+let sai={pes:false,pago:true,cat:'Combustível',mot:'Contas fixas da casa',ed:null},saiDR='',saiL={};
+const saiChips=(id,k)=>document.querySelectorAll('#'+id+' [data-k]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===k));
+function pintaSai(){
+  const ed=sai.ed,at=sai.pes?sai.mot:sai.cat,ops=(sai.pes?SAI_MOT:SAI_CAT).slice();if(!ops.some(o=>o[0]===at))ops.push([at,at]);
+  saiChips('saiD',sai.pes?'pes':'emp');saiChips('saiP',sai.pago?'pago':'ab');
+  $('saiCat').innerHTML=ops.map(([k,l])=>`<button type="button" class="chip" data-k="${esc(k)}" aria-pressed="${k===at}">${esc(l)}</button>`).join('');
+  $('saiCatW').hidden=saiTec(ed);$('retInfo').hidden=!sai.pes;$('limEmp').hidden=sai.pes;
+  document.querySelectorAll('#saiD [data-k]').forEach(b=>b.disabled=saiTec(ed));
+  $('saiDataL').textContent=sai.pago?'Pago em':'Vence em';$('saiDeL').textContent=sai.pago?'Saiu de':'Vai sair de';
+  $('saiRepW').hidden=sai.pago||!!ed;$('bSaiX').hidden=!ed;
+  $('saiTit').textContent=ed?'Editar: '+saiNome(ed):'Lançar saída de dinheiro';
+  $('bSai').textContent=ed?'Salvar':sai.pago?'Registrar saída':'Lançar conta a pagar';
+}
+function contasSai(v){
+  const el=$('saiDe'),b=[['maos','Dinheiro em mãos'],['inter','Banco Inter'],['caixa','Caixa'],['','Não sei ainda']];
+  if(v&&!b.some(x=>x[0]===v)){const c=(contasCRM||[]).find(x=>x.id===v),k=['maos','inter','caixa'].find(k=>(contaPorChave(k)||{}).id===v);if(k)v=k;else b.push([v,c?c.nome:'Outra conta'])}
+  el.innerHTML=b.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');el.value=v||'';
+}
+const carregaContas=async()=>{if(!contasCRM){try{const{data}=await sb.rpc('crm_saldos');contasCRM=data||null}catch(e){}}};
+function limpaSai(){sai={...sai,ed:null,pago:true};['saiVal','saiDesc','saiForma'].forEach(i=>$(i).value='');$('saiRep').value='1';$('saiData').value=dataReg;contasSai('maos');pintaSai()}
+async function editaSai(f,pagar){
+  await carregaContas();const p=saiPart(f),pes=saiPes(f);
+  sai={pes,pago:pagar||!!f.pago_em,cat:pes?'Combustível':f.categoria||'Outros',mot:pes?p.m:'Contas fixas da casa',ed:f};
+  $('saiVal').value=saiVal(f);$('saiDesc').value=pes?p.t:f.descricao||'';$('saiForma').value=f.forma||'';
+  $('saiData').value=sai.pago?f.pago_em||dataReg:f.vencimento;contasSai(f.conta_id||'');pintaSai();
+  $('saiMsg').textContent=pagar?'Confira o valor, a data e de onde saiu, e toque em Salvar.':'Mude o que precisar e toque em Salvar.';
+  $('saiBox').scrollIntoView({block:'start',behavior:'smooth'});
+}
+$('saiD').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled)return;sai.pes=b.dataset.k==='pes';pintaSai()});
+$('saiCat').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;sai[sai.pes?'mot':'cat']=b.dataset.k;pintaSai()});
+$('saiP').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;sai.pago=b.dataset.k==='pago';const f=sai.ed;$('saiData').value=sai.pago?(f&&f.pago_em)||dataReg:f?f.vencimento:$('saiData').value;pintaSai()});
+$('bSaiX').onclick=()=>{limpaSai();$('saiMsg').textContent='Edição cancelada.'};
+const maisMes=(iso,n)=>{const[y,m,d]=iso.split('-').map(Number),u=new Date(y,m-1+n+1,0);return u.getFullYear()+'-'+pad(u.getMonth()+1)+'-'+pad(Math.min(d,u.getDate()))};
+async function atualizaSai(){contasCRM=null;gasMes=null;await saidasDia();await renderGas();await retiradas();await caixa()}
+$('bSai').onclick=async()=>{
+  const v=+$('saiVal').value||0,d=$('saiData').value||dataReg,f=sai.ed,tec=saiTec(f),msg=t=>$('saiMsg').textContent=t;
+  if(v<=0)return msg('Digite o valor.');if(!sb)return msg('Sem conexão com o CRM.');
+  await carregaContas();
+  const k=$('saiDe').value,de=!k?null:['maos','inter','caixa'].includes(k)?contaPorChave(k):{id:k};
+  if(sai.pago&&!de)return msg(k?'Não consegui ler as contas agora. Tente de novo.':'Escolha de onde o dinheiro saiu.');
+  const tx=$('saiDesc').value.trim(),rot=((sai.pes?SAI_MOT:SAI_CAT).find(o=>o[0]===(sai.pes?sai.mot:sai.cat))||[0,sai.cat])[1];
+  const o={tipo:'pagar',categoria:tec?f.categoria:sai.pes?(f&&saiPes(f)?f.categoria:'Pró-labore'):sai.cat,
+    descricao:sai.pes?'Retirada para casa · '+sai.mot+(tx?' · '+tx.replace(/\s*·\s*/g,', '):''):tx||rot,
+    valor:tec&&sai.pago?+f.valor:v,valor_pago:sai.pago?v:null,pago_em:sai.pago?d:null,
+    vencimento:!sai.pago?d:!f||(f.pago_em&&f.pago_em===f.vencimento)?d:f.vencimento,
+    forma:$('saiForma').value||null,conta_id:de?de.id:null};
+  $('bSai').disabled=true;
+  try{
+    let error;
+    if(f)({error}=await sb.from('crm_financeiro').update(o).eq('id',f.id));
+    else{const rep=sai.pago?1:Math.max(1,Math.min(36,parseInt($('saiRep').value)||1));
+      ({error}=await sb.from('crm_financeiro').insert(Array.from({length:rep},(_,i)=>({...o,vencimento:maisMes(o.vencimento,i),parcela:rep>1?(i+1)+'/'+rep:null,obs:'Registrado no Rota'}))))}
+    if(error)throw error;
+    toast((f?'Salvo: ':sai.pago?'Saída registrada: ':'Conta a pagar lançada: ')+brl(v)+' · '+esc(tx||rot)+(sai.pago?'':' · vence '+fmtData(d))+'.');
+    limpaSai();msg('Pronto. Já aparece no Financeiro do CRM.');await atualizaSai()}
+  catch(e){falha(e)}finally{$('bSai').disabled=false}
 };
 async function saidasDia(){
-  const el=$('saidasDia');if(!sb){el.innerHTML='';return}
-  try{const{data,error}=await sb.from('crm_financeiro').select('id,descricao,categoria,valor,obs').eq('tipo','pagar').eq('pago_em',dataReg).order('id');if(error)throw error;
-    const l=data||[];if(!l.length){el.innerHTML=`<p class="note">Nenhuma saída registrada ${passado()?'em '+fmtData(dataReg):'hoje'}.</p>`;return}
-    el.innerHTML=`<h4 style="margin:10px 0 4px">Saídas ${passado()?'de '+fmtData(dataReg):'de hoje'}: ${brl(l.reduce((s,x)=>s+(+x.valor||0),0))}</h4>`+l.map(x=>`<div class="row sp" style="padding:6px 0;border-top:1px solid var(--line)"><span>${esc(x.descricao||x.categoria)} <span class="sub">${esc(x.categoria||'')}</span></span><span class="row" style="gap:6px"><b>${brl(+x.valor)}</b>${/Rota/.test(x.obs||'')?`<button class="btn" style="min-height:32px;padding:0 8px" data-dsdel="${esc(x.id)}">Apagar</button>`:''}</span></div>`).join('');
-  }catch(e){el.innerHTML=''}
+  const el=$('saidasDia'),ap=$('aPagar');if(!sb){el.innerHTML=ap.innerHTML='';return}
+  try{const[a,b]=await Promise.all([sb.from('crm_financeiro').select(SAI_COLS).eq('tipo','pagar').eq('pago_em',dataReg).order('id'),sb.from('crm_financeiro').select(SAI_COLS).eq('tipo','pagar').is('pago_em',null).order('vencimento')]);
+    if(a.error||b.error)throw a.error||b.error;
+    const pg=a.data||[],ab=b.data||[],h=hoje(),som=l=>brl(l.reduce((s,x)=>s+saiVal(x),0));saiL={};[...pg,...ab].forEach(x=>saiL[x.id]=x);
+    const bt=(k,id,t)=>`<button class="btn" style="min-height:40px;padding:0 10px" data-${k}="${esc(id)}">${t}</button>`;
+    const li=x=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row sp"><span>${esc(saiNome(x))}${x.parcela?' · '+esc(x.parcela):''}<br><span class="sub">${saiPes(x)?'Pessoal':'Empresa'}${x.forma?' · '+esc(x.forma):''}${x.pago_em?'':x.vencimento<h?' · <b style="color:var(--bad)">venceu '+fmtData(x.vencimento)+'</b>':x.vencimento===h?' · <b style="color:var(--bad)">vence hoje</b>':' · vence '+fmtData(x.vencimento)}</span></span><b>${brl(saiVal(x))}</b></div><div class="row" style="gap:6px;margin-top:6px">${x.pago_em?'':bt('dspg',x.id,'Paguei')}${bt('dsed',x.id,'Editar')}${saiTec(x)?'':bt('dsdel',x.id,'Apagar')}</div></div>`;
+    ap.innerHTML=`<h4 style="margin:14px 0 2px">Contas a pagar: ${som(ab)}</h4>`+(ab.length?`<p class="note" style="margin:0 0 6px">Empresa ${som(ab.filter(x=>!saiPes(x)))} · Pessoal ${som(ab.filter(saiPes))}</p>`+ab.slice(0,5).map(li).join('')+(ab.length>5?`<details><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Ver mais ${ab.length-5}</summary>${ab.slice(5).map(li).join('')}</details>`:''):'<p class="note">Nenhuma conta em aberto.</p>');
+    el.innerHTML=pg.length?`<h4 style="margin:14px 0 4px">Saídas ${passado()?'de '+fmtData(dataReg):'de hoje'}: ${som(pg)}</h4>`+pg.map(li).join(''):`<p class="note">Nenhuma saída registrada ${passado()?'em '+fmtData(dataReg):'hoje'}.</p>`;
+  }catch(e){el.innerHTML='';ap.innerHTML='<p class="note">Não consegui ler as contas agora.</p>'}
 }
-$('saidasDia').addEventListener('click',async e=>{const b=e.target.closest('[data-dsdel]');if(!b)return;if(!confirm('Apagar esta saída? Ela some também do CRM.'))return;
-  try{const{error}=await sb.from('crm_financeiro').delete().eq('id',b.dataset.dsdel);if(error)throw error;contasCRM=null;toast('Saída apagada.');gasMes=null;await saidasDia();renderGas();await retiradas();await caixa()}catch(e){falha(e)}});
+$('saiBox').addEventListener('click',async e=>{const b=e.target.closest('[data-dsdel],[data-dsed],[data-dspg]');if(!b)return;const D=b.dataset;
+  if(D.dsed||D.dspg){const f=saiL[D.dsed||D.dspg];if(f)editaSai(f,!!D.dspg);return}
+  if(!confirm('Apagar esta saída? Ela some também do CRM.'))return;
+  try{const{error}=await sb.from('crm_financeiro').delete().eq('id',D.dsdel);if(error)throw error;if(sai.ed&&sai.ed.id===D.dsdel)limpaSai();toast('Saída apagada.');await atualizaSai()}catch(x){falha(x)}});
 // ---------- gasolina: o que vale é o valor pago no posto (abastecimento). O km serve para comparar e prever.
 const kmDe=d=>{const a=+d.kmIni,b=+d.kmFim;if(a&&b&&b>a)return b-a;return d.gpsKm>0.1?+d.gpsKm:0};
 let gasMes=null,gasMesKey='';
@@ -1298,11 +1352,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#bAb');if(
   b.disabled=true;
   try{const{error}=await sb.from('crm_financeiro').insert({tipo:'pagar',descricao:'Abastecimento'+(l>0?' · '+num(l,2)+' L a '+brl(pl):''),categoria:'Combustível',valor:v,vencimento:dataReg,pago_em:dataReg,valor_pago:v,conta_id:de?de.id:null,obs:'Registrado no Rota'});if(error)throw error;
     if(pl>2&&pl<20&&Math.abs(pl-(+cfg.preco||0))>0.009){cfg.preco=pl;try{await saveCfgKeys({preco:pl})}catch(x){}}
-    $('abVal').value='';$('abLit').value='';$('abMsg').textContent='Registrado. Já aparece no Financeiro do CRM.';contasCRM=null;gasMes=null;toast('Abastecimento de '+brl(v)+' registrado'+(passado()?' no dia '+fmtData(dataReg):'')+(pl?' · litro a '+brl(pl):'')+'.');await carregaGasMes(true);await renderGas();await saidasDia();await caixa()}
+    $('abVal').value='';$('abLit').value='';$('abMsg').textContent='Registrado. Já aparece no Financeiro do CRM.';contasCRM=null;gasMes=null;toast('Abastecimento de '+brl(v)+' registrado'+(passado()?' no dia '+fmtData(dataReg):'')+(pl?' · litro a '+brl(pl):'')+'.');await carregaGasMes(true);await renderGas();await saidasDia();await retiradas();await caixa()}
   catch(x){falha(x)}finally{b.disabled=false}});
 function renderResumo(){
   caixa();retiradas();renderDiasResumo();carregarMetas();renderMetas();saidasDia();renderGas();
-  const dd=passado()?' de '+fmtData(dataReg).slice(0,5):'';$('despTit').textContent='Despesas da empresa'+dd;$('bDesp').textContent='Registrar despesa'+dd;$('bRet').textContent='Registrar retirada'+dd;$('bDep').textContent='Depositei na Caixa'+dd;$('bTrf').textContent='Transferi da Caixa para o Inter'+dd;
+  const dd=passado()?' de '+fmtData(dataReg).slice(0,5):'';if(saiDR!==dataReg){saiDR=dataReg;if(!sai.ed)limpaSai()}$('bDep').textContent='Depositei na Caixa'+dd;$('bTrf').textContent='Transferi da Caixa para o Inter'+dd;
   const r=textoResumo();$('rTit').textContent=passado()?'Resumo da '+rotuloData():'Resumo de hoje, '+fmtData(hoje());
   $('rk').innerHTML=`<div><b>${r.cs.length}</b><span>visitas</span></div><div><b>${r.v.length}</b><span>com venda</span></div><div><b>${brl(r.tot)}</b><span>vendido</span></div><div><b>${r.kr?num(r.kr.km)+' km':'–'}</b><span>${r.kr?brl(r.l*cfg.preco)+' de gasolina':'km rodados'}</span></div>`;
   if(document.activeElement!==$('kmIni'))$('kmIni').value=dia.kmIni??'';if(document.activeElement!==$('kmFim'))$('kmFim').value=dia.kmFim??'';
@@ -1351,7 +1405,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 42';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 44';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
