@@ -49,7 +49,9 @@ def foto(p):
 
 
 e = html.escape
-prods = [p for p in rest("loja_produtos?select=*&order=categoria,nome") if p.get("disponivel") is not False]
+# Esgotado sai do catálogo. Para manter um que está só esperando reposição: MANTER=9e930524 (começo do id, separados por vírgula).
+MANTER = [x for x in os.environ.get("MANTER", "").split(",") if x]
+prods = [p for p in rest("loja_produtos?select=*&order=categoria,nome") if p.get("disponivel") is not False or p["id"][:8] in MANTER]
 info = (rest("loja_info?select=*") or [{}])[0]
 zap = re.sub(r"\D", "", str(info.get("whatsapp") or ""))
 zapTxt = info.get("whatsapp") or ""
@@ -144,7 +146,7 @@ a{{color:inherit;text-decoration:none}}
 <div class="med"><img src="{logo}" alt=""></div>
 <div class="kick">CATÁLOGO DE PRODUTOS</div>
 <h1>Aguiar Representações</h1>
-<div class="sub">Doces e biscoitos no atacado · Aracaju e região</div>
+<div class="sub">Doces e biscoitos para o seu comércio · Aracaju e região</div>
 <div class="slogan">Representação que voa alto</div>
 <a class="pe" href="{SITE}"><div class="q">{qrSite}</div><div class="t"><b>Compre pelo site</b>aguiardistribuicao.com.br<br>Aponte a câmera do celular para o código</div></a>
 </div>
@@ -161,7 +163,7 @@ if atual: paginas.append(atual)
 total = len(paginas) + 2
 PORQUE = """<div class="porque"><h2>Por que comprar com a Aguiar</h2>
 <div><i>🚚</i><p><b>Entrega no seu comércio</b><span>No dia da rota do seu bairro, em Aracaju e região.</span></p></div>
-<div><i>📦</i><p><b>Preço de atacado</b><span>Desconto a partir de 6 unidades do mesmo produto.</span></p></div>
+<div><i>📦</i><p><b>Preço e estoque na hora</b><span>Você vê o preço de cada produto no site antes de pedir.</span></p></div>
 <div><i>💳</i><p><b>Pix ou cartão de crédito</b><span>Pagamento pelo site, rápido e seguro.</span></p></div>
 <div><i>💬</i><p><b>Atendimento de verdade</b><span>Dúvidas? É só chamar a gente no WhatsApp.</span></p></div></div>"""
 for i, bl in enumerate(paginas):
@@ -173,7 +175,7 @@ for i, bl in enumerate(paginas):
 
 pagina += f"""<div class="pg fim"><h2>Como comprar</h2>
 <div class="l">
-<div class="p"><i>1</i><div><b>Escolha no site</b><span>Veja preços de varejo e atacado e o estoque de cada produto.</span></div></div>
+<div class="p"><i>1</i><div><b>Escolha no site</b><span>Veja o preço e o estoque de cada produto.</span></div></div>
 <div class="p"><i>2</i><div><b>Pague por Pix ou cartão de crédito</b><span>Pedido mínimo de R$ 100, tudo pelo site, com segurança.</span></div></div>
 <div class="p"><i>3</i><div><b>Receba no dia da rota do seu bairro</b><span>A gente leva até o seu comércio, em Aracaju e região.</span></div></div>
 </div>

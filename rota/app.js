@@ -80,7 +80,7 @@ const store={
     rotas={};(d.data||[]).forEach(x=>rotas[x.id.slice(5)]=x.data);
     prospects=(e.data||[]).map(x=>({...x.data,id:x.id}));
     try{const em=await sb.from('config').select('data').eq('id','empresa').maybeSingle();if(em.data)empresa=em.data.data||{}}catch(err){}
-    try{const pr=await sb.from('crm_produtos').select('id,nome,unidade,preco,custo,ncm,estoque,preco_atacado,atacado_min,distribuidor_id').eq('ativo',true).order('nome');if(!pr.error)produtos=pr.data||[]}catch(err){}
+    try{const pr=await sb.from('crm_produtos').select('id,nome,unidade,preco,custo,ncm,estoque,distribuidor_id').eq('ativo',true).order('nome');if(!pr.error)produtos=pr.data||[]}catch(err){}
     cacheSave();
   },
   async saveCliente(c){const i=clientes.findIndex(x=>x.id===c.id);if(i<0)clientes.push(c);else clientes[i]=c;cacheSave();if(sb){const{error}=await sb.from('clientes').upsert({id:c.id,data:c,updated_at:new Date().toISOString()});if(error)throw error}},
@@ -816,17 +816,18 @@ document.querySelector('#dArr .res').addEventListener('click',e=>{const b=e.targ
 $('aOk').onclick=()=>registrar('venda',+$('aValor').value||0);
 
 // ---------- produtos na venda
-async function atualizaProdutos(){if(!sb)return;try{const pr=await sb.from('crm_produtos').select('id,nome,unidade,preco,custo,ncm,estoque,preco_atacado,atacado_min,distribuidor_id').eq('ativo',true).order('nome');if(!pr.error){produtos=pr.data||[];cacheSave()}}catch(e){}}
+async function atualizaProdutos(){if(!sb)return;try{const pr=await sb.from('crm_produtos').select('id,nome,unidade,preco,custo,ncm,estoque,distribuidor_id').eq('ativo',true).order('nome');if(!pr.error){produtos=pr.data||[];cacheSave()}}catch(e){}}
 async function carregarFreq(cid){
   if(!sb)return;
   try{const{data}=await sb.from('crm_pedidos').select('crm_pedido_itens(produto_id,qtd)').eq('cliente_id',cid).order('data',{ascending:false}).limit(15);
     const f={};(data||[]).forEach(p=>(p.crm_pedido_itens||[]).forEach(i=>{if(i.produto_id)f[i.produto_id]=(f[i.produto_id]||0)+1}));freqCli=f;renderProds()}catch(e){}
 }
-const precoPara=(p,q,pm)=>(+p.preco_atacado>0&&+p.atacado_min>0&&q>=+p.atacado_min)?+p.preco_atacado:+p.preco||pm||0;
+// Só varejo desde 25/12/2026: o mesmo preço em qualquer quantidade
+const precoPara=(p,pm)=>+p.preco||pm||0;
 const resumoCarr=()=>{const n=Object.values(carrinho).filter(x=>x.q>0).length;return n?`${n} produto(s) · total ${brl(totCarr())}`:''};
 const totCarr=()=>Object.values(carrinho).reduce((s,x)=>s+x.q*x.pu,0);
 const difCarr=()=>Object.values(carrinho).filter(x=>x.q>0&&x.pt>0).reduce((s,x)=>s+x.q*(x.pu-x.pt),0);
-function recalcIt(id){const it=carrinho[id],p=produtos.find(x=>x.id===id);if(!it||!p)return;it.pt=precoPara(p,it.q,it.pm);it.pu=ajR==='1'&&it.pc>0?it.pc:it.pt}
+function recalcIt(id){const it=carrinho[id],p=produtos.find(x=>x.id===id);if(!it||!p)return;it.pt=precoPara(p,it.pm);it.pu=ajR==='1'&&it.pc>0?it.pc:it.pt}
 function recalcCarr(){Object.keys(carrinho).forEach(recalcIt);syncValor()}
 function renderProds(){
   if(!produtos.length){$('aProds').innerHTML='<div class="empty" style="padding:14px">Nenhum produto no catálogo ainda. Cadastre os produtos no CRM. Por enquanto, digite só o valor da venda.</div>';$('aBusca').hidden=true;$('aProdTot').textContent='';return}
@@ -834,7 +835,7 @@ function renderProds(){
   const q=$('aBusca').value.toLowerCase().trim();
   const l=produtos.filter(p=>!q||p.nome.toLowerCase().includes(q)).sort((a,b)=>((carrinho[b.id]?.q>0)-(carrinho[a.id]?.q>0))||((freqCli[b.id]||0)-(freqCli[a.id]||0))||a.nome.localeCompare(b.nome));
   $('aProds').innerHTML=l.map(p=>{const it=carrinho[p.id]||{q:0,pu:+p.preco||0};const est=p.estoque==null?null:+p.estoque;
-    return`<div class="pr${it.q>0?' on':''}"><div><div class="nm" style="font-size:15px">${esc(p.nome)}${freqCli[p.id]?' <span class="tag g">costuma levar</span>':''}</div>${!(+p.preco>0)&&it.q>0?`<small>Sem preço no cadastro. Preço por unidade:</small><input class="pu" type="number" step="0.01" inputmode="decimal" placeholder="R$" value="${it.pm||''}" data-pu="${esc(p.id)}" aria-label="Preço por unidade de ${esc(p.nome)}">`:''}${ajR==='1'&&it.q>0&&it.pt>0?`<div class="pc"><small>Preço cobrado:</small><input type="number" step="0.01" inputmode="decimal" value="${(it.pc>0?it.pc:it.pt).toFixed(2)}" data-pc="${esc(p.id)}" aria-label="Preço cobrado por unidade de ${esc(p.nome)}"><small data-pcd="${esc(p.id)}">${pcTxt(it)}</small></div>`:''}<small>${+p.preco>0||it.pu>0?brl(it.pu):'sem preço'}${p.unidade?' / '+esc(p.unidade):''}${it.q>0&&it.pu>0?' · '+brl(it.q*it.pu):''}${+p.preco_atacado>0&&+p.atacado_min>0?' · atacado '+brl(p.preco_atacado)+' a partir de '+(+p.atacado_min):''}</small>${est==null?'':`<small style="color:${est-it.q<0?'var(--bad)':est-it.q<=3?'var(--gold)':'var(--mute)'}">Estoque: ${est}${it.q?' → fica '+(est-it.q):''}${est-it.q<0?' (não tem tudo isso)':''}</small>`}</div><div class="qt"><button type="button" data-m="${esc(p.id)}" aria-label="Menos ${esc(p.nome)}">–</button><input type="number" inputmode="numeric" min="0" value="${it.q||''}" placeholder="0" data-q="${esc(p.id)}" aria-label="Quantidade de ${esc(p.nome)}"><button type="button" data-p="${esc(p.id)}" aria-label="Mais ${esc(p.nome)}">+</button></div></div>`}).join('')||'<div class="empty" style="padding:14px">Nenhum produto com esse nome.</div>';
+    return`<div class="pr${it.q>0?' on':''}"><div><div class="nm" style="font-size:15px">${esc(p.nome)}${freqCli[p.id]?' <span class="tag g">costuma levar</span>':''}</div>${!(+p.preco>0)&&it.q>0?`<small>Sem preço no cadastro. Preço por unidade:</small><input class="pu" type="number" step="0.01" inputmode="decimal" placeholder="R$" value="${it.pm||''}" data-pu="${esc(p.id)}" aria-label="Preço por unidade de ${esc(p.nome)}">`:''}${ajR==='1'&&it.q>0&&it.pt>0?`<div class="pc"><small>Preço cobrado:</small><input type="number" step="0.01" inputmode="decimal" value="${(it.pc>0?it.pc:it.pt).toFixed(2)}" data-pc="${esc(p.id)}" aria-label="Preço cobrado por unidade de ${esc(p.nome)}"><small data-pcd="${esc(p.id)}">${pcTxt(it)}</small></div>`:''}<small>${+p.preco>0||it.pu>0?brl(it.pu):'sem preço'}${p.unidade?' / '+esc(p.unidade):''}${it.q>0&&it.pu>0?' · '+brl(it.q*it.pu):''}</small>${est==null?'':`<small style="color:${est-it.q<0?'var(--bad)':est-it.q<=3?'var(--gold)':'var(--mute)'}">Estoque: ${est}${it.q?' → fica '+(est-it.q):''}${est-it.q<0?' (não tem tudo isso)':''}</small>`}</div><div class="qt"><button type="button" data-m="${esc(p.id)}" aria-label="Menos ${esc(p.nome)}">–</button><input type="number" inputmode="numeric" min="0" value="${it.q||''}" placeholder="0" data-q="${esc(p.id)}" aria-label="Quantidade de ${esc(p.nome)}"><button type="button" data-p="${esc(p.id)}" aria-label="Mais ${esc(p.nome)}">+</button></div></div>`}).join('')||'<div class="empty" style="padding:14px">Nenhum produto com esse nome.</div>';
   $('aProdTot').textContent=resumoCarr();
 }
 function setQ(id,q){const p=produtos.find(x=>x.id===id);if(!p)return;const it=carrinho[id]||{q:0,pu:+p.preco||0};it.q=Math.max(0,Math.round(q||0));carrinho[id]=it;recalcIt(id);syncValor();marcaAj();renderProds()}
@@ -1210,7 +1211,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 36';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 37';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;

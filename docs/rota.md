@@ -136,3 +136,6 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - **Castelo Branco fica no Ponto Novo** (Denison, confirmado pelo CEP e pela Prefeitura), não perto do América. Os centros de vários bairros em `rota/geo.js` estavam errados e foram corrigidos com o IBGE 2022 e o Google Maps (Santos Dumont, Veneza, 17 de Março, Augusto Franco, Socorro…); `G.s` guarda bairros de Socorro e São Cristóvão. 107 clientes de local aproximado foram reposicionados no banco. Cópia do que era antes: `config` id `backup-roteiro-2026-12-25`.
 - Sobrado é de Socorro, mas o cliente está cadastrado com cidade Aracaju: é assim que ele cai na terça da BR. Se trocar a cidade para Socorro, ele vai para a quarta.
 - **Loja e robô do WhatsApp:** `loja_entrega` e `loja_proxima_entrega` calculavam a entrega como rota semanal. A versão nova está em `supabase/migrations/20261225_roteiro_zonas.sql` (testada com rollback em 25/12), **aplicada em 25/12 com o OK do Denison**, junto com a função `whatsapp` v10. O site já aceita as duas respostas. Junto, publicar a função `whatsapp` (código já ajustado).
+
+## Versão 37 (25/12): só varejo
+- `precoPara()` devolve sempre o preço de varejo, em qualquer quantidade, mesmo com produtos antigos guardados no celular.

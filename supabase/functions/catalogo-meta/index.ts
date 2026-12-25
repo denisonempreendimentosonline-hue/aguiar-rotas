@@ -7,7 +7,6 @@
 
 const SITE = "https://aguiardistribuicao.com.br/loja/";
 
-const brl = (v: number) => "R$ " + v.toFixed(2).replace(".", ",");
 const fotoUrl = (u: string) =>
   String(u || "").replace("https://denisonempreendimentosonline-hue.github.io/aguiar-rotas/", "https://aguiardistribuicao.com.br/");
 const csv = (v: unknown) => {
@@ -32,8 +31,6 @@ Deno.serve(async () => {
     const falta = p.disponivel === false || (p.estoque != null && +p.estoque <= 0);
     const partes = [p.descricao, p.peso ? "Peso: " + p.peso + "." : ""];
     if (p.un_por_emb) partes.push(`${p.un_por_emb} unidades por ${p.unidade || "embalagem"}.`);
-    if (+p.preco_atacado > 0 && +p.preco_atacado < preco)
-      partes.push(`Atacado: a partir de ${+p.atacado_min || 1}, ${brl(+p.preco_atacado)} cada.`);
     partes.push("Pedido pelo site aguiardistribuicao.com.br (pedido mínimo R$ 100,00). Entrega no dia da rota do seu bairro.");
     const titulo = String(p.nome);
     linhas.push([
