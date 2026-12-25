@@ -66,6 +66,12 @@ Leitura: no saquinho pequeno, marca conhecida já sai barata no atacarejo. No pa
 ### Falta confirmar
 Peso e rótulo do pacote, validade, laudo, mínimo da Carrilho, entrega em Aracaju, preço da Coobec e se os fornecedores já vendem aos mesmos bares.
 
+## O que falta em Sergipe (25/12/2026)
+**Foco novo pedido pelo Denison:** só o que falta aqui, vende em outros estados e onde comprar. Detalhe e fontes em `crm/pesquisa.json` (aba do CRM).
+- Pedir cotação: torresmo pronto 60 g (Torresminho Caseiro, MG; Torresmo do Sertão, PB, só se tiver SISBI) e bolo de rolo individual 70 g (Pão & Vinho, Gravatá-PE; falta a validade).
+- Descartados: chips de banana e raízes (já há em Aracaju, segundo pesquisa do Procon em empórios), bala de banana de Antonina (longe e fábrica no limite), palha italiana e alfajor (30 dias e chocolate). MOSS, da Bahia: site com telefone de exemplo.
+- Ainda não vistos: rapadurinha em unidade de 25 g, nego bom, doce de leite em porção, biscoitos regionais de outros estados.
+
 ## Para o Vlamir perguntar nas visitas
 1. O que o cliente pede e você não tem?
 2. O que acaba primeiro na prateleira?

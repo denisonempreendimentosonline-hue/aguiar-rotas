@@ -1,0 +1,55 @@
+{
+  "atualizado": "2026-12-25",
+  "rodadas": [
+    {
+      "data": "2026-12-25",
+      "resumo": "Melhor aposta: torresmo pronto em pacote, para bar e mercadinho. Existe em Minas, no Paraná e em quatro estados do Nordeste. Em Sergipe não achei fábrica nem distribuidor.",
+      "itens": [
+        {
+          "produto": "Torresmo pronto em pacote de 60 g",
+          "decisao": "cotar",
+          "fora": "Comum em MG, PR e SP. No Nordeste, uma fábrica da Paraíba já atende PB, PE, RN e CE e procura parceiros em outras praças.",
+          "sergipe": "Não achei fábrica nem distribuidor daqui na internet. Falta confirmar nos bares e no atacarejo.",
+          "quem": "Bar, lanchonete, mercadinho e conveniência",
+          "porque": "Já vem frito, dura fora da geladeira e acompanha bebida. Uma fabricante do Sul diz que as vendas de pururuca subiram 54% no primeiro semestre de 2026.",
+          "preco": "Pacote de 60 g a R$ 7,00 para o consumidor, na loja da fábrica de Minas. Preço de revenda: pedir.",
+          "onde": [
+            {"nome": "Torresminho Caseiro", "local": "Minas Gerais", "tel": "(34) 99974-6690", "site": "https://torresminhocaseiro.com.br/", "obs": "Vende para empresas de todos os estados e informa inspeção SISBI, que permite vender em Sergipe. Fardo com 30 pacotes de 60 g."},
+            {"nome": "Torresmo do Sertão", "local": "Paraíba", "tel": "(83) 99393-5625", "site": "https://torresmodosertao.com.br/distribuidora-de-torresmo-nordeste", "obs": "Mais perto, manda amostra e não cobra adesão. O site só cita a inspeção da Paraíba: sem o selo SISBI no rótulo, não pode vender em Sergipe."}
+          ],
+          "risco": "É produto de origem animal. Só comprar com selo SISBI ou SIF no rótulo.",
+          "passo": "Pedir preço, validade, frete e amostra à fábrica de Minas. À da Paraíba, perguntar primeiro se tem o selo SISBI.",
+          "fontes": [
+            {"t": "Torresmo do Sertão, 04/08/2026", "u": "https://torresmodosertao.com.br/distribuidora-de-torresmo-nordeste"},
+            {"t": "Preço do pacote de 60 g", "u": "https://tipicodeminas.com.br/produtos/torresmo-pururuca-60g"},
+            {"t": "Vendas de pururuca, 18/12/2026", "u": "https://www.congressonews.com.br/2026/12/pururuca-ganha-espaco-no-mercado-de.html"},
+            {"t": "Regra do selo SISBI, Ministério da Agricultura", "u": "https://www.gov.br/agricultura/pt-br/assuntos/defesa-agropecuaria/suasa/perguntas-e-respostas-decreto-12-408-2025-e-o-sisbi/perguntas-e-respostas-sisbi"}
+          ]
+        },
+        {
+          "produto": "Bolo de rolo individual de 70 g",
+          "decisao": "cotar",
+          "fora": "Lanche tradicional de Pernambuco. Vem em caixa de balcão com 20 unidades.",
+          "sergipe": "O bolo grande já existe: o GBarbosa vende o pote de 400 g a R$ 26,99. O individual, para o balcão do mercadinho, não achei.",
+          "quem": "Mercadinho, padaria, lanchonete, pousada e hotel",
+          "porque": "Sabor conhecido do sergipano, em tamanho de lanche barato.",
+          "preco": "Não achei. Pedir tabela.",
+          "onde": [
+            {"nome": "Pão & Vinho Alimentos", "local": "Gravatá, PE", "tel": "(81) 99236-8014", "site": "https://paoevinhoalimentos.com.br/seja-um-revendedor/", "obs": "Tem cadastro de revendedor."}
+          ],
+          "risco": "Validade não informada. Se for menor que 60 dias, não serve para uma rota de 15 em 15 dias.",
+          "passo": "Perguntar a validade antes do preço.",
+          "fontes": [
+            {"t": "Produto, site da fábrica", "u": "http://www.paoevinhoalimentos.com.br/"},
+            {"t": "Bolo de rolo de 400 g no GBarbosa", "u": "https://www.gbarbosa.com.br/bolo-de-rolo-mundo-doce-goiaba-pote-400g-1771081/p"}
+          ]
+        }
+      ],
+      "descartados": [
+        {"produto": "Chips de banana, macaxeira e batata-doce", "motivo": "já se vende em Aracaju, nos empórios pesquisados pelo Procon."},
+        {"produto": "Bala de banana de Antonina (PR)", "motivo": "longe, cerca de R$ 40 o quilo, e a fábrica diz que já vende tudo o que produz."},
+        {"produto": "Palha italiana e alfajor", "motivo": "as opções prontas para revenda duram 30 dias e levam chocolate, que não aguenta o calor do carro."}
+      ]
+    }
+  ]
+}

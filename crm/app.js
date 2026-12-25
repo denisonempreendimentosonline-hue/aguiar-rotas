@@ -887,6 +887,34 @@ function boxEstoque(){const l=acabandoC();if(!l.length)return'';
 let fDist='parceiro',fDistT='todos';
 const TIPO={industria:'Indústria (para representar)',distribuidor:'Distribuidor',atacado:'Atacado'};
 const igUrl=h=>{const u=String(h||'').replace(/^@/,'').trim();return /^[A-Za-z0-9._]{2,40}$/.test(u)?'https://instagram.com/'+u:''};
+// Pesquisa de mercado: o Heitor grava crm/pesquisa.json na branch dele a cada 10 dias. A tela usa o mais novo entre a branch e a cópia do site.
+const PESQ_URL=['https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/heitor-pesquisa/crm/pesquisa.json','pesquisa.json'];
+const PDEC={testar:['ok','testar'],cotar:['g','pedir cotação'],observar:['','observar']};
+let pesq=null,pesqLendo=false;
+async function lerPesq(){
+  if(pesqLendo)return;pesqLendo=true;
+  const l=await Promise.all(PESQ_URL.map(u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);return fetch(u,{cache:'no-cache',signal:c.signal}).then(r=>r.ok?r.json():null).catch(()=>null).finally(()=>clearTimeout(t))}));
+  pesq=l.filter(x=>x&&Array.isArray(x.rodadas)).sort((a,b)=>String(b.atualizado||'').localeCompare(String(a.atualizado||'')))[0]||{erro:true};
+  pesqLendo=false;if(fDist==='pesquisa'&&$('pesqBox'))$('pesqBox').innerHTML=pesqHtml();
+}
+function pesqHtml(){
+  if(!pesq)return'<div class="empty">Abrindo a pesquisa…</div>';
+  if(pesq.erro)return'<div class="empty">Não consegui abrir a pesquisa agora. Confira a internet e abra esta aba de novo pelo site aguiardistribuicao.com.br/crm.</div>';
+  const lk=(u,t)=>/^https?:\/\//.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:inherit">${esc(t)}</a>`:esc(t);
+  const li=(t,v)=>v?`<p style="margin:6px 0"><b>${t}</b> ${esc(v)}</p>`:'';
+  const item=x=>{const d=PDEC[x.decisao]||PDEC.observar;return`<div class="cob"><div class="cob-h"><b style="font-size:16px">${esc(x.produto)}</b><span class="tag ${d[0]}">${d[1]}</span></div>
+    ${li('Onde já vende:',x.fora)}${li('Em Sergipe:',x.sergipe)}${li('Para quem:',x.quem)}${li('Por que trazer:',x.porque)}${li('Preço:',x.preco)}
+    ${(x.onde||[]).length?`<p style="margin:10px 0 2px"><b>Onde comprar</b></p>${x.onde.map(f=>{const n=dg(f.tel);return`<div style="margin:6px 0 10px"><span>${esc([f.nome,f.local].filter(Boolean).join(' · '))}</span>${f.obs?`<div class="sub">${esc(f.obs)}</div>`:''}<div class="row" style="gap:6px;margin-top:4px">${n.length===11?`<a class="btn sm" href="https://wa.me/55${n}" target="_blank" rel="noopener">WhatsApp ${esc(f.tel)}</a>`:f.tel?`<span class="tag">${esc(f.tel)}</span>`:''}${/^https?:\/\//.test(f.site||'')?`<a class="btn sm" href="${esc(f.site)}" target="_blank" rel="noopener">Site</a>`:''}</div></div>`}).join('')}`:''}
+    ${li('Cuidado:',x.risco)}${li('Próximo passo:',x.passo)}
+    ${(x.fontes||[]).length?`<p class="sub" style="margin:8px 0 0">Fontes: ${x.fontes.map(f=>lk(f.u,f.t)).join(' · ')}</p>`:''}</div>`};
+  const rod=r=>`${r.resumo?`<p style="margin:10px 0 12px">${esc(r.resumo)}</p>`:''}<div class="cobl">${(r.itens||[]).map(item).join('')}</div>
+    ${(r.descartados||[]).length?`<p class="sub" style="margin:12px 0 4px"><b>Vi e descartei</b></p>${r.descartados.map(d=>`<p class="sub" style="margin:4px 0">${esc(d.produto)}: ${esc(d.motivo)}</p>`).join('')}`:''}`;
+  const l=[...pesq.rodadas].sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+  if(!l.length)return'<div class="empty">Nenhuma pesquisa ainda.</div>';
+  return`<h3 style="margin:14px 0 0">Pesquisa de ${fd(l[0].data)}</h3>${rod(l[0])}
+  ${l.slice(1).map(r=>`<details style="margin-top:14px"><summary style="cursor:pointer;min-height:36px">Pesquisa de ${fd(r.data)}</summary>${rod(r)}</details>`).join('')}
+  <p class="note">Feita pelo Heitor nos dias 1, 11 e 21, com dados da internet. "Não achei em Sergipe" ainda precisa de confirmação nas visitas. Ninguém foi contatado.</p>`;
+}
 function vDist(){
   const ym=hoje().slice(0,7);
   const vend={},com={};S.ped.filter(p=>vendaOk(p)&&String(p.data).startsWith(ym)&&p.distribuidor_id).forEach(p=>{vend[p.distribuidor_id]=(vend[p.distribuidor_id]||0)+(+p.total||0);const pc=p.comissao_pct??(distPor(p.distribuidor_id)||{}).comissao_pct;com[p.distribuidor_id]=(com[p.distribuidor_id]||0)+(+p.total||0)*(+pc||0)/100});
@@ -897,17 +925,18 @@ function vDist(){
   if(fDist==='prospeccao'){if(fDistT==='industria')l=l.filter(d=>d.tipo==='industria');if(fDistT==='regiao')l=l.filter(d=>d.tipo!=='industria');if(fDistT==='se')l=l.filter(d=>d.uf==='SE');l.sort((a,b)=>(pri[a.prioridade]??1)-(pri[b.prioridade]??1)||String(a.nome).localeCompare(b.nome))}
   const nP=S.dist.filter(d=>d.situacao==='parceiro').length,nO=S.dist.filter(d=>prosp.includes(d.situacao)).length,nD=S.dist.filter(d=>d.situacao==='descartado').length;
   const ult=S.dist.map(d=>d.verificado_em).filter(Boolean).sort().pop();
-  $('v-dist').innerHTML=`<div class="row sp"><h2>Distribuidores</h2><button class="btn pri" id="dNovo">${fDist==='parceiro'?'Novo distribuidor':'Nova oportunidade'}</button></div>
-  ${chips('dF',[['parceiro','Parceiros atuais ('+nP+')'],['prospeccao','Oportunidades ('+nO+')'],['descartado','Descartados ('+nD+')']],fDist)}
+  $('v-dist').innerHTML=`<div class="row sp"><h2>Distribuidores</h2><button class="btn pri" id="dNovo"${fDist==='pesquisa'?' hidden':''}>${fDist==='parceiro'?'Novo distribuidor':'Nova oportunidade'}</button></div>
+  ${chips('dF',[['parceiro','Parceiros atuais ('+nP+')'],['prospeccao','Oportunidades ('+nO+')'],['descartado','Descartados ('+nD+')'],['pesquisa','Pesquisa de mercado']],fDist)}
+  ${fDist==='pesquisa'?'<p class="sub" style="margin:8px 0 0">O que falta em Sergipe, já vende em outros estados e onde comprar.</p><div id="pesqBox">'+pesqHtml()+'</div>':''}
   ${fDist==='prospeccao'?`<div class="row sp">${chips('dT',[['todos','Todas'],['industria','Indústrias para representar ('+S.dist.filter(d=>prosp.includes(d.situacao)&&d.tipo==='industria').length+')'],['regiao','Fornecedores na região ('+S.dist.filter(d=>prosp.includes(d.situacao)&&d.tipo!=='industria').length+')'],['se','Em Sergipe ('+S.dist.filter(d=>prosp.includes(d.situacao)&&d.uf==='SE').length+')']],fDistT)}<span class="sub">${ult?'Pesquisa atualizada em '+fd(ult)+' · revisada a cada 5 dias':''}</span></div>`:''}
-  ${l.length?(fDist==='parceiro'?`<div class="scroll"><table class="stack"><thead><tr><th>Distribuidor</th><th class="n">Comissão</th><th>Condições</th><th class="n">Vendido no mês</th><th class="n">Comissão no mês</th></tr></thead><tbody>
+  ${fDist==='pesquisa'?'':l.length?(fDist==='parceiro'?`<div class="scroll"><table class="stack"><thead><tr><th>Distribuidor</th><th class="n">Comissão</th><th>Condições</th><th class="n">Vendido no mês</th><th class="n">Comissão no mês</th></tr></thead><tbody>
   ${l.map(d=>`<tr class="click" data-di="${esc(d.id)}"><td><button class="lnk">${esc(d.nome)}</button><div class="sub">${esc([d.cidade,d.contato,d.telefone].filter(Boolean).join(' · '))}</div></td><td class="n">${(+d.comissao_pct||0).toString().replace('.',',')}%</td><td>${[d.prazo_pagamento_dias?d.prazo_pagamento_dias+' dias':'',d.pedido_minimo?'mín. '+brl(d.pedido_minimo):''].filter(Boolean).join(' · ')}</td><td class="n">${brl(vend[d.id])}</td><td class="n">${brl(com[d.id])}</td></tr>`).join('')}</tbody></table></div>`
   :`<div class="cobl">${l.map(d=>{const ig=igUrl(d.instagram);return`<div class="cob"><div class="cob-h"><span><button class="lnk" data-di="${esc(d.id)}" style="font-size:16px">${esc(d.nome)}</button><div class="sub">${esc([TIPO[d.tipo]||'',[d.cidade,d.uf].filter(Boolean).join(' / ')].filter(Boolean).join(' · '))}</div></span><span class="row" style="gap:6px;justify-content:flex-end"><span class="tag ${d.prioridade==='alta'?'ok':d.prioridade==='baixa'?'':'g'}">prioridade ${esc(d.prioridade||'média').replace('media','média')}</span><span class="tag">${esc((SIT.find(s=>s[0]===d.situacao)||[])[1]||'')}</span></span></div>
     ${d.linha?`<p style="margin:8px 0 4px">${esc(d.linha)}</p>`:''}${d.entrega?`<p class="sub" style="margin:0 0 6px">${esc(d.entrega)}</p>`:''}${d.obs?`<p class="sub" style="margin:0 0 6px">${esc(d.obs)}</p>`:''}
     <div class="row" style="gap:6px;margin-top:6px">${d.telefone?`<span class="tag">${esc(d.telefone)}</span>`:''}${d.email?`<span class="tag">${esc(d.email)}</span>`:''}${ig?`<a class="btn sm" href="${ig}" target="_blank" rel="noopener">Instagram ${esc(d.instagram)}</a>`:''}${/^https:\/\//.test(d.site||'')?`<a class="btn sm" href="${esc(d.site)}" target="_blank" rel="noopener">Site</a>`:''}<button class="btn sm" data-dsit="${esc(d.id)}" data-v="contato">Já contatei</button><button class="btn sm" data-dsit="${esc(d.id)}" data-v="descartado">Descartar</button></div></div>`}).join('')}</div>`)
   :`<div class="empty">${fDist==='parceiro'?'Cadastre os distribuidores de quem a Aguiar pega o material, com a comissão de cada um. Assim o painel mostra quanto você tem a receber de comissão.':'Nenhum registro aqui.'}</div>`}
   ${fDist==='prospeccao'?'<p class="note">Indústrias para representar: marcas que a Aguiar pode passar a vender como representante. Fornecedores na região: distribuidoras e atacados de onde dá para comprar mercadoria com frete curto. Tudo vem de pesquisa na internet: confirme por telefone a área de atuação e as condições.</p>':''}`;
-  onChips('dF',v=>{fDist=v;vDist()});onChips('dT',v=>{fDistT=v;vDist()});
+  onChips('dF',v=>{fDist=v;if(v==='pesquisa')lerPesq();vDist()});onChips('dT',v=>{fDistT=v;vDist()});
   $('dNovo').onclick=()=>dlgDist(null,fDist==='parceiro'?'parceiro':'oportunidade');
   $('v-dist').querySelectorAll('tr[data-di],button[data-di]').forEach(el=>el.onclick=()=>dlgDist(distPor(el.dataset.di)));
   $('v-dist').querySelectorAll('[data-dsit]').forEach(b=>b.onclick=()=>salvar(upd('crm_distribuidores',b.dataset.dsit,{situacao:b.dataset.v}),['dist'],b.dataset.v==='contato'?'Marcado como em contato':'Descartado').catch(()=>{}));

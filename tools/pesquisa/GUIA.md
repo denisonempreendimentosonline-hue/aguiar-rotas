@@ -2,6 +2,10 @@
 
 Conhecimento de base, para responder na hora. Preço, número e norma mudam: antes de decidir uma compra, conferir na fonte atual e citar a data.
 
+## O filtro que vem antes de tudo
+1. Vende bem em outro estado? 2. Falta em Sergipe, ou só existe caro ou em outro formato? 3. O cliente da rota compraria? 4. Há fornecedor que manda para cá? Um "não" descarta.
+- Selo de origem animal: SIE vende só no estado da fábrica. Para vender em Sergipe precisa de SISBI ou SIF no rótulo.
+
 ## Como o canal funciona
 - **Indústria → distribuidor ou representante → comércio → consumidor.** A Aguiar compra, entrega e recebe. O valor dela está em visitar, entregar pouco de cada vez e repor sempre.
 - **Mercadinho:** compra pouco e muitas vezes, decide na hora, quer giro e preço redondo. Falta de capital pesa mais que falta de espaço.
