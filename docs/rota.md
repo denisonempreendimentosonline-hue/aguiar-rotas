@@ -120,3 +120,8 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - "Já enviei por fora" marca como enviada; "Ainda não emiti" volta para "Para emitir" (tira o vínculo, o arquivo fica no bucket).
 - CRM: quadro "Nota fiscal" no pedido (`nfBoxPed`: ver, guardar, trocar), "Ver nota" na tabela e filtro "Notas guardadas". Ele e o "Nota pendente" ignoram o mês. PDF só no CRM do site (o do claude.ai não tem acesso ao arquivo).
 - Em 25/12 ficaram 4 notas antigas "emitidas" sem PDF (pedidos 388, 688, 795 e 766): o arquivo nunca chegou ao banco, precisa ser guardado de novo.
+
+## Enviadas organizadas por mês e dia (Rota 35, 25/12)
+- Pedido do Denison: a aba Enviadas não pode virar um monte de cartões. Agora é um arquivo (`nfArquivo()`): um grupo por mês (nº de notas e soma), o mais novo aberto e os outros fechados; dentro, separado por **data de emissão** (`nf_em`), uma linha por nota com "Ver". Tocar no nome abre os detalhes (Enviar de novo, Trocar o PDF). Busca por cliente ou número (`#nfBusca`, ignora acento) abre todos os meses.
+- Campo **"Emitida em"** (`#nfEm`) no quadro do PDF: vem com hoje e dá para corrigir, porque o PDF pode ser guardado dias depois. Não aceita data futura.
+- "Para emitir" e "Falta enviar" continuam em cartões, porque são tarefas.

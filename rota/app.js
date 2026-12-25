@@ -854,13 +854,30 @@ async function baixaNota(x){const a=x.nf_arquivo;if(nfBlob[a])return nfBlob[a];c
   const ext=(a.split('.').pop()||'pdf').toLowerCase();return nfBlob[a]=new File([data],'nota-fiscal'+(x.nf_numero?'-'+soDig(x.nf_numero):'')+'.'+ext,{type:data.type||(ext==='pdf'?'application/pdf':'image/jpeg')})}
 async function verNota(x){const w=window.open('','_blank');
   try{const{data,error}=await sb.storage.from('notas').createSignedUrl(x.nf_arquivo,3600);if(error)throw error;if(w)w.location.href=data.signedUrl;else location.href=data.signedUrl}catch(e){if(w)w.close();falha(e)}}
+// Enviadas = arquivo: por mês e dia de emissão, com o mês mais novo aberto e busca por cliente
+const NFMES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const nfDia=x=>x.nf_em||(x.nf_enviada_em||'').slice(0,10)||x.data,nfNorm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const nfAb={};
+function nfArquivo(l){
+  const nm=x=>(clientes.find(k=>k.id===x.cliente_id)||{}).nome||'Cliente',q=nfNorm($('nfBusca').value.trim());
+  const v=l.filter(x=>!q||nfNorm(nm(x)+' '+(x.nf_numero||'')).includes(q)).sort((a,b)=>nfDia(b).localeCompare(nfDia(a))||nm(a).localeCompare(nm(b)));
+  if(!v.length)return'<div class="empty">Nenhuma nota enviada com esse nome.</div>';
+  const ms={};v.forEach(x=>(ms[nfDia(x).slice(0,7)]??=[]).push(x));
+  return Object.keys(ms).sort().reverse().map((m,i)=>{const g=ms[m];let d='';
+    return`<details class="nfm" data-m="${m}" ${q||(nfAb[m]??i===0)?'open':''}><summary><b>${NFMES[+m.slice(5)-1]} ${m.slice(0,4)}</b><span class="sub">${g.length} nota${g.length>1?'s':''} · ${brl(g.reduce((t,x)=>t+(+x.total||0),0))}</span></summary>${g.map(x=>{const k=nfDia(x),h=k!==d?`<div class="nfd">${fmtData(k)}</div>`:'';d=k;
+      return h+`<div class="nfl"><button type="button" class="nfn" data-nfa="${esc(x.id)}"><b>${esc(nm(x))}</b><span class="sub">${brl(x.total)}${x.nf_numero?' · nota nº '+esc(x.nf_numero):''}</span></button>${x.nf_arquivo?`<button class="btn" data-nfv="${esc(x.id)}" aria-label="Ver a nota de ${esc(nm(x))}">Ver</button>`:`<button class="btn" data-nfa="${esc(x.id)}">Falta o PDF</button>`}</div>`}).join('')}</details>`}).join('');
+}
+$('nfBusca').oninput=()=>renderNotas();
+// guarda quais meses a pessoa abriu ou fechou (na busca todos ficam abertos)
+$('nfList').addEventListener('click',e=>{const s=e.target.closest('.nfm>summary');if(s&&!$('nfBusca').value.trim())nfAb[s.parentNode.dataset.m]=!s.parentNode.open});
 function renderNotas(){
   renderEmp();
   const n={pendente:0,emitida:0,enviada:0};notas.forEach(x=>n[x.nf_status]++);
   const pend=n.pendente+n.emitida;$('nfCount').hidden=!pend;$('nfCount').textContent=pend;
   $('nfFil').innerHTML=[['pendente','Para emitir'],['emitida','Falta enviar'],['enviada','Enviadas']].map(([k,l])=>`<button class="chip" data-nf="${k}" aria-pressed="${nfFiltro===k}">${l}<small>${n[k]}</small></button>`).join('');
-  const l=notas.filter(x=>x.nf_status===nfFiltro);
-  $('nfList').innerHTML=l.length?l.map(x=>{const c=clientes.find(k=>k.id===x.cliente_id)||{};const it=x.crm_pedido_itens||[];
+  const l=notas.filter(x=>x.nf_status===nfFiltro);$('nfBuscaW').hidden=nfFiltro!=='enviada'||!l.length;
+  if(nfFiltro==='enviada'&&l.length)$('nfList').innerHTML=nfArquivo(l);
+  else $('nfList').innerHTML=l.length?l.map(x=>{const c=clientes.find(k=>k.id===x.cliente_id)||{};const it=x.crm_pedido_itens||[];
     return`<div class="nfc"><div class="row sp"><div><div class="nm">${esc(c.nome||'Cliente')}</div><div class="sub">${fmtData(x.data)} · ${brl(x.total)}${x.forma_pagamento?' · '+esc(x.forma_pagamento):''}${x.nf_numero?' · nota nº '+esc(x.nf_numero):''}</div></div>${nfSemPdf(x)?'<span class="tag no">falta guardar o PDF</span>':`<span class="tag ${x.nf_status==='enviada'?'ok':'g'}">${NFST[x.nf_status]}${x.nf_status==='enviada'&&x.nf_enviada_em?' em '+fmtData(x.nf_enviada_em.slice(0,10)):''}</span>`}</div>
     <div class="sub" style="margin-top:4px">${it.length?esc(it.map(i=>(+i.qtd)+'× '+i.descricao).join(', ')):'<span class="tag no">sem produtos: complete antes de emitir</span>'}${c.cnpj?'':' <span class="tag no">cliente sem CNPJ</span>'}</div>
     <div class="acts">${x.nf_status==='pendente'?`<button class="btn pri" data-nfa="${esc(x.id)}">Dados para a nota</button>`:nfSemPdf(x)?`<button class="btn pri" data-nfa="${esc(x.id)}">Guardar o PDF da nota</button>`:`<button class="btn" data-nfv="${esc(x.id)}">Ver a nota</button><button class="btn ${x.nf_status==='emitida'?'pri':''}" data-nfe="${esc(x.id)}">${x.nf_status==='emitida'?'Enviar ao cliente':'Enviar de novo'}</button><button class="btn" data-nfa="${esc(x.id)}">Detalhes</button>`}</div></div>`}).join(''):`<div class="empty">${nfFiltro==='pendente'?'Nenhuma nota para emitir. Tudo em dia.':'Nada por aqui.'}</div>`;
@@ -899,8 +916,8 @@ function nfQuadro(x){
   const pend=x.nf_status==='pendente',tem=!!x.nf_arquivo,q=$('nfBox');
   if(pend)$('nfDados').after(q);else $('nfDados').before(q);
   $('nfDados').open=pend;
-  $('nfArq').innerHTML=tem?`<b>✓ Nota guardada na plataforma</b><br>${x.nf_em?'Emitida em '+fmtData(x.nf_em):''}${x.nf_enviada_em?' · enviada em '+fmtData(x.nf_enviada_em.slice(0,10)):x.nf_status==='emitida'?' · falta enviar ao cliente':''}`:pend?'<b>Já emitiu na Sefaz?</b><br>Escolha o PDF que você baixou. Ele fica guardado aqui e a venda passa para "Falta enviar".':'<b>Falta o PDF desta nota</b><br>Ela foi marcada como emitida, mas o arquivo não foi guardado. Escolha o PDF para guardar.';
-  $('nfTem').hidden=!tem;$('nfEnv').textContent=x.nf_status==='enviada'?'Enviar de novo':'Enviar ao cliente';
+  $('nfArq').innerHTML=tem?`<b>✓ Nota guardada na plataforma</b><br>Venda em ${fmtData(x.data)}${x.nf_em?' · emitida em '+fmtData(x.nf_em):''}${x.nf_enviada_em&&x.nf_status==='enviada'?' · enviada em '+fmtData(x.nf_enviada_em.slice(0,10)):x.nf_status==='emitida'?' · falta enviar ao cliente':''}`:pend?'<b>Já emitiu na Sefaz?</b><br>Escolha o PDF que você baixou. Ele fica guardado aqui e a venda passa para "Falta enviar".':'<b>Falta o PDF desta nota</b><br>Ela foi marcada como emitida, mas o arquivo não foi guardado. Escolha o PDF para guardar.';
+  $('nfEm').value=x.nf_em||hoje();$('nfEm').max=hoje();$('nfTem').hidden=!tem;$('nfEnv').textContent=x.nf_status==='enviada'?'Enviar de novo':'Enviar ao cliente';
   $('nfEsc').textContent=tem?'Trocar o PDF':'Escolher o PDF da nota';$('nfEsc').className='btn'+(tem?'':' pri');
   $('nfJa').hidden=!(tem&&x.nf_status==='emitida');$('nfVolta').hidden=x.nf_status!=='emitida';
   $('nfDisp').hidden=!pend;$('nfNunca').hidden=!pend;
@@ -914,11 +931,12 @@ $('nfPdf').onchange=async()=>{const x=nfAberta,f=$('nfPdf').files[0],b=$('nfEsc'
   b.disabled=true;b.textContent='Guardando…';
   try{const nome=x.id+'/nota-'+Date.now()+'.'+(pdf?'pdf':ext||'jpg');
     const{error}=await sb.storage.from('notas').upload(nome,f,{contentType:pdf?'application/pdf':f.type});if(error)throw error;
-    await atualizaNota(x,{nf_arquivo:nome,nf_numero:$('nfNum').value.trim()||null,nf_em:x.nf_em||hoje(),...(x.nf_status==='pendente'?{nf_status:'emitida'}:{})});
+    await atualizaNota(x,{nf_arquivo:nome,nf_numero:$('nfNum').value.trim()||null,nf_em:$('nfEm').value||hoje(),...(x.nf_status==='pendente'?{nf_status:'emitida'}:{})});
     nfFiltro=x.nf_status;renderNotas();toast('Nota guardada.')}
   catch(e){toast('A nota NÃO foi guardada. Confira a internet e escolha o arquivo de novo.',7000)}
   finally{b.disabled=false;$('nfPdf').value='';if(nfAberta===x){nfQuadro(x);if(x.nf_arquivo)$('dNf').scrollTop=0}}};
 $('nfNum').onchange=async()=>{const x=nfAberta;if(!x)return;try{await atualizaNota(x,{nf_numero:$('nfNum').value.trim()||null});renderNotas()}catch(e){falha(e)}};
+$('nfEm').onchange=async()=>{const x=nfAberta,v=$('nfEm').value;if(!x||x.nf_status==='pendente')return;if(!v||v>hoje()){toast('Confira a data de emissão: ela não pode ficar vazia nem no futuro.');$('nfEm').value=x.nf_em||hoje();return}try{await atualizaNota(x,{nf_em:v});nfQuadro(x);renderNotas();toast('Data de emissão salva.')}catch(e){falha(e)}};
 $('nfVer').onclick=()=>nfAberta&&verNota(nfAberta);
 $('nfJa').onclick=async()=>{const x=nfAberta;if(!x)return;try{await atualizaNota(x,{nf_status:'enviada',nf_enviada_em:new Date().toISOString()});$('dNf').close();renderNotas();toast('Marcada como enviada.')}catch(e){falha(e)}};
 $('nfVolta').onclick=async()=>{const x=nfAberta;if(!x||!confirm('Voltar esta venda para "Para emitir"? O PDF sai desta venda.'))return;try{await atualizaNota(x,{nf_status:'pendente',nf_arquivo:null,nf_numero:null,nf_em:null});$('dNf').close();renderNotas();toast('Voltou para "Para emitir".')}catch(e){falha(e)}};
@@ -1171,7 +1189,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 34';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 35';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;

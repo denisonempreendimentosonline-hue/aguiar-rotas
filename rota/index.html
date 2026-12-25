@@ -6,7 +6,7 @@
 <title>Aguiar Rota</title>
 <meta name="claude:search" content="Aplicativo de roteirização de visitas e entregas para representante comercial: rota do dia otimizada por proximidade, aviso de chegada por GPS, registro de venda ou sem venda em cada parada, quilometragem e custo de combustível. Cabeçalho azul-marinho com águia dourada. Parecido com apps de pré-venda de distribuidoras.">
 <meta name="theme-color" content="#060F24">
-<link rel="manifest" href="manifest.webmanifest?v=34">
+<link rel="manifest" href="manifest.webmanifest?v=35">
 <link rel="icon" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -95,6 +95,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 .pr small{display:block;color:var(--mute);font-size:12px}.qt{display:flex;align-items:center;gap:4px}.qt button{width:40px;height:40px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 20px Inter;cursor:pointer}
 .qt input{width:54px;text-align:center;padding:6px;min-height:40px}
 .cp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.cp b{display:block;font-size:12px;color:var(--mute);font-weight:600}.cp .btn{min-height:38px}
+.nfm{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--card);padding:0 12px}.nfm summary{cursor:pointer;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;list-style:none}.nfm summary::-webkit-details-marker{display:none}.nfm summary b::before{content:"▸ ";color:var(--gold)}.nfm[open] summary b::before{content:"▾ "}
+.nfd{font-size:13px;font-weight:600;color:var(--mute);padding:10px 0 2px;border-top:1px solid var(--line)}.nfl{display:flex;align-items:center;gap:8px;padding:4px 0}.nfn{flex:1;min-width:0;text-align:start;background:none;border:0;color:inherit;font:inherit;padding:6px 0;min-height:44px;cursor:pointer}.nfn b{display:block;font-weight:600;overflow-wrap:anywhere}
 .nfc{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:var(--card)}
 .estq{background:light-dark(#fff1ef,#2a1420);border:1.5px solid var(--bad);border-radius:10px;padding:0 14px;margin:10px 0}.estq summary{cursor:pointer;min-height:56px;display:flex;align-items:center;gap:10px;padding:8px 0;list-style:none}.estq summary::-webkit-details-marker{display:none}.estq summary small{color:var(--mute)}.estq .ic{flex:none;width:30px;height:30px;border-radius:50%;background:var(--bad);color:#fff;display:grid;place-items:center;font:700 18px Inter}.estq .eq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}@media(max-width:560px){.estq .eq{grid-template-columns:minmax(0,1fr)}}
 .incBt{margin:6px 0 0;gap:10px}.incBt .plus{font:700 24px/1 Inter}.icI{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}.icI small{color:var(--mute)}.icI .acts{margin-top:2px}
@@ -229,6 +231,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
     <p class="note">Se o portal não abrir direito: no Firefox, toque nos três pontinhos e ligue <b>Site para computador</b>. <a href="#" id="nfOutro">Abrir no navegador normal</a></p>
     <details class="nfc" id="nfEmp"><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center"><b>Dados da Aguiar para copiar</b></summary><div id="nfEmpC"></div><div class="acts"><button class="btn" type="button" id="nfEmpEd">Completar ou corrigir</button></div></details>
     <div class="days" id="nfFil" style="margin-top:8px"></div>
+    <div id="nfBuscaW" hidden><label for="nfBusca">Buscar cliente</label><input id="nfBusca" type="search" autocomplete="off" placeholder="Nome do cliente ou número da nota"></div>
     <div id="nfList" style="margin-top:8px"></div>
   </section>
 
@@ -352,7 +355,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   </details>
   <div class="box" id="nfBox"><div id="nfArq"></div>
     <div class="acts" id="nfTem"><button class="btn" id="nfVer">Ver a nota</button><button class="btn pri" id="nfEnv">Enviar ao cliente</button></div>
-    <label for="nfNum">Número da nota (opcional)</label><input id="nfNum" inputmode="numeric">
+    <div class="two"><div><label for="nfEm">Emitida em</label><input id="nfEm" type="date"></div><div><label for="nfNum">Número (opcional)</label><input id="nfNum" inputmode="numeric"></div></div>
     <div class="acts"><button class="btn pri" id="nfEsc">Escolher o PDF da nota</button><button class="btn" id="nfJa">Já enviei por fora</button><button class="btn" id="nfVolta">Ainda não emiti</button></div>
     <input id="nfPdf" type="file" accept="application/pdf,image/*" hidden aria-label="PDF da nota">
   </div>
@@ -435,10 +438,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="../config.js?v=34"></script>
+<script src="../config.js?v=35"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=34"></script>
-<script src="app.js?v=34"></script>
-<script src="importar.js?v=34"></script>
+<script src="geo.js?v=35"></script>
+<script src="app.js?v=35"></script>
+<script src="importar.js?v=35"></script>
 </body>
 </html>
