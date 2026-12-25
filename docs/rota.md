@@ -140,5 +140,5 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 ## Notas antigas guardadas (Rota 37 e CRM v32, 25/12)
 - O Denison mandou 12 PDFs (9 notas diferentes). Guardadas nas vendas: 766, 795, 829 (Ramon) e 840 (Freire), com número e data; a do pedido 490 já estava lá.
 - Quatro notas são de antes de as vendas serem registradas (13/05, 27/11, 03/12 e 10/12). Ficam no bucket `notas`, pasta `antigas/`, e em `config` id `notas_antigas`: `{<nº da nota>:{cliente_id,data,total,arq}}` (gravar mesclando). **Não são pedido**, para não mexer em faturamento, estoque nem última venda. Na Rota aparecem em Enviadas, no mês da emissão, com "nota antiga"; no CRM, em Pedidos, filtro "Notas guardadas", quadro "Notas antigas".
-- O PDF guardado no pedido 490 (GN Carnes) foi emitido para a **LL Comércio Atacadista**. Não copiar esse CNPJ para a GN Carnes sem o Denison confirmar.
+- O PDF guardado no pedido 490 (GN Carnes) foi emitido para a **LL Comércio Atacadista**. O Denison confirmou que são o mesmo cliente: a GN Carnes (vm209) recebeu CNPJ, IE e telefone da LL, e a observação dela diz o nome e o endereço que vão na nota. Os dois cadastros continuam (endereços diferentes).
 - Os PDFs subiram por uma Edge Function temporária, `notas-importa-tmp`, já desligada (responde 410). Pode ser apagada no painel do Supabase.
