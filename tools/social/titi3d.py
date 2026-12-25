@@ -201,22 +201,47 @@ if POSE == 'festa': asa_aberta(1); asa_aberta(-1)
 else: asa_aberta(1); asa_fechada(-1)
 # ---------- cabeça (montada na origem e girada para o bico aparecer) ----------
 antes = set(bpy.data.objects); HZ = 0
-cab = massa('cabeca', [((0, .04, .04), (.60, .62, .56), (0, 0, 0)), ((0, -.34, -.06), (.36, .34, .32), (0, 0, 0)), ((0, .12, -.36), (.50, .48, .40), (0, 0, 0)),
+# ---------- expressão de cada pose ----------
+# baixo/cima = pálpebras (altura no meio, altura nos cantos; -1 a 1, None = sem); sob = sobrancelha (sobe no meio do rosto, sobe na ponta, arco)
+# olhar = desvio da pupila; pup = tamanho; ab = bico aberto; boch = bochecha
+EXP = {'oi': dict(baixo=(-.34, -.80), cima=None, sob=(.055, -.05, .03), olhar=(0, .01), pup=1.08, ab=.11, boch=.03),
+       'ideia': dict(baixo=None, cima=None, sob=(.10, -.03, .045), olhar=(-.035, .045), pup=1, ab=.07, boch=0),
+       'festa': dict(baixo=(.27, -.62), cima=(.74, -.26), sob=(.115, -.06, .05), olhar=(0, .085), pup=1.34, ab=.27, boch=.06)}[POSE]
+cab = massa('cabeca', [*([((sx*.335, -.36, -.20+EXP['boch']), (.215, .22+EXP['boch'], .165), (0, 0, 0)) for sx in (-1, 1)] if EXP['boch'] else []), ((0, .04, .04), (.60, .62, .56), (0, 0, 0)), ((0, -.34, -.06), (.36, .34, .32), (0, 0, 0)), ((0, .12, -.36), (.50, .48, .40), (0, 0, 0)),
     ((.30, -.20, -.20), (.27, .30, .25), (0, 0, 0)), ((-.30, -.20, -.20), (.27, .30, .25), (0, 0, 0))], BRANCO, .03, 12)
+def palpebra(f, curva, sinal):
+    RX, RY, RZ = .222, .200, .242; n, k = 25, 13; v, fc, bd = [], [], []
+    for i in range(n):
+        u = -.985+1.97*i/(n-1); h = math.sqrt(1-u*u); lim = max(-h, min(h, curva[1]+(curva[0]-curva[1])*(1-u*u)))
+        for j in range(k):
+            z = sinal*h+(lim-sinal*h)*j/(k-1); v.append(f(u*RX, z*RZ, RY*math.sqrt(max(0, 1-u*u-z*z))-.01))
+        bd.append(v[-1])
+    for i in range(n-1):
+        for j in range(k-1): a = i*k+j; fc.append((a, a+k, a+k+1, a+1))
+    me = bpy.data.meshes.new('palp'); me.from_pydata(v, [], fc); me.materials.append(BRANCO); o = bpy.data.objects.new('palp', me); col.objects.link(o)
+    for p in me.polygons: p.use_smooth = True
+    m = o.modifiers.new('e', 'SOLIDIFY'); m.thickness = .02; m.offset = 0
+    q = []
+    for i, p in enumerate(bd):
+        t = (bd[min(n-1, i+1)]-bd[max(0, i-1)]).normalized(); fr = (f(0, 0, 1)-f(0, 0, 0)).normalized(); rr = (.013 if sinal < 0 else .026)*(.35+.65*math.sin(math.pi*i/(n-1)))
+        q.append((p, fr, t.cross(fr), rr, rr))
+    tubo('borda', q, BRANCO if sinal < 0 else GARRA, 12, 1)
 # sobrancelha firme: desce para o meio
 for sx in (-1, 1):
     s = []
     P = [(.09, -.625, .245), (.19, -.630, .280), (.31, -.575, .290), (.44, -.450, .285), (.55, -.27, .255), (.61, -.08, .21)]
     for i, (x, y, z) in enumerate(P):
-        a = Vector(P[max(0, i-1)]); b = Vector(P[min(5, i+1)]); tg = (b-a).normalized(); ex = tg.cross(Z).normalized(); r = [.035, .066, .078, .072, .055, .02][i]
-        s.append(((sx*x, y, z), (ex.x*sx, ex.y, ex.z), (0, 0, 1), r*1.15, r*.72))
+        a = Vector(P[max(0, i-1)]); b = Vector(P[min(5, i+1)]); tg = (b-a).normalized(); ex = tg.cross(Z).normalized(); r = [.035, .066, .078, .066, .042, .012][i]
+        z += EXP['sob'][0]*(1-i/5)+EXP['sob'][1]*i/5+EXP['sob'][2]*math.sin(math.pi*i/5); s.append(((sx*x*(1-.02*i), y-.02+.012*i, z), (ex.x*sx, ex.y, ex.z), (0, 0, 1), r*1.15, r*.72))
     tubo('sobr', s, BRANCO, 24, 2)
     c = Vector((sx*.272, -.452, .060)); q = Vector((sx*.60, -1, .02)).normalized(); rot = q.to_track_quat('-Y', 'Z').to_euler()
     f = lambda dx, dz, pr: c+Matrix.Rotation(rot.z, 3, 'Z') @ Vector((dx, -pr, dz))
-    ox = -sx*.022
+    ox = -sx*.022+EXP['olhar'][0]; oz = EXP['olhar'][1]
     esfera('orla', f(0, 0, -.01), (.202, .122, .222), GARRA, rot); esfera('olho', f(0, 0, .012), (.196, .134, .216), ESC, rot)
-    esfera('iris', f(ox, 0, .052), (.160, .104, .178), MEL, rot); esfera('pup', f(ox, 0, .086), (.118, .080, .134), PUP, rot)
-    esfera('b1', f(ox-.045, .062, .150), (.046, .020, .052), LUZ, rot, 24); esfera('b2', f(ox+.045, -.050, .150), (.016, .012, .017), LUZ, rot, 24)
+    esfera('iris', f(ox*.8, oz*.8, .052), (.160, .104, .178), MEL, rot); esfera('pup', f(ox, oz, .086), (.118*EXP['pup'], .080, .134*EXP['pup']), PUP, rot)
+    esfera('b1', f(ox-.045, .062+oz*.6, .150), (.046, .020, .052), LUZ, rot, 24); esfera('b2', f(ox+.045, -.050, .150), (.016, .012, .017), LUZ, rot, 24)
+    if EXP['baixo']: palpebra(f, EXP['baixo'], -1)
+    if EXP['cima']: palpebra(f, EXP['cima'], 1)
 def bico(n, pts, m, quilha=0):
     s = []
     for i, (y, z, rx, rz) in enumerate(pts):
@@ -224,7 +249,7 @@ def bico(n, pts, m, quilha=0):
         s.append(((0, y, z), (1, 0, 0), t.cross(Vector((1, 0, 0))), rx, rz))
     return tubo(n, s, m, 32, 2)
 bico('bicoS', [(-.50, -.030, .215, .130), (-.62, -.050, .220, .155), (-.76, -.075, .198, .165), (-.90, -.095, .165, .150), (-1.03, -.150, .125, .125), (-1.12, -.240, .085, .092), (-1.155, -.345, .046, .055), (-1.145, -.425, .010, .012)], OURO)
-ab = {'oi': .05, 'ideia': .02, 'festa': .11}[POSE]
+ab = EXP['ab']
 bico('boca', [(-.50, -.14, .175, .05), (-.74, -.205-ab*.4, .150, .065), (-.92, -.225-ab*.7, .09, .045)], BOCA)
 bico('ling', [(-.62, -.215-ab*.3, .09, .03), (-.80, -.215-ab*.6, .085, .035), (-.93, -.225-ab*.9, .04, .022)], LING)
 bico('bicoI', [(-.48, -.190, .200, .050), (-.66, -.245-ab*.5, .170, .058), (-.82, -.280-ab*.9, .125, .052), (-.94, -.275-ab*1.15, .055, .028)], OURO)
@@ -273,11 +298,11 @@ ta = texto('A', 'cinzel.ttf', .25, (0, -.822, .238), (math.radians(76), 0, 0), T
 
 piv = bpy.data.objects.new('piv', None); col.objects.link(piv)
 for o in (bn, fx, bt, aba, md, ta): o.parent = piv
-piv.scale = (.80, .80, .80); piv.location = (0, .03, .285); piv.rotation_euler = (math.radians(-9), math.radians(2), 0)
+piv.scale = (.835, .835, .82); piv.location = (0, .03, .285); piv.rotation_euler = (math.radians(-9 if POSE == 'oi' else -12), math.radians(2), 0)
 cb = bpy.data.objects.new('cb', None); col.objects.link(cb)
 for o in set(bpy.data.objects)-antes:
     if o is not cb and o.parent is None: o.parent = cb
-cb.scale = (1.14,)*3; cb.location = (0, -.10, 2.74); cb.rotation_euler = (math.radians(2), 0, math.radians(-30 if POSE != 'festa' else -24))
+cb.scale = (1.14,)*3; cb.location = (0, -.10, 2.74); cb.rotation_euler = (math.radians({'oi': 1, 'ideia': -3, 'festa': -7}[POSE]), math.radians({'oi': 5, 'ideia': -4, 'festa': 5}[POSE]), math.radians(-30 if POSE != 'festa' else -20))
 # ---------- caixas ----------
 def caixa(loc, rot):
     p = bpy.data.objects.new('cx', None); col.objects.link(p); os = []
