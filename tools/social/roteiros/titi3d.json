@@ -1,0 +1,581 @@
+{
+ "semana": "titi3d",
+ "posts": [
+  {
+   "id": "dica-caixa",
+   "tipo": "imagem",
+   "quando": "2026-12-26T12:00",
+   "story": "2026-12-26T18:30",
+   "metricool": "465313096",
+   "legenda": "Dica do Titi para quem tem comércio! 💰\nDoce pequeno e barato é compra por impulso: o cliente vê e leva. Deixe à vista, perto do caixa e na altura dos olhos.\nSalva esse post para lembrar! 📌\n#DicaDeVendas #Mercadinho #Varejo #Empreendedorismo #Aracaju",
+   "laminas": [
+    {
+     "pronta": "midia/titi3d/dica-caixa.jpg",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    }
+   ]
+  },
+  {
+   "id": "pacoca-tupi",
+   "tipo": "imagem",
+   "quando": "2026-12-30T12:00",
+   "story": "2026-12-30T18:30",
+   "metricool": "465313228",
+   "legenda": "Você sabia? 🥜 \"Paçoca\" é uma palavra de origem tupi!\nEla lembra o pilão, onde o amendoim era socado com farinha e açúcar. Coisa nossa!\nQual a sua paçoca preferida, a de rolha ou a de quadradinho? 👇\n#Pacoca #Tupi #VoceSabia #Nordeste #Curiosidades",
+   "laminas": [
+    {
+     "selo": "VOCÊ SABIA?",
+     "titulo": "\"Paçoca\" é palavra *indígena!*",
+     "balao": "O nome vem do *tupi* e lembra o pilão, onde o amendoim era socado com farinha e açúcar. Nordeste raiz! 🥜",
+     "titi": "oi",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    }
+   ]
+  },
+  {
+   "id": "ano-novo",
+   "tipo": "imagem",
+   "quando": "2026-12-31T10:00",
+   "metricool": "465313256",
+   "legenda": "Feliz 2027! 🎉🦅\nQue o ano novo voe alto: mais visitas, mais parcerias e muito sucesso para o seu comércio. Conte com a Aguiar toda semana!\n#FelizAnoNovo #2027 #AguiarRepresentacoes #Aracaju #Sergipe",
+   "laminas": [
+    {
+     "pronta": "midia/titi3d/ano-novo.jpg",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    }
+   ]
+  },
+  {
+   "id": "enquete-cafe",
+   "tipo": "imagem",
+   "quando": "2027-01-02T12:00",
+   "story": "2027-01-02T18:30",
+   "metricool": "465313398",
+   "legenda": "ENQUETE ☕🧃🥛 Biscoito de goma combina mais com café, suco ou leite?\nVota aqui nos comentários! O Titi está contando os votos. 😄\n#Enquete #BiscoitoDeGoma #CafeDaTarde #Nordeste",
+   "laminas": [
+    {
+     "selo": "ENQUETE",
+     "titulo": "Biscoito de goma combina *mais com…*",
+     "opcoes": [
+      {
+       "t": "Café ☕"
+      },
+      {
+       "t": "Suco 🧃"
+      },
+      {
+       "t": "Leite 🥛"
+      }
+     ],
+     "titi": "ideia",
+     "rodape": "VOTE NOS COMENTÁRIOS 👇"
+    }
+   ]
+  },
+  {
+   "id": "nossa-visita",
+   "tipo": "imagem",
+   "quando": "2027-01-04T12:00",
+   "story": "2027-01-04T18:30",
+   "metricool": "465313446",
+   "legenda": "Tem mercadinho, padaria, lanchonete ou comércio em Aracaju ou no interior de Sergipe? 🏪\nA gente passa aí toda semana, com atendimento de perto e mercadoria na hora.\nConheça os produtos e faça o pedido pelo site: o link está na bio. 🛒\n#Aracaju #Sergipe #Mercadinho #Padaria #ComercioLocal #AguiarRepresentacoes",
+   "laminas": [
+    {
+     "tema": "noite",
+     "selo": "PARA QUEM TEM COMÉRCIO",
+     "titulo": "Quer receber a *nossa visita?*",
+     "texto": "Se você tem mercadinho, padaria, lanchonete ou comércio em Aracaju ou no interior de Sergipe, a gente passa aí.",
+     "titi": "oi",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    }
+   ]
+  },
+  {
+   "id": "nomes-dos-doces",
+   "tipo": "carrossel",
+   "quando": "2027-01-06T12:00",
+   "story": "2027-01-06T18:30",
+   "metricool": "466968693",
+   "legenda": "De onde vêm os nomes dos nossos doces? 🤔\nPaçoca, pé de moleque, quebra-queixo, pé de moça e bananada: cada um tem a sua história. Arrasta para o lado 👉\nE conta pra gente: qual desses não pode faltar no seu balcão?\n#DocesNordestinos #Pacoca #PeDeMoleque #QuebraQueixo #VoceSabia #Sergipe",
+   "laminas": [
+    {
+     "selo": "CARROSSEL",
+     "titulo": "De onde vêm os *nomes* dos nossos doces?",
+     "fotos": [
+      "pacoca-molecao",
+      "pe-de-moleque-crocante",
+      "bananada-lisa"
+     ],
+     "seta": "ARRASTA PARA O LADO",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 1,
+     "titulo": "Paçoca",
+     "texto": "A palavra vem do *tupi* e lembra o pilão, onde o amendoim era socado com farinha e açúcar.",
+     "fotos": [
+      "pacoca-molecao"
+     ],
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 2,
+     "titulo": "Pé de moleque",
+     "texto": "A história mais contada: as doceiras gritavam *“pede, moleque!”* para os meninos que rodeavam o tabuleiro.",
+     "fotos": [
+      "pe-de-moleque-crocante"
+     ],
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 3,
+     "titulo": "Quebra-queixo",
+     "texto": "O doce de coco é tão *firme e puxa-puxa* que dá trabalho para mastigar. Daí o apelido!",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR",
+     "titi": "susto"
+    },
+    {
+     "tema": "claro",
+     "numero": 4,
+     "titulo": "Pé de moça",
+     "texto": "É o “primo” mais macio do pé de moleque: *leva leite* e fica cremoso.",
+     "fotos": [
+      "pe-de-moca"
+     ],
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 5,
+     "titulo": "Bananada",
+     "texto": "Banana cozida com açúcar até dar *ponto de corte*. A banana veio do Sudeste da Ásia e virou a cara do Brasil.",
+     "fotos": [
+      "bananada-lisa"
+     ],
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "noite",
+     "titulo": "Qual desses *não pode faltar* no seu balcão?",
+     "texto": "Comenta aqui embaixo 👇\nPara pedir, o link do site está na bio.",
+     "titi": "festa",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    }
+   ]
+  },
+  {
+   "id": "dica-validade",
+   "tipo": "imagem",
+   "quando": "2027-01-08T12:00",
+   "story": "2027-01-08T18:30",
+   "metricool": "465313590",
+   "legenda": "Dica do Titi: o que vence primeiro, sai primeiro! 📦\nColoque na frente da prateleira os produtos com a validade mais curta e os novos atrás. Menos perda e mais lucro no fim do mês.\nSalva para lembrar! 📌\n#DicaDeVendas #Mercadinho #Varejo #Estoque #Aracaju",
+   "laminas": [
+    {
+     "selo": "DICA DO TITI",
+     "titulo": "O que vence primeiro *sai primeiro!*",
+     "balao": "Coloque na frente da prateleira os produtos com a *validade mais curta* e os novos atrás. Menos perda!",
+     "titi": "ideia",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    }
+   ]
+  },
+  {
+   "id": "prateleira",
+   "tipo": "carrossel",
+   "quando": "2027-01-11T12:00",
+   "story": "2027-01-11T18:30",
+   "metricool": "466968987",
+   "legenda": "5 dicas para a sua prateleira vender mais 🛒\nSão detalhes simples que fazem diferença no caixa do mercadinho, da padaria e da lanchonete. Arrasta para o lado 👉\nSalva este post e manda para quem tem comércio! 📌\n#DicaDeVendas #Mercadinho #Varejo #Empreendedorismo #Aracaju",
+   "laminas": [
+    {
+     "tema": "noite",
+     "selo": "PARA QUEM TEM COMÉRCIO",
+     "titulo": "5 dicas para a sua *prateleira vender mais*",
+     "titi": "ideia",
+     "seta": "ARRASTA PARA O LADO",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 1,
+     "selo": "DICA 1",
+     "titulo": "Altura dos *olhos*",
+     "texto": "O que fica na altura dos olhos é o que o cliente vê primeiro. Coloque ali os produtos que *dão mais lucro*.",
+     "titi": "oi",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 2,
+     "selo": "DICA 2",
+     "titulo": "Perto do *caixa*",
+     "texto": "Doce pequeno é *compra por impulso*. Paçoca e pé de moleque ao alcance da mão, na hora de pagar.",
+     "fotos": [
+      "pacoca-big-rolha",
+      "pe-de-moleque-crocante"
+     ],
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 3,
+     "selo": "DICA 3",
+     "titulo": "Vence primeiro, *sai primeiro*",
+     "texto": "Validade mais curta na *frente*, produto novo *atrás*. Menos perda no fim do mês.",
+     "titi": "desconfiado",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 4,
+     "selo": "DICA 4",
+     "titulo": "Preço *à vista*",
+     "texto": "Muita gente não pergunta o preço: simplesmente não leva. *Etiqueta clara* ajuda a vender.",
+     "titi": "ideia",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 5,
+     "selo": "DICA 5",
+     "titulo": "Faça *par*",
+     "texto": "Biscoito de goma perto do café, doce perto do refrigerante: *um produto puxa o outro*.",
+     "fotos": [
+      "rio-real-70g",
+      "pe-de-moca"
+     ],
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "titulo": "Salva este post e *manda* para quem tem comércio! 📌",
+     "texto": "A Aguiar passa no seu bairro toda semana.",
+     "titi": "festa",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    }
+   ]
+  },
+  {
+   "id": "complete-a-frase",
+   "tipo": "imagem",
+   "quando": "2027-01-15T12:00",
+   "story": "2027-01-15T18:30",
+   "metricool": "466969964",
+   "legenda": "Complete a frase ☕\n\"Café da tarde sem ______ não é café da tarde.\"\nResponde aqui nos comentários! 👇\n#CafeDaTarde #BiscoitoDeGoma #Nordeste #Aracaju",
+   "laminas": [
+    {
+     "selo": "COMPLETE A FRASE",
+     "titulo": "Café da tarde sem *________* não é café da tarde.",
+     "texto": "Responde nos comentários! 👇",
+     "titi": "amor",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    }
+   ]
+  },
+  {
+   "id": "mandioca",
+   "tipo": "carrossel",
+   "quando": "2027-01-18T12:00",
+   "story": "2027-01-18T18:30",
+   "metricool": "466970018",
+   "legenda": "Do pé de mandioca ao biscoito de goma 🌱➡️🍪\nVocê sabe como a goma é feita? Arrasta para o lado e vê o passo a passo 👉\n#BiscoitoDeGoma #Mandioca #Polvilho #Nordeste #Curiosidades",
+   "laminas": [
+    {
+     "selo": "PASSO A PASSO",
+     "titulo": "Do pé de mandioca ao *biscoito de goma*",
+     "fotos": [
+      "rio-real-35g"
+     ],
+     "seta": "ARRASTA PARA O LADO",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 1,
+     "selo": "ETAPA 1",
+     "titulo": "A *colheita*",
+     "texto": "A mandioca é arrancada da terra. A *raiz* é a parte que vira comida.",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR",
+     "icone": "🌱"
+    },
+    {
+     "tema": "claro",
+     "numero": 2,
+     "selo": "ETAPA 2",
+     "titulo": "Ralar e *prensar*",
+     "texto": "A raiz é descascada, ralada e espremida. Dela sai um *caldo branco*.",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR",
+     "icone": "💧"
+    },
+    {
+     "tema": "claro",
+     "numero": 3,
+     "selo": "ETAPA 3",
+     "titulo": "Nasce a *goma*",
+     "texto": "O caldo descansa e o amido *assenta no fundo*: essa é a goma, também chamada de polvilho.",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR",
+     "icone": "🥣"
+    },
+    {
+     "tema": "claro",
+     "numero": 4,
+     "selo": "ETAPA 4",
+     "titulo": "Doce ou *azedo*",
+     "texto": "O polvilho doce é só seco. O *azedo fermenta* por dias antes de secar ao sol.",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR",
+     "icone": "☀️"
+    },
+    {
+     "tema": "claro",
+     "numero": 5,
+     "selo": "ETAPA 5",
+     "titulo": "Massa e *forno*",
+     "texto": "A goma vira massa, ganha forma e vai ao forno. Pronto: biscoito *leve e sequinho*!",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR",
+     "icone": "🔥"
+    },
+    {
+     "tema": "noite",
+     "titulo": "Agora você sabe por que ele *não leva trigo* 😉",
+     "texto": "Biscoito de goma Rio Real: o carro-chefe da Aguiar.",
+     "fotos": [
+      "rio-real-70g"
+     ],
+     "titi": "festa",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    }
+   ]
+  },
+  {
+   "id": "romeu-e-julieta",
+   "tipo": "imagem",
+   "quando": "2027-01-22T12:00",
+   "story": "2027-01-22T18:30",
+   "metricool": "466970112",
+   "legenda": "Você sabia? 💛 Goiabada com queijo tem nome de casal famoso: Romeu e Julieta!\nO casal mais conhecido da literatura virou o par mais doce da cozinha brasileira.\nVocê é do time goiabada com queijo? 👇\n#VoceSabia #RomeuEJulieta #Goiabada #Curiosidades",
+   "laminas": [
+    {
+     "tema": "noite",
+     "selo": "VOCÊ SABIA?",
+     "titulo": "Goiabada com queijo tem nome de *casal famoso*",
+     "balao": "No Brasil, essa dupla é chamada de *Romeu e Julieta*, o casal mais famoso da literatura. 💛",
+     "titi": "amor",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    }
+   ]
+  },
+  {
+   "id": "sergipe",
+   "tipo": "carrossel",
+   "quando": "2027-01-25T12:00",
+   "story": "2027-01-25T18:30",
+   "metricool": "466970615",
+   "legenda": "5 curiosidades sobre Sergipe 🦅\nMenor estado do Brasil, capital planejada, Patrimônio da Humanidade… Arrasta para o lado 👉\nA Aguiar atende Aracaju e o interior: de qual cidade você é?\n#Sergipe #Aracaju #SaoCristovao #VoceSabia #Nordeste",
+   "laminas": [
+    {
+     "selo": "VOCÊ SABIA?",
+     "titulo": "5 curiosidades sobre *Sergipe*",
+     "titi": "festa",
+     "seta": "ARRASTA PARA O LADO",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 1,
+     "selo": "CURIOSIDADE 1",
+     "titulo": "O *menor* estado do Brasil",
+     "texto": "Sergipe é o menor estado do país em área. *Pequeno no tamanho, grande no sabor!*",
+     "titi": "oi",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 2,
+     "selo": "CURIOSIDADE 2",
+     "titulo": "Aracaju = *cajueiro dos papagaios*",
+     "texto": "O nome vem do tupi: *ara* (papagaio) + *acaju* (caju).",
+     "titi": "ideia",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 3,
+     "selo": "CURIOSIDADE 3",
+     "titulo": "Uma capital *planejada*",
+     "texto": "Aracaju virou capital em *1855*, no lugar de São Cristóvão, e foi desenhada em quadras, como um tabuleiro de xadrez.",
+     "titi": "susto",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 4,
+     "selo": "CURIOSIDADE 4",
+     "titulo": "Patrimônio da *Humanidade*",
+     "texto": "A *Praça São Francisco*, em São Cristóvão, é Patrimônio Mundial da UNESCO desde 2010.",
+     "titi": "amor",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 5,
+     "selo": "CURIOSIDADE 5",
+     "titulo": "Uma das cidades *mais antigas*",
+     "texto": "*São Cristóvão* é considerada a quarta cidade mais antiga do Brasil.",
+     "titi": "ideia",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "noite",
+     "titulo": "A Aguiar atende *Aracaju e o interior* todo!",
+     "texto": "De qual cidade você é? Comenta aqui 👇",
+     "titi": "oi",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    }
+   ]
+  },
+  {
+   "id": "todo-comerciante",
+   "tipo": "imagem",
+   "quando": "2027-01-29T12:00",
+   "story": "2027-01-29T18:30",
+   "metricool": "466971360",
+   "legenda": "Todo comerciante já passou por isso 😅\nO biscoito de goma acaba na segunda… e a Aguiar passa no seu bairro na terça 😎\nMarca aquele amigo que precisa conhecer a gente 👇\n#Humor #Mercadinho #Padaria #Aracaju #ComercioLocal",
+   "laminas": [
+    {
+     "selo": "TODO COMERCIANTE",
+     "titulo": "A semana de quem vende *biscoito de goma*",
+     "meme": [
+      {
+       "t": "Segunda: o biscoito de goma *acabou*…",
+       "titi": "triste"
+      },
+      {
+       "t": "Terça: a *Aguiar* passa no seu bairro 😎",
+       "titi": "festa"
+      }
+     ],
+     "rodape": "MARCA AQUELE AMIGO 👇"
+    }
+   ]
+  },
+  {
+   "id": "mitos-amendoim",
+   "tipo": "carrossel",
+   "quando": "2027-02-01T12:00",
+   "story": "2027-02-01T18:30",
+   "metricool": "466971397",
+   "legenda": "Mito ou verdade? O amendoim 🥜\nEle é castanha? Cresce embaixo da terra? Arrasta para o lado e descobre 👉\nConta nos comentários quantas você acertou!\n#Amendoim #Pacoca #PeDeMoleque #MitoOuVerdade #Curiosidades",
+   "laminas": [
+    {
+     "selo": "MITO OU VERDADE?",
+     "titulo": "O que você sabe sobre o *amendoim?*",
+     "fotos": [
+      "pacoca-big-rolha"
+     ],
+     "seta": "ARRASTA PARA O LADO",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 1,
+     "titulo": "“Amendoim é uma castanha”",
+     "lista": [
+      {
+       "i": "x",
+       "t": "MITO"
+      }
+     ],
+     "texto": "Ele é uma *leguminosa*, parente do feijão e da ervilha.",
+     "titi": "desconfiado",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 2,
+     "titulo": "“Ele cresce embaixo da terra”",
+     "lista": [
+      {
+       "i": "v",
+       "t": "VERDADE"
+      }
+     ],
+     "texto": "A flor nasce em cima, mas depois *se enterra* e a vagem cresce no solo.",
+     "titi": "festa",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 3,
+     "titulo": "“Ele veio da América do Sul”",
+     "lista": [
+      {
+       "i": "v",
+       "t": "VERDADE"
+      }
+     ],
+     "texto": "Os povos indígenas já cultivavam amendoim *muito antes* dos europeus chegarem.",
+     "titi": "oi",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "claro",
+     "numero": 4,
+     "titulo": "“Amendoim só serve para doce”",
+     "lista": [
+      {
+       "i": "x",
+       "t": "MITO"
+      }
+     ],
+     "texto": "Vira paçoca e pé de moleque, mas também *óleo, pasta e petisco* salgado.",
+     "titi": "ideia",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    },
+    {
+     "tema": "noite",
+     "titulo": "Quantas você *acertou?*",
+     "texto": "Conta aqui nos comentários 👇\nPaçoca e pé de moleque? É com a Aguiar!",
+     "titi": "festa",
+     "rodape": "AGUIARDISTRIBUICAO.COM.BR"
+    }
+   ]
+  },
+  {
+   "id": "enquete-balcao",
+   "tipo": "imagem",
+   "quando": "2027-02-05T12:00",
+   "story": "2027-02-05T18:30",
+   "metricool": "466971491",
+   "legenda": "ENQUETE 🗳️ Qual doce não pode faltar no seu balcão?\nA) Paçoca  B) Pé de moleque  C) Biscoito de goma  D) Bananada\nVota nos comentários com a letra! 👇\n#Enquete #Mercadinho #DocesNordestinos #Aracaju",
+   "laminas": [
+    {
+     "selo": "ENQUETE",
+     "titulo": "Qual doce *não pode faltar* no seu balcão?",
+     "duas": true,
+     "opcoes": [
+      {
+       "t": "Paçoca",
+       "foto": "pacoca-molecao"
+      },
+      {
+       "t": "Pé de moleque",
+       "foto": "pe-de-moleque-crocante"
+      },
+      {
+       "t": "Biscoito de goma",
+       "foto": "rio-real-35g"
+      },
+      {
+       "t": "Bananada",
+       "foto": "bananada-lisa"
+      }
+     ],
+     "rodape": "VOTE COM A LETRA 👇"
+    }
+   ]
+  }
+ ]
+}

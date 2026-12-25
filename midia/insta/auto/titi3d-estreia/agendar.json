@@ -1,0 +1,53 @@
+[
+ {
+  "blogId": "8664115",
+  "date": "2026-12-26T12:00:00-03:00",
+  "info": {
+   "autoPublish": true,
+   "draft": false,
+   "providers": [
+    {
+     "network": "instagram"
+    }
+   ],
+   "publicationDate": {
+    "dateTime": "2026-12-26T12:00:00",
+    "timezone": "America/Sao_Paulo"
+   },
+   "text": "O Titi está de cara nova! 🦅\nEle ouviu tanto que parecia um pinguim… que resolveu mostrar a águia que sempre foi. 😂\nMudou o visual, mas o nosso entregador é o mesmo: o boné, a caixa e as dicas para o seu comércio continuam.\nO que achou? Conta para ele nos comentários! 👇\n#Mascote #Titi #AguiarRepresentacoes #Aracaju #Sergipe",
+   "media": [
+    "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/intelligent-faraday-qq9c7d/midia/insta/auto/titi3d-estreia/cara-nova-1.jpg",
+    "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/intelligent-faraday-qq9c7d/midia/insta/auto/titi3d-estreia/cara-nova-2.jpg",
+    "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/intelligent-faraday-qq9c7d/midia/insta/auto/titi3d-estreia/cara-nova-3.jpg",
+    "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/intelligent-faraday-qq9c7d/midia/insta/auto/titi3d-estreia/cara-nova-4.jpg"
+   ],
+   "instagramData": {
+    "type": "POST"
+   }
+  }
+ },
+ {
+  "blogId": "8664115",
+  "date": "2026-12-26T18:30:00-03:00",
+  "info": {
+   "autoPublish": true,
+   "draft": false,
+   "providers": [
+    {
+     "network": "instagram"
+    }
+   ],
+   "publicationDate": {
+    "dateTime": "2026-12-26T18:30:00",
+    "timezone": "America/Sao_Paulo"
+   },
+   "text": "",
+   "media": [
+    "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/intelligent-faraday-qq9c7d/midia/insta/auto/titi3d-estreia/cara-nova-story.jpg"
+   ],
+   "instagramData": {
+    "type": "STORY"
+   }
+  }
+ }
+]

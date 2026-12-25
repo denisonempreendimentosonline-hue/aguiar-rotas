@@ -89,7 +89,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 .medal .marca small{display:block;font-family:Inter,sans-serif;font-weight:500;font-size:10.5px;letter-spacing:.42em;color:#F3DDA6;margin-top:6px}
 .medal.alt::before,.medal.alt>*:not(svg){display:none}.medal.alt{aspect-ratio:auto;width:min(100%,440px)}.capa-svg{width:100%;height:auto;filter:drop-shadow(0 24px 40px rgba(0,0,0,.35))}
 .mc-asa{transform-origin:125px 170px;animation:bate 2.2s ease-in-out infinite}.mc-asa2{transform-origin:275px 170px;animation:bate2 2.2s ease-in-out infinite}
-.medal.alt.masc svg{animation:flutua 3.4s ease-in-out infinite}
+.medal.alt.masc svg,.medal.alt.masc img{animation:flutua 3.4s ease-in-out infinite}
 @keyframes bate{50%{transform:rotate(-10deg)}}@keyframes bate2{50%{transform:rotate(10deg)}}@keyframes flutua{50%{transform:translateY(-10px)}}
 .card.pisca{animation:piscaC 1.4s ease-in-out 3;outline:3px solid #F5C451;outline-offset:2px}@keyframes piscaC{50%{box-shadow:0 0 0 8px rgba(245,196,81,.35)}}
 @keyframes pulsa{50%{transform:scale(1.08);opacity:.7}}
@@ -214,13 +214,13 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 <style>
 .sabia{background:#061A5C;color:#fff;overflow:hidden}
 .sabia .top2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin-bottom:22px}
-.sabia .mini{width:110px}.sabia .mini svg{width:100%;height:auto}.sabia h2{color:#fff}.sabia .sub{color:#BFD6FF;margin:0}
+.sabia .mini{width:110px}.sabia .mini svg,.mini img{width:100%;height:auto}.sabia h2{color:#fff}.sabia .sub{color:#BFD6FF;margin:0}
 .cur{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
 .cur article{flex:0 0 min(320px,82%);scroll-snap-align:start;background:#0A2A8F;border:1px solid #2C55CF;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:8px}
 .cur span{align-self:flex-start;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--gold);color:var(--navy)}.cur span.dica{background:#7BE0A6}
 .cur h3{margin:0;font-size:18px;color:#fff}.cur p{margin:0;color:#D6E4FF;font-size:15px}
-.jogo{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:16px;align-items:center;margin-top:22px;padding:16px 18px;border-radius:18px;background:linear-gradient(90deg,#0F3BC2,#0A2A8F);border:2px solid var(--gold)}.jogo .mj svg{width:96px;height:auto}.jogo h3{margin:0;font:700 20px/1.2 Cinzel,serif;color:var(--gold)}.jogo p{margin:4px 0 0;color:#D6E4FF;font-size:14.5px}
-@media(max-width:640px){.jogo{grid-template-columns:70px minmax(0,1fr)}.jogo .mj svg{width:70px}.jogo .btn{grid-column:1/-1}}
+.jogo{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:16px;align-items:center;margin-top:22px;padding:16px 18px;border-radius:18px;background:linear-gradient(90deg,#0F3BC2,#0A2A8F);border:2px solid var(--gold)}.jogo .mj svg,.jogo .mj img{width:96px;height:auto}.jogo h3{margin:0;font:700 20px/1.2 Cinzel,serif;color:var(--gold)}.jogo p{margin:4px 0 0;color:#D6E4FF;font-size:14.5px}
+@media(max-width:640px){.jogo{grid-template-columns:70px minmax(0,1fr)}.jogo .mj svg,.jogo .mj img{width:70px}.jogo .btn{grid-column:1/-1}}
 .bal .bq{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.masc .bal .bq button{width:auto;height:auto;flex:none;box-shadow:none;white-space:nowrap;border:0;border-radius:999px;min-height:34px;padding:0 12px;font-weight:600;font-size:13px;cursor:pointer;background:#EEF4FF;color:var(--navy2)}.masc .bal .bq button[data-quiz]{background:var(--gold);color:var(--navy)}
 .rod .vi{background:none;border:0;padding:0;color:var(--champ);text-decoration:underline;cursor:pointer;font-size:inherit}
 .navc{display:flex;gap:8px;margin-top:10px}.navc button{width:46px;height:46px;border-radius:12px;border:1px solid #2C55CF;background:transparent;color:#fff;font-size:20px;cursor:pointer}
@@ -231,7 +231,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 @media(max-width:760px){.rgrid{grid-template-columns:1fr}.cid div{grid-template-columns:110px minmax(0,1fr) 34px}.sabia .mini{width:80px}}
 .masc{position:fixed;left:14px;bottom:88px;z-index:32;display:flex;align-items:flex-end;gap:8px;pointer-events:none}
 .masc button{pointer-events:auto;width:74px;height:74px;border-radius:50%;border:3px solid var(--gold);background:#1240D6;padding:4px;cursor:pointer;box-shadow:0 10px 26px rgba(6,26,92,.35);flex:none}
-.masc button svg{width:100%;height:100%}
+.masc button svg,.masc button img{width:100%;height:100%}.masc #mascB{overflow:hidden}.masc #mascB img{transform:scale(1.8);transform-origin:44% 14%}
 .bal{pointer-events:auto;background:#fff;color:var(--ink);border-radius:16px 16px 16px 4px;padding:12px 14px;font-size:14.5px;max-width:250px;box-shadow:0 10px 30px rgba(6,26,92,.25);border:1px solid var(--line);position:relative}
 .bal[hidden]{display:none}.bal b{color:var(--navy2)}.bal .xb{position:absolute;top:2px;right:4px;border:0;background:none;font-size:18px;color:var(--mute);cursor:pointer;width:30px;height:30px}
 @media(max-width:600px){.masc button{width:58px;height:58px}.bal{max-width:calc(100vw - 170px);font-size:13.5px;padding:10px 12px}}
@@ -242,7 +242,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 .t-conf{animation:conf 1.2s ease-in-out infinite}@keyframes conf{50%{opacity:.3;transform:translateY(6px)}}
 .t-luz{animation:luz 1.6s ease-in-out infinite}@keyframes luz{50%{opacity:.6}}
 .masc button.pula{animation:pula .5s ease 2}@keyframes pula{50%{transform:translateY(-12px)}}
-.vazia{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:10px 0;color:var(--mute)}.vazia svg{width:96px;height:auto;flex:none}
+.vazia{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:10px 0;color:var(--mute)}.vazia svg,.vazia img{width:96px;height:auto;flex:none}
 .side{overflow-y:auto}.itens{flex:1 0 auto;min-height:190px}
 </style>
 <section class="sabia"><div class="sec wrap">
@@ -309,7 +309,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 .pv h3{margin:0;font-size:17px}.pv .qr{width:200px;height:200px;margin:0 auto;display:block;image-rendering:pixelated}
 .pv code{display:block;background:#F3F1EA;border-radius:8px;padding:8px;font-size:12px;overflow-wrap:anywhere}
 .ok{background:#E6F8EF;border-color:#9fdcbc}.ok h3{color:var(--ok)}
-.obg{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center;background:#fff;border-radius:12px;padding:8px 12px 8px 4px}.obg svg{width:110px;height:auto}.obg p{margin:0;font-size:14.5px;color:var(--mute)}.obg b{display:block;font-size:18px;color:var(--navy2)}
+.obg{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center;background:#fff;border-radius:12px;padding:8px 12px 8px 4px}.obg svg,.obg img{width:110px;height:auto}.obg p{margin:0;font-size:14.5px;color:var(--mute)}.obg b{display:block;font-size:18px;color:var(--navy2)}
 .espera{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13.5px}.espera i{width:14px;height:14px;border-radius:50%;border:2px solid var(--blue);border-top-color:transparent;animation:gira 1s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
 .bar{position:fixed;left:12px;right:12px;bottom:14px;z-index:30;display:none;height:60px;border-radius:16px;background:linear-gradient(90deg,#2F6FE0,#3D8BFF);color:#fff;border:0;align-items:center;justify-content:space-between;padding:0 18px;box-shadow:0 10px 30px rgba(29,77,179,.4);cursor:pointer;font-size:15px}
@@ -347,8 +347,8 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 <script src="rota.js"></script>
 <script src="ilustra.js"></script>
 <script src="capas.js"></script>
-<script src="titi.js?v=3"></script>
-<script src="quiz.js?v=3"></script>
+<script src="titi.js?v=4"></script>
+<script src="quiz.js?v=4"></script>
 <script src="intro.js?v=6"></script>
 <script>
 {

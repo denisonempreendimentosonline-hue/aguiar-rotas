@@ -1,6 +1,7 @@
-# Titi em 3D (Blender/Cycles, gratuito). Uso: python titi3d.py saida.png 900 30 oi|ideia|festa
+# Titi em 3D (Blender/Cycles, gratuito): o Titi OFICIAL, aprovado pelo Denison em 25/12/2026.
+# Uso: python titi3d.py saida.png 900 30 oi|ideia|festa|triste|susto|desconfiado|amor
 # Preparar: uv venv -p 3.13 v && uv pip install -p v bpy==5.2.6 fonttools brotli  (cerca de 40 s por pose)
-# PROPOSTA de 25/12/2026: ainda não substitui o Titi de loja/titi.js. Esperar o sim do Denison.
+# As artes usam os recortes de midia/titi3d/recorte/; a loja usa loja/titi/*.webp.
 import bpy, math, sys, random
 from mathutils import Vector, Matrix, Quaternion
 out, W, SPP, POSE = __import__('os').path.abspath(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), (sys.argv[4] if len(sys.argv) > 4 else 'oi')
@@ -197,7 +198,8 @@ def asa_fechada(sx):
     escamas(a, (sx*.79, .07), 1.22, 1.50, 3, 11, .34, .115, [NAVY, NAVY3], abre=.12)
     escamas(a, (sx*.79, .07), 1.58, 1.74, 2, 12, .26, .105, [AZUL], abre=.14)
     escamas(a, (sx*.76, .05), 1.83, 2.06, 3, 12, .20, .095, [NAVY3, NAVY], abre=.16)
-if POSE == 'festa': asa_aberta(1); asa_aberta(-1)
+if POSE in ('festa', 'susto'): asa_aberta(1); asa_aberta(-1)
+elif POSE in ('triste', 'desconfiado', 'amor'): asa_fechada(1); asa_fechada(-1)
 else: asa_aberta(1); asa_fechada(-1)
 # ---------- cabeça (montada na origem e girada para o bico aparecer) ----------
 antes = set(bpy.data.objects); HZ = 0
@@ -207,7 +209,11 @@ antes = set(bpy.data.objects); HZ = 0
 FESTA = dict(arco=True, baixo=None, cima=None, sob=(.10, -.05, .05), olhar=(0, 0), pup=1, ab=.24, boch=.04)
 EXP = {'oi': dict(baixo=(-.34, -.80), cima=None, sob=(.055, -.05, .03), olhar=(0, .01), pup=1.08, ab=.11, boch=.03),
        'ideia': dict(baixo=None, cima=None, sob=(.10, -.03, .045), olhar=(-.035, .045), pup=1, ab=.07, boch=0),
-       'festa': FESTA}[POSE]
+       'festa': FESTA,
+       'triste': dict(baixo=None, cima=None, sob=(.13, -.16, -.01), olhar=(0, -.02), pup=1.06, ab=.03, boch=0, lagrima=True),
+       'susto': dict(baixo=None, cima=None, sob=(.12, .03, .05), olhar=(0, 0), pup=.62, ab=.26, boch=0),
+       'desconfiado': dict(baixo=(-.45, -.62), cima=(.16, .16), sob=(-.03, -.03, .0), olhar=(.05, -.01), pup=.95, ab=.01, boch=0),
+       'amor': dict(coracao=True, baixo=None, cima=None, sob=(.10, -.04, .05), olhar=(0, 0), pup=1, ab=.20, boch=.03)}[POSE]
 cab = massa('cabeca', [*([((sx*.335, -.36, -.20+EXP['boch']), (.215, .22+EXP['boch'], .165), (0, 0, 0)) for sx in (-1, 1)] if EXP['boch'] else []), ((0, .04, .04), (.60, .62, .56), (0, 0, 0)), ((0, -.34, -.06), (.36, .34, .32), (0, 0, 0)), ((0, .12, -.36), (.50, .48, .40), (0, 0, 0)),
     ((.30, -.20, -.20), (.27, .30, .25), (0, 0, 0)), ((-.30, -.20, -.20), (.27, .30, .25), (0, 0, 0))], BRANCO, .03, 12)
 def palpebra(f, curva, sinal):
@@ -238,6 +244,15 @@ for sx in (-1, 1):
     c = Vector((sx*.272, -.452, .060)); q = Vector((sx*.60, -1, .02)).normalized(); rot = q.to_track_quat('-Y', 'Z').to_euler()
     f = lambda dx, dz, pr: c+Matrix.Rotation(rot.z, 3, 'Z') @ Vector((dx, -pr, dz))
     ox = -sx*.022+EXP['olhar'][0]; oz = EXP['olhar'][1]
+    if EXP.get('coracao'):  # olhos de coração
+        esfera('palp', f(0, 0, 0), (.200, .130, .205), BRANCO, rot); n = 48; v = [f(0, .0, .20)]; fc = []
+        for i in range(n):
+            t = math.tau*i/n; x = 16*math.sin(t)**3; z = 13*math.cos(t)-5*math.cos(2*t)-2*math.cos(3*t)-math.cos(4*t)
+            v += [f(x*.0068, z*.0068+.005, .178), f(x*.0110, z*.0110+.012, .125)]
+        for i in range(n): a, b = 1+2*i, 1+2*((i+1) % n); fc += [(0, a, b), (a, a+1, b+1, b)]
+        me = bpy.data.meshes.new('cor'); me.from_pydata(v, [], fc); me.materials.append(mat('cor', '#e8283f', .2, coat=1)); o = bpy.data.objects.new('cor', me); col.objects.link(o)
+        for p in me.polygons: p.use_smooth = True
+        k = o.modifiers.new('s', 'SUBSURF'); k.levels = k.render_levels = 2; continue
     if EXP.get('arco'):  # olho fechado de quem ri: um arco limpo sobre a pálpebra branca
         esfera('palp', f(0, 0, 0), (.200, .150, .205), BRANCO, rot); q = []; n = 21
         pt = lambda u: f(sx*.022+.150*u, -.050+.125*(1-u*u), .150*math.sqrt(max(0, 1-((sx*.022+.150*u)/.200)**2-((-.050+.125*(1-u*u))/.205)**2))+.006)
@@ -248,6 +263,8 @@ for sx in (-1, 1):
     esfera('orla', f(0, 0, -.01), (.202, .122, .222), GARRA, rot); esfera('olho', f(0, 0, .012), (.196, .134, .216), ESC, rot)
     esfera('iris', f(ox*.8, oz*.8, .052), (.160, .104, .178), MEL, rot); esfera('pup', f(ox, oz, .086), (.118*EXP['pup'], .080, .134*EXP['pup']), PUP, rot)
     esfera('b1', f(ox-.045, .062+oz*.6, .150), (.046, .020, .052), LUZ, rot, 24); esfera('b2', f(ox+.045, -.050, .150), (.016, .012, .017), LUZ, rot, 24)
+    if EXP.get('lagrima') and sx > 0:
+        for z, q in ((-.285, .066), (-.22, .046), (-.17, .026)): esfera('lag', f(.03, z, .125), (q, q*.8, q*1.15), mat('lagrima', '#5cc3ff', .05, coat=1), rot, 32)
     if EXP['baixo']: palpebra(f, EXP['baixo'], -1)
     if EXP['cima']: palpebra(f, EXP['cima'], 1)
 def bico(n, pts, m, quilha=0):
@@ -310,7 +327,7 @@ piv.scale = (.835, .835, .82); piv.location = (0, .03, .285); piv.rotation_euler
 cb = bpy.data.objects.new('cb', None); col.objects.link(cb)
 for o in set(bpy.data.objects)-antes:
     if o is not cb and o.parent is None: o.parent = cb
-cb.scale = (1.14,)*3; cb.location = (0, -.10, 2.74); cb.rotation_euler = (math.radians({'oi': 1, 'ideia': -3, 'festa': -7}[POSE]), math.radians({'oi': 5, 'ideia': -4, 'festa': 5}[POSE]), math.radians(-30 if POSE != 'festa' else -20))
+cb.scale = (1.14,)*3; cb.location = (0, -.10, 2.74); cb.rotation_euler = (math.radians({'oi': 1, 'ideia': -3, 'festa': -7, 'triste': 1, 'susto': -5, 'desconfiado': 3, 'amor': -4}[POSE]), math.radians({'oi': 5, 'ideia': -4, 'festa': 5, 'triste': 6, 'susto': 0, 'desconfiado': -6, 'amor': 6}[POSE]), math.radians({'festa': -20, 'amor': -12, 'triste': -22}.get(POSE, -30)))
 # ---------- caixas ----------
 def caixa(loc, rot):
     p = bpy.data.objects.new('cx', None); col.objects.link(p); os = []
@@ -325,7 +342,7 @@ def caixa(loc, rot):
     p.location = loc; p.rotation_euler = rot
 
 if POSE == 'festa': caixa((1.45, -.55, .37), (0, 0, math.radians(-14)))
-else: caixa((-1.28, -.30, .37), (0, 0, math.radians(12)))
+elif POSE in ('oi', 'ideia'): caixa((-1.28, -.30, .37), (0, 0, math.radians(12)))
 # ---------- acessórios de pose ----------
 if POSE == 'ideia':
     vd = mat('vidro', '#ffd766', .1, coat=1, emit=1.6); c = Vector((-1.42, -.2, 3.22))

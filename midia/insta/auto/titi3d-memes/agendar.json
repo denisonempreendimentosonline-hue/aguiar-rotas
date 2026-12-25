@@ -1,0 +1,170 @@
+[
+ {
+  "blogId": "8664115",
+  "date": "2027-01-09T12:00:00-03:00",
+  "info": {
+   "autoPublish": true,
+   "draft": false,
+   "providers": [
+    {
+     "network": "instagram"
+    }
+   ],
+   "publicationDate": {
+    "dateTime": "2027-01-09T12:00:00",
+    "timezone": "America/Sao_Paulo"
+   },
+   "text": "Saiu para comprar pão e voltou com tudo, menos o pão. 🥖\n\nMarque aqui aquela pessoa que você manda ao mercadinho e já sabe que vai voltar com outra coisa. 👇\n\nE se o mercadinho é seu: deixe a paçoca bem à vista. Os nossos doces estão no site, link na bio.\n\n#Aracaju #Sergipe #Mercadinho #HumorDoDia #Paçoca",
+   "media": [
+    "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/intelligent-faraday-qq9c7d/midia/insta/auto/titi3d-memes/meme-so-o-pao-1.jpg"
+   ],
+   "instagramData": {
+    "type": "POST"
+   }
+  }
+ },
+ {
+  "blogId": "8664115",
+  "date": "2027-01-09T18:30:00-03:00",
+  "info": {
+   "autoPublish": true,
+   "draft": false,
+   "providers": [
+    {
+     "network": "instagram"
+    }
+   ],
+   "publicationDate": {
+    "dateTime": "2027-01-09T18:30:00",
+    "timezone": "America/Sao_Paulo"
+   },
+   "text": "",
+   "media": [
+    "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/intelligent-faraday-qq9c7d/midia/insta/auto/titi3d-memes/meme-so-o-pao-story.jpg"
+   ],
+   "instagramData": {
+    "type": "STORY"
+   }
+  }
+ },
+ {
+  "blogId": "8664115",
+  "date": "2027-01-12T12:00:00-03:00",
+  "info": {
+   "autoPublish": true,
+   "draft": false,
+   "providers": [
+    {
+     "network": "instagram"
+    }
+   ],
+   "publicationDate": {
+    "dateTime": "2027-01-12T12:00:00",
+    "timezone": "America/Sao_Paulo"
+   },
+   "text": "",
+   "media": [
+    "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/intelligent-faraday-qq9c7d/midia/insta/auto/titi3d-memes/meme-estoque-1.jpg"
+   ],
+   "instagramData": {
+    "type": "STORY"
+   }
+  }
+ },
+ {
+  "blogId": "8664115",
+  "date": "2027-01-19T12:00:00-03:00",
+  "info": {
+   "autoPublish": true,
+   "draft": false,
+   "providers": [
+    {
+     "network": "instagram"
+    }
+   ],
+   "publicationDate": {
+    "dateTime": "2027-01-19T12:00:00",
+    "timezone": "America/Sao_Paulo"
+   },
+   "text": "",
+   "media": [
+    "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/intelligent-faraday-qq9c7d/midia/insta/auto/titi3d-memes/meme-farelo-1.jpg"
+   ],
+   "instagramData": {
+    "type": "STORY"
+   }
+  }
+ },
+ {
+  "blogId": "8664115",
+  "date": "2027-01-26T12:00:00-03:00",
+  "info": {
+   "autoPublish": true,
+   "draft": false,
+   "providers": [
+    {
+     "network": "instagram"
+    }
+   ],
+   "publicationDate": {
+    "dateTime": "2027-01-26T12:00:00",
+    "timezone": "America/Sao_Paulo"
+   },
+   "text": "",
+   "media": [
+    "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/intelligent-faraday-qq9c7d/midia/insta/auto/titi3d-memes/meme-fechando-1.jpg"
+   ],
+   "instagramData": {
+    "type": "STORY"
+   }
+  }
+ },
+ {
+  "blogId": "8664115",
+  "date": "2027-02-02T12:00:00-03:00",
+  "info": {
+   "autoPublish": true,
+   "draft": false,
+   "providers": [
+    {
+     "network": "instagram"
+    }
+   ],
+   "publicationDate": {
+    "dateTime": "2027-02-02T12:00:00",
+    "timezone": "America/Sao_Paulo"
+   },
+   "text": "",
+   "media": [
+    "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/intelligent-faraday-qq9c7d/midia/insta/auto/titi3d-memes/meme-troco-1.jpg"
+   ],
+   "instagramData": {
+    "type": "STORY"
+   }
+  }
+ },
+ {
+  "blogId": "8664115",
+  "date": "2027-02-09T12:00:00-03:00",
+  "info": {
+   "autoPublish": true,
+   "draft": false,
+   "providers": [
+    {
+     "network": "instagram"
+    }
+   ],
+   "publicationDate": {
+    "dateTime": "2027-02-09T12:00:00",
+    "timezone": "America/Sao_Paulo"
+   },
+   "text": "",
+   "media": [
+    "https://raw.githubusercontent.com/denisonempreendimentosonline-hue/aguiar-rotas/claude/intelligent-faraday-qq9c7d/midia/insta/auto/titi3d-memes/meme-carnaval-1.jpg"
+   ],
+   "instagramData": {
+    "type": "STORY"
+   }
+  }
+ }
+]

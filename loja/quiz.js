@@ -40,7 +40,7 @@
 #quiz .qb{width:min(520px,100%);max-height:calc(100dvh - 28px);overflow:auto;background:linear-gradient(180deg,#0A2A8F,#061A5C);color:#fff;border-radius:22px;border:2px solid #E8AF3D;box-shadow:0 20px 60px rgba(0,0,0,.45);padding:18px 18px 20px;position:relative}
 #quiz .qx{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:22px;cursor:pointer}
 #quiz .qt{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;align-items:center;margin:4px 40px 12px 0}
-#quiz .qt svg{width:86px;height:auto}#quiz h2{margin:0;font:700 21px/1.2 Cinzel,serif;color:#E8AF3D}#quiz .qt p{margin:4px 0 0;color:#BFD6FF;font-size:14.5px}
+#quiz .qt svg,#quiz .qt img{width:86px;height:auto}#quiz h2{margin:0;font:700 21px/1.2 Cinzel,serif;color:#E8AF3D}#quiz .qt p{margin:4px 0 0;color:#BFD6FF;font-size:14.5px}
 #quiz .hud{padding-right:44px;display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:#BFD6FF;margin-bottom:8px}#quiz .hud b{color:#fff}
 #quiz .tmp{height:8px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;margin-bottom:14px}#quiz .tmp i{display:block;height:100%;background:linear-gradient(90deg,#E8AF3D,#FFD978);width:100%}
 #quiz .pq{font-size:18px;font-weight:700;margin:0 0 12px;line-height:1.35}
