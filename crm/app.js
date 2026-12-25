@@ -111,6 +111,7 @@ const Q={
   itens:"select coalesce(json_agg(json_build_object('p',pedido_id,'pr',produto_id,'d',descricao,'q',qtd,'v',subtotal)),'[]') x from crm_pedido_itens",
   fincfg:"select coalesce((select data from config where id='financeiro'),'{}'::jsonb) x",
   geral:"select coalesce((select data from config where id='geral'),'{}'::jsonb) x",
+  empresa:"select coalesce((select data from config where id='empresa'),'{}'::jsonb) x",
   meta:"select coalesce((select data from config where id='metas'),'{}'::jsonb) x",
   compras:"select coalesce(json_agg((to_jsonb(c)-'xml')||jsonb_build_object('itens',coalesce((select json_agg(i order by i.n) from crm_compra_itens i where i.compra_id=c.id),'[]'::json)) order by c.entrada desc, c.criado_em desc),'[]') x from crm_compras c",
   ccfg:"select coalesce((select data from config where id='compras'),'{}'::jsonb) x",
@@ -864,24 +865,49 @@ function vPedidos(){
   ${semCob?`<div class="warn"><b>${semCob} venda${semCob>1?'s':''} do app Rota sem forma de pagamento.</b> Toque em como o cliente pagou para entrar no financeiro.
     <ul class="tl" style="margin-top:6px">${semCobL.slice(0,8).map(p=>`<li><span>${fd(p.data)}</span><span><button class="lnk" data-ped="${esc(p.id)}">${esc(nomeCli(p.cliente_id))}</button><div class="sub">${brl(p.total)}</div></span><span class="row" style="gap:4px;justify-content:flex-end">${['Dinheiro','Cartão','Pix'].map(f=>`<button class="btn sm" data-qp="${esc(p.id)}" data-f="${f}">${f}</button>`).join('')}<button class="btn sm" data-qp="${esc(p.id)}" data-f="boleto">Boleto</button></span></li>`).join('')}</ul>${semCob>8?`<p class="sub">+${semCob-8} vendas. Use o filtro Vindos da Rota.</p>`:''}</div>`:''}
   <div class="row" style="margin:8px 0"><label for="pdMes" style="margin:0">Mês</label><select id="pdMes" style="width:auto">${meses.map(m=>`<option value="${m}" ${m===fPedM?'selected':''}>${MES[+m.slice(5)-1]}/${m.slice(0,4)}</option>`).join('')}</select><span class="sub">${l.length} pedidos · ${brl(tot)} vendidos</span></div>
-  ${nfPend||fPedS==='nf'?`<div class="card" style="margin:8px 0"><div class="row sp"><div><b>Notas fiscais${nfPend?': '+nfPend+' para emitir ou enviar':''}</b><div class="sub">O portal da Sefaz abre no <b>Firefox</b>: no Chrome do celular o PDF da nota não baixa. No Firefox, o PDF vai para a pasta Downloads.</div></div><a class="btn pri" id="pdNfPortal" rel="noopener" target="_blank">Abrir emissor no Firefox</a></div><p class="sub" style="margin-top:6px">Sem o Firefox, abre a Play Store para instalar (grátis). <a href="${esc(nfUrlCrm())}" target="_blank" rel="noopener">Abrir no navegador normal</a></p></div>`:''}
+  ${nfPend||fPedS==='nf'?`<div class="card" style="margin:8px 0"><div class="row sp"><div><b>Notas fiscais${nfPend?': '+nfPend+' para emitir ou enviar':''}</b><div class="sub">O portal da Sefaz abre no <b>Firefox</b>: no Chrome do celular o PDF da nota não baixa. No Firefox, o PDF vai para a pasta Downloads.</div></div><a class="btn pri" id="pdNfPortal" rel="noopener" target="_blank">Abrir a Nota Avulsa no Firefox</a></div><p class="sub" style="margin-top:6px">Sem o Firefox, abre a Play Store para instalar (grátis). <a href="${esc(nfUrlCrm())}" target="_blank" rel="noopener">Abrir no navegador normal</a></p><div class="row"><button type="button" class="btn sm" id="pdEmp">Dados da Aguiar para copiar</button></div></div>`:''}
   ${chips('pdF',[['todos','Todos'],['orcamento','Orçamentos'],['confirmado','Confirmados'],['entregue','Entregues'],['rota','Vindos da Rota'],['nf','Nota pendente'+(nfPend?' ('+nfPend+')':'')],['cancelado','Cancelados']],fPedS)}
   ${l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Distribuidor</th><th>Situação</th><th>Pagamento</th><th>Nota fiscal</th><th class="n">Total</th></tr></thead><tbody>${l.map(p=>`<tr class="click" data-ped="${esc(p.id)}"><td>#${p.numero}</td><td>${fd(p.data)}</td><td>${esc(p.cliente_id?nomeCli(p.cliente_id):(p.contato&&p.contato.nome)||'')}${!p.cliente_id&&p.contato?'<div class="sub">'+esc([p.contato.bairro,p.contato.tel].filter(Boolean).join(' · '))+'</div>':''}</td><td>${esc((distPor(p.distribuidor_id)||{}).nome||'')}</td><td><span class="tag ${p.status==='cancelado'?'bad':p.status==='orcamento'?'':'ok'}">${STP[p.status]}</span>${p.origem!=='crm'?'<span class="tag g">'+ORI[p.origem]+'</span>':''}${p.pag_status==='aguardando'?'<span class="tag">aguardando pagamento</span>':p.pag_status==='pago'?'<span class="tag ok">pago no site</span>':''}${p.origem==='site'&&p.entrega_prevista?(p.status==='entregue'?'<span class="tag ok">entregue</span>':'<span class="tag '+(p.entrega_original?'g':'')+'">entrega '+fd(p.entrega_prevista)+(p.entrega_original?' (remarcada)':'')+'</span>'):''}</td><td>${cobr.has(p.id)?esc(p.forma_pagamento||'lançado'):vendaOk(p)?'<span class="tag bad">a definir</span>':''}</td><td>${vendaOk(p)?nfTag(p):''}</td><td class="n">${brl(p.total)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum pedido neste filtro.</div>'}`;
   $('pdMes').onchange=e=>{fPedM=e.target.value;vPedidos()};
   onChips('pdF',v=>{fPedS=v;vPedidos()});
   $('pdNovo').onclick=()=>dlgPedido(null);
-  const pnf=$('pdNfPortal');if(pnf){const u=nfUrlCrm(),fx=linkFirefox(u);pnf.href=fx;if(fx===u)pnf.textContent='Abrir emissor de notas';pnf.onclick=e=>{if(/^(intent|firefox):/.test(fx)){e.preventDefault();location.href=fx}}}
+  if($('pdEmp'))$('pdEmp').onclick=()=>dlgNfDados(null,[]);
+  const pnf=$('pdNfPortal');if(pnf){const u=nfUrlCrm(),fx=linkFirefox(u);pnf.href=fx;if(fx===u)pnf.textContent='Abrir a Nota Avulsa da Sefaz';pnf.onclick=e=>{if(/^(intent|firefox):/.test(fx)){e.preventDefault();location.href=fx}}}
   bindComuns($('v-pedidos'));
   $('v-pedidos').querySelectorAll('[data-qp]').forEach(b=>b.onclick=()=>pagRapido(S.ped.find(p=>p.id===b.dataset.qp),b.dataset.f));
   $('v-pedidos').querySelectorAll('tr[data-ped]').forEach(tr=>tr.onclick=()=>dlgPedido(S.ped.find(p=>p.id===tr.dataset.ped)));
 }
-const nfUrlCrm=()=>/^https:\/\//.test(G().nfUrl||'')?G().nfUrl:'https://www.sefaz.se.gov.br/';
+const nfUrlCrm=()=>/^https:\/\//.test(G().nfUrl||'')?G().nfUrl:'https://www.sefaz.se.gov.br/SitePages/servico_frame.aspx';
 // Abre o portal da Sefaz no Firefox (no Chrome do celular o PDF da nota não baixa)
 function linkFirefox(u){const ua=navigator.userAgent||'';
   if(/Android/i.test(ua)&&!/Firefox/i.test(ua))return'intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=org.mozilla.firefox;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=org.mozilla.firefox')+';end';
   if(/iPhone|iPad|iPod/i.test(ua)&&!/FxiOS/i.test(ua))return'firefox://open-url?url='+encodeURIComponent(u);
   return u}
 const nfTag=p=>({pendente:'<span class="tag bad">pendente</span>',emitida:'<span class="tag g">emitida, falta enviar</span>',enviada:'<span class="tag ok">enviada'+(p.nf_numero?' nº '+esc(p.nf_numero):'')+'</span>',dispensada:'<span class="sub">sem nota</span>'})[p.nf_status]||'';
+// Dados da Aguiar para copiar na nota (config id 'empresa'). O que não foi salvo ainda usa o padrão
+const EMPC=[['cnpj','CNPJ'],['ie','Inscrição estadual'],['razao_social','Nome / razão social'],['cep','CEP'],['end','Endereço'],['num','Número'],['bairro','Bairro'],['cidade','Cidade'],['uf','Estado (UF)'],['tel','Telefone'],['email','E-mail'],['nat','Natureza da operação'],['cfop','CFOP']];
+const EMPP={end:'Rua Argentina',num:'576',nat:'Venda de mercadoria'};
+const EMPDIG=['cnpj','ie','cep','tel'];
+const empV=(e,k)=>e[k]??EMPP[k]??'';
+const empFalta=e=>[!empV(e,'ie')&&'inscrição estadual',(!e.razao_social||/ [A-Z]\./.test(e.razao_social))&&'nome completo (razão social)',!empV(e,'cep')&&'CEP'].filter(Boolean);
+const EMPR=()=>(S.empresa&&!Array.isArray(S.empresa))?S.empresa:{};
+// Tela de copiar: Aguiar, cliente e produtos da nota
+function dlgNfDados(p,linhas){
+  const dig=v=>String(v||'').replace(/\D/g,''),num=v=>(+v||0).toFixed(2).replace('.',','),e=EMPR(),f=empFalta(e);
+  const cp=(r,v)=>v?`<div class="row sp" style="padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"><div style="min-width:0;overflow-wrap:anywhere"><div class="sub">${esc(r)}</div>${esc(v)}</div><button type="button" class="btn sm" data-cp="${esc(v)}">Copiar</button></div>`:'';
+  const ncm=l=>{const pr=S.prod.find(x=>x.id===l.produto_id)||{};if(pr.ncm)return pr.ncm;for(const c of S.compras||[]){const i=(c.itens||[]).find(i=>l.produto_id&&i.produto_id===l.produto_id&&i.ncm);if(i)return i.ncm}return''};
+  const c=p?(cliPor(p.cliente_id)||{...(p.contato||{}),cnpj:(p.contato||{}).doc}):null;
+  abrirDlg(`${cab(p?'Dados para a nota do pedido #'+p.numero:'Dados da Aguiar','Toque em Copiar e cole no campo da Sefaz')}<div class="in" id="nfCp">
+    <details${p?'':' open'}><summary style="cursor:pointer;padding:8px 0"><b>Quem emite: Aguiar</b></summary>${EMPC.map(([k,l])=>cp(l,EMPDIG.includes(k)?dig(empV(e,k)):empV(e,k))).join('')}
+      ${f.length?`<div class="warn">Falta preencher: ${f.join(', ')}. Está no certificado do MEI (CCMEI) ou no cadastro da Sefaz.</div>`:e.conferido?'':'<div class="warn">Confira estes dados uma vez com o certificado do MEI e salve.</div>'}
+      <button type="button" class="btn sm" id="nfEd" style="margin-top:8px">Completar ou corrigir</button></details>
+    ${c?`<h3>Cliente</h3>${cp('CNPJ / CPF',dig(c.cnpj))}${cp('Inscrição estadual',dig(c.ie))}${cp('Nome',c.nome)}${cp('CEP',dig(c.cep))}${cp('Endereço',c.end)}${cp('Bairro',c.bairro)}${cp('Cidade',c.cidade||'Aracaju')}${cp('Telefone',dig(c.tel))}${cp('E-mail',c.email)}${c.cnpj?'':'<div class="warn">Este cliente está sem CNPJ. Complete na ficha dele.</div>'}
+    <h3>Produtos</h3>${linhas.length?linhas.map(l=>`<div class="box" style="padding:6px 12px;margin:8px 0">${cp('Produto',l.descricao)}${cp('NCM',ncm(l))}${cp('Quantidade',String(+l.qtd))}${cp('Unidade',(S.prod.find(x=>x.id===l.produto_id)||{}).unidade)}${cp('Valor unitário',num(l.preco))}${cp('Valor total',num(l.qtd*l.preco))}</div>`).join(''):'<div class="warn">Pedido sem produtos detalhados.</div>'}${+p.desconto>0?cp('Desconto',num(p.desconto)):''}${cp('Total da nota',num(p.total))}`:''}</div>`);
+  $('nfCp').onclick=async ev=>{const b=ev.target.closest('[data-cp]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.cp);b.textContent='Copiado ✓'}catch(x){toast('Não consegui copiar. Segure o dedo no texto.')}};
+  $('nfEd').onclick=()=>{abrirDlg(`${cab('Dados da Aguiar','Usados para copiar na nota. Nunca coloque senha aqui.')}<form class="in" id="fEmp"><div class="f2">${EMPC.map(([k,l])=>`<div><label for="emp_${k}">${l}</label><input id="emp_${k}" value="${esc(empV(e,k))}"${k==='cfop'?' placeholder="Confirme com o contador"':''}></div>`).join('')}</div><div class="row" style="margin-top:14px"><button class="btn pri">Salvar</button></div></form>`);
+    $('fEmp').onsubmit=async ev=>{ev.preventDefault();const o={conferido:hoje()};EMPC.forEach(([k])=>o[k]=val('emp_'+k));
+      try{await salvar(`insert into config(id,data) values('empresa',${J(o)}) on conflict (id) do update set data=coalesce(config.data,'{}'::jsonb)||excluded.data`,['empresa'],'Dados da Aguiar salvos');dlgNfDados(p,linhas)}catch(x){}}};
+}
 async function pagRapido(p,f){
   if(!p)return;const c=cliPor(p.cliente_id)||{};const desc='Venda na visita de '+fd(p.data);
   if(f==='fiado'||f==='boleto'){const venc=addDias(p.data,+c.prazo||7),fm=f==='boleto'?'Boleto':'A prazo (fiado)';
@@ -917,7 +943,7 @@ async function dlgPedido(p,cliId){
     <div class="row" style="margin-top:8px"><label style="margin:0;font-weight:500;display:flex;gap:8px;align-items:center"><input type="checkbox" id="pdPago" style="width:auto;min-height:0"> Já recebido no ato</label></div>
     <p class="note">Ao salvar um pedido confirmado ou entregue, as parcelas entram em Contas a receber. Orçamentos não geram cobrança.</p>`}
     <label for="pdObs">Observações</label><input id="pdObs" value="${esc(p.obs)}">
-    <div class="row sp" style="margin-top:14px">${n?'<span></span>':'<button type="button" class="btn" id="pdDel">Excluir</button>'}<div class="row">${!n?`<button type="button" class="btn" id="pdCopy">Copiar resumo</button>`:''}<button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Salvar pedido</button></div></div>
+    <div class="row sp" style="margin-top:14px">${n?'<span></span>':'<button type="button" class="btn" id="pdDel">Excluir</button>'}<div class="row">${!n?`<button type="button" class="btn" id="pdNota">Dados para a nota</button><button type="button" class="btn" id="pdCopy">Copiar resumo</button>`:''}<button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Salvar pedido</button></div></div>
   </form>`,true);
   const prodOpts=S.prod.filter(x=>x.ativo).map(x=>`<option value="${esc(x.id)}">${esc(x.nome)}${x.codigo?' ('+esc(x.codigo)+')':''}</option>`).join('');
   const desenhar=()=>{
@@ -932,6 +958,7 @@ async function dlgPedido(p,cliId){
   desenhar();$('pdDesc').oninput=tot;
   if($('pdEntOk'))$('pdEntOk').onclick=async()=>{const d=val('pdEnt');if(!d){toast('Escolha a data da entrega.');return}try{await salvar(`update crm_pedidos set entrega_prevista=${L(d)} where id=${L(p.id)}`,['ped'],'Entrega marcada para '+fd(d))}catch(e){}};
   $('pdAdd').onclick=()=>{linhas.push({produto_id:null,descricao:'',qtd:1,preco:0});desenhar()};
+  if($('pdNota'))$('pdNota').onclick=()=>dlgNfDados(p,linhas.filter(l=>l.descricao||l.produto_id));
   if($('pdCopy'))$('pdCopy').onclick=async()=>{const t=`Pedido #${p.numero} · ${nomeCli(p.cliente_id)} · ${fd(p.data)}\n`+linhas.map(l=>`${l.qtd} x ${l.descricao} = ${brl(l.qtd*l.preco)}`).join('\n')+`\nTotal: ${brl(tot())}`;try{await navigator.clipboard.writeText(t);toast('Resumo copiado')}catch(e){toast('Não foi possível copiar')}};
   if($('pdDel'))$('pdDel').onclick=async()=>{const b=$('pdDel');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmar exclusão (apaga as parcelas)';return}try{await salvar(`delete from crm_pedidos where id=${L(p.id)}`,['ped','fin'],'Pedido excluído');fechar()}catch(e){}};
   $('fPd').onsubmit=async e=>{e.preventDefault();

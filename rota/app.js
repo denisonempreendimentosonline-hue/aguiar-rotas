@@ -827,13 +827,19 @@ $('aProds').addEventListener('input',e=>{const u=e.target.closest('[data-pu]');i
 $('aBusca').addEventListener('input',renderProds);
 
 // ---------- notas fiscais
+// Dados da Aguiar para copiar na nota (config id 'empresa'). O que não foi salvo ainda usa o padrão
+const EMPC=[['cnpj','CNPJ'],['ie','Inscrição estadual'],['razao_social','Nome / razão social'],['cep','CEP'],['end','Endereço'],['num','Número'],['bairro','Bairro'],['cidade','Cidade'],['uf','Estado (UF)'],['tel','Telefone'],['email','E-mail'],['nat','Natureza da operação'],['cfop','CFOP']];
+const EMPP={end:'Rua Argentina',num:'576',nat:'Venda de mercadoria'};
+const EMPDIG=['cnpj','ie','cep','tel'];
+const empV=(e,k)=>e[k]??EMPP[k]??'';
+const empFalta=e=>[!empV(e,'ie')&&'inscrição estadual',(!e.razao_social||/ [A-Z]\./.test(e.razao_social))&&'nome completo (razão social)',!empV(e,'cep')&&'CEP'].filter(Boolean);
 const NFST={pendente:'Pendente',emitida:'Emitida, falta enviar',enviada:'Enviada',dispensada:'Sem nota'};
 // Abre o portal da Sefaz no Firefox (no Chrome do celular o PDF da nota não baixa)
 function linkFirefox(u){const ua=navigator.userAgent||'';
   if(/Android/i.test(ua)&&!/Firefox/i.test(ua))return'intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=org.mozilla.firefox;S.browser_fallback_url='+encodeURIComponent('https://play.google.com/store/apps/details?id=org.mozilla.firefox')+';end';
   if(/iPhone|iPad|iPod/i.test(ua)&&!/FxiOS/i.test(ua))return'firefox://open-url?url='+encodeURIComponent(u);
   return u}
-function nfLink(){const u=cfg.nfUrl||'https://www.sefaz.se.gov.br/',fx=linkFirefox(u),a=$('nfPortal');a.href=fx;a.textContent=fx===u?'Abrir emissor de notas':'Abrir emissor no Firefox';$('nfFxNota').hidden=fx===u&&!/Firefox|FxiOS/i.test(navigator.userAgent);$('nfOutro').href=u;$('nfOutro').target='_blank';$('nfOutro').rel='noopener'}
+function nfLink(){const u=cfg.nfUrl||'https://www.sefaz.se.gov.br/SitePages/servico_frame.aspx',fx=linkFirefox(u),a=$('nfPortal');a.href=fx;a.textContent=fx===u?'Abrir a Nota Avulsa da Sefaz':'Abrir a Nota Avulsa no Firefox';$('nfFxNota').hidden=fx===u&&!/Firefox|FxiOS/i.test(navigator.userAgent);$('nfOutro').href=u;$('nfOutro').target='_blank';$('nfOutro').rel='noopener'}
 $('nfPortal').addEventListener('click',e=>{const h=$('nfPortal').href;if(/^(intent|firefox):/.test(h)){e.preventDefault();location.href=h}});
 async function carregarNotas(){
   if(!sb){$('nfList').innerHTML='<div class="empty">As notas aparecem aqui quando o app está conectado.</div>';return}
@@ -842,6 +848,7 @@ async function carregarNotas(){
     if(error)throw error;notas=data||[];renderNotas()}catch(e){$('nfList').innerHTML='<div class="empty">Não consegui carregar as notas agora.</div>'}
 }
 function renderNotas(){
+  renderEmp();
   const n={pendente:0,emitida:0,enviada:0};notas.forEach(x=>n[x.nf_status]++);
   const pend=n.pendente+n.emitida;$('nfCount').hidden=!pend;$('nfCount').textContent=pend;
   $('nfFil').innerHTML=[['pendente','Para emitir'],['emitida','Falta enviar'],['enviada','Enviadas']].map(([k,l])=>`<button class="chip" data-nf="${k}" aria-pressed="${nfFiltro===k}">${l}<small>${n[k]}</small></button>`).join('');
@@ -856,18 +863,28 @@ $('nfAtual').onclick=carregarNotas;
 const soDig=v=>String(v||'').replace(/\D/g,'');
 const fmtNum=v=>(+v||0).toFixed(2).replace('.',',');
 function campo(rot,val){return val?`<div class="cp"><div><b>${esc(rot)}</b>${esc(val)}</div><button class="btn" type="button" data-cp="${esc(val)}">Copiar</button></div>`:''}
+const empCampos=()=>EMPC.map(([k,l])=>campo(l,EMPDIG.includes(k)?soDig(empV(empresa,k)):empV(empresa,k))).join('');
+function empAviso(){const f=empFalta(empresa);return f.length?`<p class="warn">Falta preencher: ${f.join(', ')}. Está no certificado do MEI (CCMEI) ou no cadastro da Sefaz.</p>`:empresa.conferido?'':'<p class="warn">Confira estes dados uma vez com o certificado do MEI e toque em Salvar.</p>'}
+function renderEmp(){$('nfEmpC').innerHTML=empCampos()+empAviso();$('nfEmpC2').innerHTML=empCampos()+empAviso()}
+$('nfEmpEd').onclick=()=>{$('empCampos').innerHTML=EMPC.map(([k,l])=>`<label for="emp_${k}">${l}</label><input id="emp_${k}" value="${esc(empV(empresa,k))}"${k==='cfop'?' placeholder="Confirme com o contador ou a Sefaz"':''}${EMPDIG.includes(k)?' inputmode="numeric"':''}>`).join('');$('dEmp').showModal()};
+$('empFech').onclick=()=>$('dEmp').close();
+$('fEmp').onsubmit=async e=>{e.preventDefault();const o={conferido:hoje()};EMPC.forEach(([k])=>o[k]=$('emp_'+k).value.trim());
+  try{if(!sb)throw new Error('Sem conexão');const{data,error:e1}=await sb.from('config').select('data').eq('id','empresa').maybeSingle();if(e1)throw e1;
+    const novo={...((data&&data.data)||{}),...o};const{error}=await sb.from('config').upsert({id:'empresa',data:novo});if(error)throw error;
+    empresa=novo;$('dEmp').close();renderEmp();toast('Dados da Aguiar salvos.')}catch(err){falha(err)}};
 $('nfList').addEventListener('click',e=>{const b=e.target.closest('[data-nfa]');if(!b)return;const x=notas.find(n=>n.id===b.dataset.nfa);if(x)abrirNota(x)});
 function abrirNota(x){
   nfAberta=x;const c=clientes.find(k=>k.id===x.cliente_id)||{};
   $('nfNome').textContent=c.nome||'Cliente';$('nfSub').textContent='Venda de '+fmtData(x.data)+' · '+brl(x.total);
-  $('nfCampos').innerHTML=campo('CNPJ / CPF',soDig(c.cnpj))+campo('Inscrição estadual',soDig(c.ie))+campo('Nome',c.nome)+campo('Endereço',c.end)+campo('Bairro',c.bairro)+campo('Cidade',c.cidade||'Aracaju')+campo('E-mail',c.email)+(c.cnpj?'':'<p class="warn">Este cliente está sem CNPJ. Cadastre na ficha dele (aba Clientes, Editar).</p>');
+  $('nfCampos').innerHTML=campo('CNPJ / CPF',soDig(c.cnpj))+campo('Inscrição estadual',soDig(c.ie))+campo('Nome',c.nome)+campo('CEP',soDig(c.cep))+campo('Endereço',c.end)+campo('Bairro',c.bairro)+campo('Cidade',c.cidade||'Aracaju')+campo('Telefone',soDig(c.tel))+campo('E-mail',c.email)+(c.cnpj?'':'<p class="warn">Este cliente está sem CNPJ. Cadastre na ficha dele (aba Clientes, Editar).</p>');
   const it=x.crm_pedido_itens||[];
   $('nfItens').innerHTML=it.length?it.map(i=>`<div class="nfc" style="padding:8px 10px">${campo('Produto',i.descricao)}${campo('NCM',i.crm_produtos?.ncm||'')}${campo('Quantidade',String(+i.qtd))}${campo('Unidade',i.crm_produtos?.unidade||'')}${campo('Valor unitário',fmtNum(i.preco))}${campo('Valor total',fmtNum(i.qtd*i.preco))}</div>`).join('')+campo('Total da nota',fmtNum(x.total)):'<p class="warn">Esta venda foi registrada só com o valor ('+brl(x.total)+'). Informe os produtos no portal.</p>'+campo('Total',fmtNum(x.total));
   $('nfNum').value=x.nf_numero||'';$('nfPdf').value='';$('nfArq').textContent=x.nf_arquivo?'PDF da nota já guardado.':'';
   $('nfEmit').hidden=x.nf_status!=='pendente';$('nfDisp').hidden=x.nf_status!=='pendente';$('nfNunca').hidden=x.nf_status!=='pendente';
-  $('dNf').showModal();
+  renderEmp();$('nfEmp2').open=false;$('dNf').showModal();
 }
-$('dNf').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.cp);toast('Copiado: '+esc(b.dataset.cp),1800)}catch(err){toast('Não consegui copiar. Segure o dedo no texto para copiar.')}});
+const copiaCampo=async e=>{const b=e.target.closest('[data-cp]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.cp);b.textContent='Copiado ✓';toast('Copiado: '+esc(b.dataset.cp),1800)}catch(err){toast('Não consegui copiar. Segure o dedo no texto para copiar.')}};
+$('dNf').addEventListener('click',copiaCampo);$('nfEmpC').addEventListener('click',copiaCampo);
 $('nfFech').onclick=()=>$('dNf').close();
 async function subirPdf(x){
   const f=$('nfPdf').files[0];if(!f)return x.nf_arquivo||null;
@@ -1127,7 +1144,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 32';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 33';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
