@@ -1,0 +1,76 @@
+# Negócio, pendências e regras: texto completo de 25/12/2026
+
+Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e anote aqui o que mudar.
+
+## Aguiar Representações: sistema comercial
+
+Contexto para o Claude Code. Responda sempre em **português do Brasil**, em linguagem simples: o dono do projeto (Denison) não é programador.
+
+## O negócio
+
+- **Aguiar Representações**, do **Vlamir** (sogro do Denison).
+- MEI, CNPJ 43.684.591/0001-76. Fica em Aracaju-SE, bairro América, Rua Argentina 576. Esse endereço é o ponto de partida da rota.
+- Distribui para mercadinhos e comércios de Aracaju e região:
+  - biscoito de goma, que é o carro-chefe (Rio Real: bolachinha 35g e biscoito 70g, vendidos por fardo. A foto da bolachinha veio de outra IA com "350g" no rótulo; foi corrigida para "35g" em 12/12);
+  - paçocas (Big Rolha e Molecão);
+  - doces regionais, temperos e similares.
+- O Vlamir usa mais o **celular**, porque roda a rota de carro. Faz cerca de 214 clientes em 57 bairros.
+- Emite a nota fiscal no portal da **Sefaz-SE**, e a decisão é não gastar com emissor por enquanto.
+- Contas: Dinheiro em mãos, Caixa (Econômica), SumUp, Mercado Pago e **Banco Inter PJ**.
+- **Nome e domínio:**
+  - continua como "Aguiar Representações", registrado como nome fantasia;
+  - a marca no INPI ficou para depois ("AGUIAR" já está registrada por outras empresas nas classes 30 e 35);
+  - domínio: **aguiardistribuicao.com.br** (registro.br, comprado e no ar desde 15/12).
+- **Atividades do CNPJ:** as atividades cadastradas no CNPJ não incluem comércio de doces; a principal é serviço de malote. Foi recomendado consultar Sebrae ou um contador antes de emitir NF-e.
+
+## As quatro partes (um banco só)
+
+| Parte | Onde está | Endereço |
+|---|---|---|
+| **Rota**: app de rua do Vlamir (PWA) | `rota/`: `index.html`, `app.js`, `sw.js` (desde a versão 22; antes ficava na raiz) | https://denisonempreendimentosonline-hue.github.io/aguiar-rotas/rota/ |
+| **Loja**: site de pedidos | `loja/` | https://denisonempreendimentosonline-hue.github.io/aguiar-rotas/loja/ |
+| **CRM**: comercial e financeiro | `crm/` (app próprio desde 15/12) e também artifact no claude.ai | https://denisonempreendimentosonline-hue.github.io/aguiar-rotas/crm/ e https://claude.ai/artifact/AjpS6SCPoUdSe3Zd6B8c4L (slug 4edcb7ba-77fb-41e4-ad4f-2ce746151b85) |
+| **Banco**: Supabase | projeto `rnkbibcxpojvisygxqnp` (aguiar-rotas, sa-east-1) | ver `docs/banco.md` |
+
+Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push publica em 1 a 2 minutos.
+
+**Raiz do site (versão 22 da Rota):** `index.html` da raiz só encaminha: visitante vai para `loja/`; app instalado em tela cheia (`display-mode: standalone`, o ícone antigo da Rota) e links de login/troca de senha (`access_token`, `type=recovery`, `?code=`) vão para `rota/`. `sw.js` da raiz só apaga os caches `aguiar-v1..21` e se desliga. Ficam na raiz os arquivos comuns: `config.js`, `logo.jpg`, `icon-*.png` (a Rota, a loja e o CRM usam `../`). Com o domínio: `aguiardistribuicao.com.br` → loja, `/rota` → Rota, `/crm` → CRM.
+
+## Pendências (em ordem de prioridade)
+
+1. **Gateway InfinitePay: FUNCIONANDO (16/12).** Chave salva no cofre pelo CRM; testes reais de R$ 1 no Pix e no cartão (cliente pagou R$ 1,05) aprovados, pedidos confirmados e financeiro na conta "InfinitePay (site)"; os pedidos de teste foram apagados. Líquido do cartão no app da InfinitePay: R$ 1,00 (confirmado que a taxa é paga pelo cliente). Ver a seção "Pagamento no site (InfinitePay)".
+2. **Banco Inter (API):** Pix da loja e **boleto gerado pelo Rota** ("Gerar boleto" na venda a prazo).
+   - As credenciais vão **somente** nos Secrets das Edge Functions do Supabase: INTER_CLIENT_ID, INTER_CLIENT_SECRET, INTER_CERT, INTER_KEY e INTER_CONTA.
+3. **Domínio:** no ar desde 15/12. Falta conferir "Enforce HTTPS" no GitHub Pages e as Redirect URLs no Supabase.
+4. **Dados que faltam do Vlamir:**
+   - **preços e custos gravados em 15/12** (`preco` = valor final de venda, `custo` = preço do fornecedor) em 15 produtos. **Atacado (regra do Denison, 15/12):** a partir de 6 unidades, 10% de desconto: `preco_atacado = preco × 0,9` e `atacado_min = 6` (recalcular sempre que o preço mudar). Fondant de Leite com Chocolate, Paçoca Caseira e Paçoca Caseira Palito foram desativados (`ativo=false`). O Tempero Nordestino entrou no site em 15/12: custo 19, venda 35, atacado 31,50 (6+), fardo com 10 pacotes de 200 g, categoria Temperos (prateleira própria, cor cinza padrão), foto nova `tempero-nordestino.jpg?v=2` (recorte com rembg, fundo quente desfocado). Em 15/12 também: Pé de Moça passou a 30 un. por pote; "Doce de banana" virou "Doce de banana Saborizo 160 g" e o "Doce de banana Big" foi reativado como "Doce de banana Saborizo 660 g";
+   - estoque, peso e unidades por embalagem que faltam;
+   - fotos novas, principalmente do biscoito de goma;
+   - margem média e meta do mês.
+5. **Financeiro, combinado para depois:**
+   - botão "Lançar saída" com categorias (retirada, combustível, compra de mercadoria…);
+   - painel do dia, da semana e do mês por forma de pagamento;
+   - lembrete no fim do dia;
+   - alertas do extrato do Inter.
+6. **WhatsApp Business no CRM (19/12): API oficial, banco e função ativados** (avisos no celular desde 20/12). Falta a conta da Meta (chip novo fora do app WhatsApp) e colar o token no CRM. Custo zero: mensagens pagas desligadas. Ver `docs/whatsapp.md`.
+7. **Sugestão ainda aberta:** consultar um contador sobre as atividades do CNPJ, antes da NF-e.
+
+## Regras que não podem ser quebradas
+
+- **Nunca** pedir, digitar, guardar ou commitar senhas ou credenciais: Sefaz, Inter, gateway, e-mail.
+  - Credencial vai só em Supabase Secrets ou em variável de ambiente.
+  - A única chave no código é a anon pública, em `config.js`.
+- O login e a senha da Sefaz que o Vlamir mandou no WhatsApp **não** devem ser usados. Foi recomendado apagar a mensagem e trocar a senha.
+- Compras e pagamentos (domínio, gateway, certificado) são feitos pelo Denison, nunca pelo agente.
+- Ao salvar em `config`, **mesclar** o JSON (`data = coalesce(config.data,'{}') || excluded.data`). Substituir apaga os outros campos.
+- `crm_pedido_itens.subtotal` é coluna gerada: não inserir nela.
+- Mudanças de estrutura no banco (DDL) pedem confirmação do Denison no Supabase. Teste dentro de bloco com `raise exception` para desfazer.
+- **Testar antes de publicar:**
+  - `python3 -m http.server`, mais Playwright simulando o supabase-js (Rota) ou as respostas REST (Loja);
+  - o CRM abre em modo de exemplo pelo botão `#gateDemo`.
+
+## Tarefa agendada
+
+"Aguiar · novas oportunidades (a cada 5 dias)": roda às 19h23 (horário de Brasília) a cada 5 dias e procura novos distribuidores e fornecedores para a tabela `crm_distribuidores`. Foi criada no claude.ai e não existe no Claude Code.
+
+Detalhes do banco: `docs/banco.md`.
