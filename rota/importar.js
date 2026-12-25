@@ -17,7 +17,7 @@ function aproximar(r){
   const city=G.c.find(c=>cid.startsWith(c[0]))||(!cid&&bai?G.c[0]:null);
   let out={cidade:city?city[1]:r.cidade||'',bairro:r.bairro||'',lat:null,lng:null,dia:0};
   if(city&&city[1]==='Aracaju'){const b=G.b.find(b=>bai.startsWith(b[0]));if(b)out={...out,bairro:b[1],lat:b[2],lng:b[3],dia:b[4]}}
-  else if(city&&city[2]!=null)out={...out,lat:city[2],lng:city[3],dia:city[4]};
+  else if(city&&city[2]!=null){const x=(G.s||[]).find(v=>v[0]===city[1]&&bai.startsWith(v[1]));out={...out,lat:x?x[2]:city[2],lng:x?x[3]:city[3],dia:city[4]}}
   if(out.lat!=null){const h=[...String(r.cod||r.nome)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);out.lat=+(out.lat+((h%1000)/1000-.5)*.004).toFixed(5);out.lng=+(out.lng+(((h>>10)%1000)/1000-.5)*.004).toFixed(5)}
   return out;
 }

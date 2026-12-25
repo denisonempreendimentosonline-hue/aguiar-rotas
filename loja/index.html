@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aguiar Representações · Doces no atacado em Aracaju</title>
-<meta name="description" content="Paçocas, biscoitos de goma, bananadas, geleias e mais para mercadinhos, mercearias e bombonieres de Aracaju e região. Preço de atacado e entrega na rota semanal.">
+<meta name="description" content="Paçocas, biscoitos de goma, bananadas, geleias e mais para mercadinhos, mercearias e bombonieres de Aracaju e região. Preço de atacado e entrega na nossa rota.">
 <meta name="theme-color" content="#081A3C">
 <link rel="icon" href="../icon-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -101,7 +101,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
     <div>
       <span class="pill">Distribuidora em Aracaju e região</span>
       <h1>Sabores que o seu cliente procura, sempre na sua prateleira.</h1>
-      <p>Biscoitos de goma, doces regionais, paçocas e temperos selecionados para mercadinhos, mercearias e bombonieres. Preço de atacado na hora e entrega na nossa rota semanal.</p>
+      <p>Biscoitos de goma, doces regionais, paçocas e temperos selecionados para mercadinhos, mercearias e bombonieres. Preço de atacado na hora e entrega na nossa rota.</p>
       <div class="acts"><a class="btn gold" href="#vitrine">Ver produtos</a><a class="btn ghost" href="#kits">Kits prontos</a></div>
       <form class="qdia" id="qdia"><label for="qBairro">Quando a gente passa no seu bairro?</label><div><input id="qBairro" list="lBairros" placeholder="Digite seu bairro" autocomplete="off"><button class="btn gold" type="submit">Ver dia</button></div><datalist id="lBairros"></datalist><p id="qRes" aria-live="polite"></p></form>
     </div>
@@ -124,7 +124,7 @@ body[data-tema=c] .side,body[data-tema=c] .fim input,body[data-tema=c] .fim sele
 <section class="vant">
   <div class="wrap">
     <div><i style="background:#E6F8EF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D6B3A" stroke-width="2" aria-hidden="true"><path d="M20 7 9 18l-5-5"/></svg></i><p style="margin:0"><b>Preço de atacado automático</b><br><span>a partir da quantidade de cada item</span></p></div>
-    <div><i style="background:#FDF3DE"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A5D00" stroke-width="2" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></i><p style="margin:0"><b>Entrega na rota da semana</b><br><span>Aracaju e região metropolitana</span></p></div>
+    <div><i style="background:#FDF3DE"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8A5D00" stroke-width="2" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></i><p style="margin:0"><b>Entrega na nossa rota</b><br><span>Aracaju e região metropolitana</span></p></div>
     <div><i style="background:#E8F0FF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D4DB3" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3"/></svg></i><p style="margin:0"><b>Pix ou cartão de crédito</b><br><span>pague pelo próprio site</span></p></div>
     <div><i style="background:#FDECEC"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B02A1C" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-12 7l-5 1 1-4.5A8 8 0 1 1 21 12z"/></svg></i><p style="margin:0"><b>Dúvidas no WhatsApp</b><br><span>o pedido você fecha aqui no site</span></p></div>
   </div>
@@ -437,7 +437,7 @@ function mostraPag(on){$('fim').hidden=on;$('pagView').hidden=!on;$('itens').sty
 async function telaPagamento(){
   if(!pedido)return;mostraPag(true);
   if(window.LOJA_DEMO){const its=Object.keys(carr).filter(id=>carr[id]>0).map(id=>{const p=prods.find(x=>x.id===id);return {q:carr[id],d:p.nome,u:preco(p,carr[id])}});
-    const tot=its.reduce((s,i)=>s+i.q*i.u,0),r=await diasDoBairro($('fBairro').value),px=r&&r.dias&&r.dias.length?proxDia(r.dias):null;
+    const tot=its.reduce((s,i)=>s+i.q*i.u,0),r=await diasDoBairro($('fBairro').value),px=r&&r.dias&&r.dias.length?proxEnt(r):null;
     $('pvNum').textContent='Pedido';$('pvTot').textContent=brl(tot);
     $('pvBox').innerHTML='<div class="pv"><h3>Pagamento simulado</h3><span>Na prévia não há cobrança de verdade. Simulando a aprovação…</span><div class="espera"><i></i>Aguardando a confirmação do pagamento…</div></div>';
     const iso=px?`${px.getFullYear()}-${String(px.getMonth()+1).padStart(2,'0')}-${String(px.getDate()).padStart(2,'0')}`:null;
@@ -511,14 +511,14 @@ function repete(){
 }
 let tEnt=null;
 $('fBairro').addEventListener('input',()=>{clearTimeout(tEnt);tEnt=setTimeout(async()=>{const b=$('fBairro').value.trim();if(b.length<3){$('entrega').textContent='';return}
-  try{const r=await diasDoBairro(b);const d=r.dias;$('entrega').textContent=d.length?'Entregamos no seu bairro: '+d.map(x=>DN[x]).join(', ').replace(/, ([^,]*)$/,' e $1')+'.':'A gente confirma o dia de entrega no seu bairro pelo WhatsApp.'}catch(e){}},500)});
+  try{const r=await diasDoBairro(b);const d=r.dias;$('entrega').textContent=d.length?'Entregamos no seu bairro: '+d.map(x=>DN[x]).join(', ').replace(/, ([^,]*)$/,' e $1')+(r.cada?`, de ${r.cada} em ${r.cada} dias. Próxima entrega: ${proxEnt(r).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}`:'')+'.':'A gente confirma o dia de entrega no seu bairro pelo WhatsApp.'}catch(e){}},500)});
 async function rest(path){const D=window.LOJA_DEMO;if(D)return path.startsWith('loja_info')?[D.info]:D.produtos;const r=await fetch(CONF.supabaseUrl+'/rest/v1/'+path,{headers:{apikey:CONF.supabaseKey,Authorization:'Bearer '+CONF.supabaseKey}});if(!r.ok)throw new Error(r.status);return r.json()}
 
 // ---------- prévia: dados de demonstração ----------
 const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
 const ROTA=window.LOJA_ROTA||window.LOJA_DEMO||{bairros:[],cidades:[]};
 function achaBairro(t){const n=norm(t);if(n.length<3)return null;return ROTA.bairros.find(x=>norm(x.b)===n)||ROTA.bairros.find(x=>norm(x.b).startsWith(n))||ROTA.bairros.find(x=>norm(x.b).includes(n))||null}
-async function diasDoBairro(t){const a=achaBairro(t);let r=null;try{r=await rpc('loja_entrega',{bairro:a?(a.q||a.b):t})}catch(e){}return {dias:(r&&r.dias)||[],bairro:a?a.b:t}}
+async function diasDoBairro(t){const a=achaBairro(t);let r=null;try{r=await rpc('loja_entrega',{bairro:a?(a.q||a.b):t})}catch(e){}return {dias:(r&&r.dias)||[],proxima:r&&r.proxima,cada:r&&r.cada,bairro:a?a.b:t}}
 function demoRpc(fn,a){const D=window.LOJA_DEMO;
   if(fn==='loja_resumo')return D.resumo;if(fn==='loja_mais_vendidos')return D.mais;
   if(fn==='loja_entrega'){const b=D.bairros.find(x=>norm(x.q||x.b)===norm(a.bairro));return {dias:b?b.d:[]}}
@@ -526,12 +526,14 @@ function demoRpc(fn,a){const D=window.LOJA_DEMO;
 // ---------- quando passamos no seu bairro ----------
 const DNC=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
 function proxDia(dias){const d=new Date();for(let i=1;i<=7;i++){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i);if(dias.includes(x.getDay()))return x}return null}
+// a data vem do banco (roteiro de 15 em 15 dias); sem ela, calcula pelo dia da semana
+const proxEnt=r=>{if(!r.proxima)return proxDia(r.dias);const[y,m,d]=r.proxima.split('-').map(Number);return new Date(y,m-1,d)};
 const lista=l=>l.join(', ').replace(/, ([^,]*)$/,' e $1');
 $('qdia').addEventListener('submit',async e=>{e.preventDefault();const b=$('qBairro').value.trim();if(b.length<3){$('qRes').textContent='Digite o nome do seu bairro.';return}
   const r=await diasDoBairro(b),d=r.dias;
   if(!d.length){$('qRes').innerHTML='Ainda não temos rota fixa aí. Faça o pedido que a gente combina o dia com você.';fala('Ainda não passo no <b>'+esc(b)+'</b>, mas dá para combinar. Faça o pedido que eu aviso o Vlamir.');return}
-  const nm=(r&&r.bairro)||b,px=proxDia(d),dt=px?px.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'';
-  $('qRes').innerHTML=`A gente passa no <b>${esc(nm)}</b> toda <b>${lista(d.map(x=>DNC[x]))}</b>.${px?` Próxima entrega: <b>${DNC[px.getDay()]}, ${dt}</b>.`:''}`;
+  const nm=(r&&r.bairro)||b,px=proxEnt(r),dt=px?px.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'';
+  $('qRes').innerHTML=`A gente passa no <b>${esc(nm)}</b> ${r.cada?`de <b>${r.cada} em ${r.cada} dias</b>, na <b>${lista(d.map(x=>DNC[x]))}</b>`:`toda <b>${lista(d.map(x=>DNC[x]))}</b>`}.${px?` Próxima entrega: <b>${DNC[px.getDay()]}, ${dt}</b>.`:''}`;
   fala(`Anotado! Pedido feito até a véspera chega ${px?'<b>'+DNC[px.getDay()]+', '+dt+'</b>':'no dia da rota'}.`)});
 // ---------- categorias ----------
 const REP={'Biscoitos':'Biscoito de goma','Doces':'Bananada','Paçoca e amendoim':'Paçoca rolha','Pirulitos':'Pirulito','Temperos':'Tempero Nordestino'};

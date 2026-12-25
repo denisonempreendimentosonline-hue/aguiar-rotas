@@ -48,7 +48,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 **Raiz do site (versão 22 da Rota):** `index.html` da raiz só encaminha: visitante vai para `loja/`; app instalado em tela cheia (`display-mode: standalone`, o ícone antigo da Rota) e links de login/troca de senha (`access_token`, `type=recovery`, `?code=`) vão para `rota/`. `sw.js` da raiz só apaga os caches `aguiar-v1..21` e se desliga. Ficam na raiz os arquivos comuns: `config.js`, `logo.jpg`, `icon-*.png` (a Rota, a loja e o CRM usam `../`). Com o domínio: `aguiardistribuicao.com.br` → loja, `/rota` → Rota, `/crm` → CRM.
 
-**Versões no ar:** Rota 35 (`aguiar-v35`), CRM `aguiar-crm-v30`.
+**Versões no ar:** Rota 36 (`aguiar-v36`), CRM `aguiar-crm-v31`.
 
 ## Regras do código
 
@@ -110,4 +110,5 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - lembrete no fim do dia;
    - alertas do extrato do Inter.
 6. **WhatsApp Business no CRM (19/12): API oficial, banco e função ativados** (avisos no celular desde 20/12). Falta a conta da Meta (chip novo fora do app WhatsApp) e colar o token no CRM. Custo zero: mensagens pagas desligadas. Ver `docs/whatsapp.md`.
-7. **Sugestão ainda aberta:** consultar um contador sobre as atividades do CNPJ, antes da NF-e.
+7. **Roteiro por zona (começa em 04/01/2027):** falta aplicar no banco `supabase/migrations/20261225_roteiro_zonas.sql` e publicar a função `whatsapp`, com o OK do Denison, antes de 28/12. Ver `docs/rota.md`.
+8. **Sugestão ainda aberta:** consultar um contador sobre as atividades do CNPJ, antes da NF-e.

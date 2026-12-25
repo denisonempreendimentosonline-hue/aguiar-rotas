@@ -630,21 +630,27 @@ function bindComuns(root){
 // ================= CLIENTES =================
 let fCli='ativos',bCli='';
 const DNC=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
-const regs=()=>(S.geral&&Array.isArray(S.geral.regioes))?S.geral.regioes:[];
+// Roteiro por zona (geral.roteiro, desde 04/01/2027): mesma regra da Rota, ver docs/rota.md
+const rotN=()=>S.geral&&S.geral.roteiro&&Array.isArray(S.geral.roteiro.regioes)?S.geral.roteiro:null;
+const rotVale=()=>{const t=rotN();return !!t&&hoje()>=t.inicio};
+const regs=()=>rotVale()?rotN().regioes:(S.geral&&Array.isArray(S.geral.regioes))?S.geral.regioes:[];
+const altCli=(r,c)=>{const ci=normN(c.cidade);return ci.length>=4?(r.alt||[]).find(a=>a.cidades.some(x=>normN(x).startsWith(ci)))||null:null};
+const quandoReg=(r,c)=>r.tipo==='semana'?DNC[r.dia]+(r.semanas?', '+(c&&altCli(r,c)?'30 em 30':'15 em 15')+' dias':''):r.semDia?'Sem dia fixo':'15 em 15 dias';
+const semRot=iso=>{const t=rotN();return Math.floor(Math.round((new Date(iso+'T12:00')-new Date(t.inicio+'T12:00'))/864e5)/7)%(+t.semanas||2)+1};
 const normN=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
-function regiaoCli(c){const rs=regs(),ci=normN(c.cidade),b=normN(c.bairro);
+function regiaoCli(c,rs=regs()){const ci=normN(c.cidade),b=normN(c.bairro);
   for(const r of rs){if(ci.length>=4&&ci!=='aracaju'&&(r.cidades||[]).some(x=>normN(x).startsWith(ci)))return r}
   if(b&&(!ci||ci==='aracaju'))for(const r of rs){if((r.bairros||[]).some(x=>normN(x)===b))return r}
   return c.regiao?rs.find(x=>x.id===c.regiao)||null:null}
 function boxRoteiro(){
-  const rs=regs();if(!rs.length)return'';
-  const at=S.cli.filter(c=>c.status!=='inativo'),por={};at.forEach(c=>{const r=regiaoCli(c);const k=r?r.id:'_';(por[k]=por[k]||[]).push(c)});
+  const t=rotN(),rs=t?t.regioes:regs();if(!rs.length)return'';
+  const at=S.cli.filter(c=>c.status!=='inativo'),por={};at.forEach(c=>{const r=regiaoCli(c,rs);const k=r?r.id:'_';(por[k]=por[k]||[]).push(c)});
   const sem=por['_']||[];
   const lin=r=>{const l=por[r.id]||[],bs={};l.forEach(c=>{const k=r.tipo==='interior'?(c.cidade||'?'):(c.bairro||'?');bs[k]=(bs[k]||0)+1});
-    return`<tr><td style="white-space:nowrap"><b>${r.tipo==='semana'?DNC[r.dia]:'15 em 15 dias'}</b></td><td><b>${esc(r.nome)}</b><div class="sub">${Object.entries(bs).sort((a,b)=>b[1]-a[1]).map(([k,n])=>esc(k)+' ('+n+')').join(' · ')||'nenhum cliente ainda'}</div></td><td class="n">${l.length}</td></tr>`};
+    return`<tr><td style="white-space:nowrap"><b>${r.tipo==='semana'?DNC[r.dia]:quandoReg(r)}</b></td><td><b>${esc(r.nome)}</b>${r.alt?`<div class="sub">Uma vez ${r.alt.map(a=>esc(a.nome)).join(', outra vez ')}</div>`:''}<div class="sub">${Object.entries(bs).sort((a,b)=>b[1]-a[1]).map(([k,n])=>esc(k)+' ('+n+')').join(' · ')||'nenhum cliente ainda'}</div></td><td class="n">${l.length}</td></tr>`};
   return`<details class="box" style="margin:10px 0" open><summary style="cursor:pointer;font-weight:600">Roteiro da semana · ${at.length-sem.length} clientes em ${(n=>n+(n===1?' região':' regiões'))(rs.filter(r=>(por[r.id]||[]).length).length)}</summary>
-  <p class="sub" style="margin:6px 0 0">Segunda começa pelo América e a semana segue pelos bairros mais próximos até sexta. As rotas do interior são feitas de 15 em 15 dias. No app da Rota, o Vlamir pode trocar a região de qualquer dia ("Trocar região"), e a rota do dia é refeita com os clientes daquela região. Cliente novo entra na região pelo bairro ou pela cidade.</p>
-  <div class="scroll"><table style="margin-top:8px"><thead><tr><th>Dia</th><th>Região e bairros</th><th class="n">Clientes</th></tr></thead><tbody>${rs.filter(r=>r.tipo==='semana').sort((a,b)=>a.dia-b.dia).map(lin).join('')}${rs.filter(r=>r.tipo!=='semana').map(lin).join('')}</tbody></table></div>
+  <p class="sub" style="margin:6px 0 0">${t?`${rotVale()?`Esta é a semana da <b>${esc((rs.find(r=>r.zona&&r.semanas.includes(semRot(hoje())))||{}).zona||'')}</b>.`:`Vale a partir de <b>${fd(t.inicio)}</b>. Até lá, segue o roteiro antigo.`} Uma semana em cada zona: cada cliente recebe visita de 15 em 15 dias. Na terça da BR, Lagarto e Estância se alternam (30 em 30 dias).`:'Cada dia da semana tem uma região.'} No app da Rota, o Vlamir pode trocar a região de qualquer dia ("Trocar região"), e a rota do dia é refeita com os clientes daquela região. Cliente novo entra na região pelo bairro ou pela cidade.</p>
+  <div class="scroll"><table style="margin-top:8px"><thead><tr><th>Dia</th><th>Região e bairros</th><th class="n">Clientes</th></tr></thead><tbody>${[...new Set(rs.filter(r=>r.tipo==='semana').map(r=>r.zona||''))].map(z=>{const l=rs.filter(r=>r.tipo==='semana'&&(r.zona||'')===z).sort((a,b)=>a.dia-b.dia);return(z?`<tr><td colspan="2"><b>Semana da ${esc(z)}</b></td><td class="n"><b>${l.reduce((n,r)=>n+(por[r.id]||[]).length,0)}</b></td></tr>`:'')+l.map(lin).join('')}).join('')}${rs.filter(r=>r.tipo!=='semana').map(lin).join('')}</tbody></table></div>
   ${sem.length?`<p class="warn" style="margin-bottom:0"><b>${sem.length} cliente(s) ativos sem região</b> (sem bairro, ou bairro e cidade fora das regiões). Complete o endereço para entrarem na rota: ${sem.map(c=>`<button class="lnk" data-cli="${esc(c.id)}">${esc(c.nome)}</button>`).join(', ')}.</p>`:''}</details>`;
 }
 function vClientes(){
@@ -662,7 +668,7 @@ function vClientes(){
   ${chips('cF',[['ativos','Ativos ('+cont('ativos')+')'],['risco','Em risco ('+cont('risco')+')'],['devendo','Com conta aberta ('+cont('devendo')+')'],['inativos','Inativos ('+cont('inativos')+')'],['todos','Todos ('+S.cli.length+')']],fCli)}
   <input id="cBusca" placeholder="Buscar por nome, bairro, código, CNPJ ou contato" aria-label="Buscar cliente" value="${esc(bCli)}">
   <div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Cliente</th><th>Bairro e rota</th><th>Última compra</th><th class="n">Vendas no mês</th><th class="n">A receber</th></tr></thead><tbody>
-  ${l.slice(0,400).map(c=>{const d=diasSem(c),fx=faixa(c);return`<tr class="click" data-cli="${esc(c.id)}"><td><button class="lnk">${esc(c.nome)}</button><div class="sub">${esc([c.cod?'Cód. '+c.cod:'',c.segmento||c.obs||''].filter(Boolean).join(' · '))}</div></td><td>${esc(c.bairro||'')}${(()=>{const r=regiaoCli(c);return r?`<div class="sub">${r.tipo==='semana'?DNC[r.dia]:'15 em 15 dias'} · ${esc(r.nome)}</div>`:''})()}</td><td>${c.ultVenda?fd(c.ultVenda)+' <span class="tag '+(fx==='risco'?'bad':fx==='ok'?'ok':'')+'">'+nd(d)+'</span>':'<span class="sub">sem registro</span>'}${c.status==='inativo'?' <span class="tag">inativo</span>':''}</td><td class="n">${vMes[c.id]?brl(vMes[c.id]):''}</td><td class="n">${aRec[c.id]?brl(aRec[c.id]):''}</td></tr>`}).join('')}
+  ${l.slice(0,400).map(c=>{const d=diasSem(c),fx=faixa(c);return`<tr class="click" data-cli="${esc(c.id)}"><td><button class="lnk">${esc(c.nome)}</button><div class="sub">${esc([c.cod?'Cód. '+c.cod:'',c.segmento||c.obs||''].filter(Boolean).join(' · '))}</div></td><td>${esc(c.bairro||'')}${(()=>{const r=regiaoCli(c);return r?`<div class="sub">${quandoReg(r,c)} · ${esc(r.nome)}</div>`:''})()}</td><td>${c.ultVenda?fd(c.ultVenda)+' <span class="tag '+(fx==='risco'?'bad':fx==='ok'?'ok':'')+'">'+nd(d)+'</span>':'<span class="sub">sem registro</span>'}${c.status==='inativo'?' <span class="tag">inativo</span>':''}</td><td class="n">${vMes[c.id]?brl(vMes[c.id]):''}</td><td class="n">${aRec[c.id]?brl(aRec[c.id]):''}</td></tr>`}).join('')}
   </tbody></table></div>${l.length>400?`<p class="note">Mostrando 400 de ${l.length}. Use a busca para achar os demais.</p>`:''}${!l.length?'<div class="empty">Nenhum cliente neste filtro.</div>':''}`;
   onChips('cF',v=>{fCli=v;vClientes()});
   const bi=$('cBusca');bi.oninput=()=>{bCli=bi.value;const p=bi.selectionStart;vClientes();const n=$('cBusca');n.focus();n.setSelectionRange(p,p)};

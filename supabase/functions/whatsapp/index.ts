@@ -199,7 +199,7 @@ async function mandaRobo(conv: any, c: Cfg, payload: Record<string, unknown>, ti
 
 async function diaDaEntrega(txt: string) {
   const { data } = await sb.from("config").select("data").eq("id", "geral").maybeSingle();
-  const regs = (data?.data?.regioes || []) as any[];
+  const regs = (data?.data?.roteiro?.regioes || data?.data?.regioes || []) as any[];
   const q = semAcento(txt);
   if (!q) return null;
   // nome igual ganha; senão, o nome mais comprido contido no texto (ex.: "Santa Luzia do Itanhy" antes de "Luzia")
@@ -282,7 +282,10 @@ async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }
   if (etapa === "bairro" && recente(2) && x.tipo === "text" && !m.interactive) {
     const d = await diaDaEntrega(x.texto || "");
     if (d) {
-      const quandoTxt = d.r.tipo === "interior" ? "a cada 15 dias (rota do interior)" : `toda *${DIAS[+d.r.dia] || "semana"}*`;
+      // data certa no roteiro de 15 em 15 dias (mesma conta da loja)
+      const { data: ent } = await sb.rpc("loja_entrega", { bairro: d.lugar });
+      const prox = ent?.proxima ? String(ent.proxima).split("-").reverse().slice(0, 2).join("/") : "";
+      const quandoTxt = prox ? `${ent.cada ? `de ${ent.cada} em ${ent.cada} dias` : "toda semana"}. A próxima passagem é *${DIAS[new Date(ent.proxima + "T12:00:00Z").getUTCDay()]}, ${prox}*` : d.r.semDia ? "sem dia fixo: a gente combina a entrega com você" : d.r.tipo === "interior" ? "a cada 15 dias (rota do interior)" : `toda *${DIAS[+d.r.dia] || "semana"}*`;
       await mandaRobo(conv, c, txt(`A nossa rota passa em *${d.lugar}* ${quandoTxt}. 🚚\n\nFazendo o pedido pelo site, ele é entregue na próxima passagem: ${SITE}`, true), "text", `Robô: entrega em ${d.lugar}`);
       await perguntaMais();
       return true;
