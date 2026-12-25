@@ -65,3 +65,8 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Sem tabela nova: `crm_financeiro` tipo pagar; pessoal = categoria `Pró-labore`; a pagar = `pago_em` vazio. Só o que foi pago conta como retirado (limite e relatório).
 - Saída de pedido ao fornecedor ou nota (`obs` começa com `estoque-pedido:` ou `compra:`): destino, tipo e obs travados (`saiTec`), porque o sistema lê a obs.
 - Lançamentos > Contas a pagar tem o filtro Empresa e pessoal / Só da empresa / Só pessoais, e a Previsão separa os dois.
+
+## Limites do mês da empresa (25/12, cache v36, Rota 43)
+- Definidos pelo Denison: **almoço R$ 300** (categoria `Alimentação`), **gasolina R$ 800** (`Combustível`), **manutenção do carro R$ 500**. O pró-labore (despesas de casa) baixou de R$ 4.000 para **R$ 3.000**.
+- Ficam em `config.financeiro.limites` (`{categoria: valor}`) e `config.financeiro.prolabore`. Muda-se no CRM em "Alterar limites" (`dlgLimites`) e "Alterar limite".
+- É estimativa: avisa quando passa, não bloqueia. Só o que foi pago no mês conta; o CRM mostra à parte o que falta pagar. A Rota mostra as barras no quadro "Lançar saída de dinheiro" (`#limEmp` e `#retInfo`, função `retiradas()`), no mês do dia escolhido. O abastecimento do quadro do km conta na gasolina.

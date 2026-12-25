@@ -90,7 +90,7 @@ fin.push(...[1,2,3].map(k=>({id:'pd'+k,tipo:'pagar',descricao:'Pedido ao fornece
 fin.push({id:'g4',tipo:'pagar',descricao:'Taxas da maquininha',categoria:'Taxas da maquininha',valor:45,vencimento:ago(2)},{id:'g5',tipo:'pagar',descricao:'Retirada para casa · Contas fixas da casa · conta de luz e farmácia',categoria:'Pró-labore',valor:150,vencimento:ago(1),pago_em:ago(1),valor_pago:150});
 const compras=[{id:'nf1',distribuidor_id:'d1',fornecedor_nome:'Distribuidora Doce Sergipe',numero:'1842',serie:'1',entrada:ago(3),emissao:ago(4),origem:'xml',valor_produtos:780,frete:20,desconto:0,icms:93.6,icms_st:42,ipi:0,total:842,itens:[{n:1,produto_id:'p1',descricao:'PIRULITO POP CX 6X50UN',codigo_forn:'PP50',ncm:'17049020',unidade_nf:'CX',qtd_nf:5,fator:6,qtd:30,valor_total:420,icms:50.4,icms_st:24,ipi:0,custo_unit:15.13,entrou:true},{n:2,produto_id:'p2',descricao:'BALA GOMA 1KG',codigo_forn:'BG1',unidade_nf:'PCT',qtd_nf:20,fator:1,qtd:20,valor_total:360,icms:43.2,icms_st:18,ipi:0,custo_unit:19.4,entrou:true}]}];
 fin.push({id:'g6',tipo:'pagar',descricao:'Nota nº 1842 · Distribuidora Doce Sergipe',categoria:'Compra de mercadoria',distribuidor_id:'d1',parcela:'1/1',valor:842,vencimento:ago(-25),obs:'compra:nf1'});
-return {cli,pro,dist,prod,ped,fin,tar,int:[],vis,contas,transf,itens,meta:{padrao:2500},fincfg:{margem_media:30},compras,ccfg:{},avar:{
+return {cli,pro,dist,prod,ped,fin,tar,int:[],vis,contas,transf,itens,meta:{padrao:2500},fincfg:{margem_media:30,prolabore:{valor:3000},limites:{'Alimentação':300,'Combustível':800,'Manutenção do carro':500}},compras,ccfg:{},avar:{
   a1:{p:'p1',q:2,un:'emb',te:2,cu:15.13,v:30.26,em:ago(0),mot:'Quebrado ou amassado',compra:'nf1',d:'d1',st:'pend'},
   a2:{p:'p2',q:3,un:'emb',te:0,cu:19.4,v:58.2,em:ago(0),mot:'Embalagem aberta ou rasgada',obs:'Caixa de baixo',compra:'nf1',d:'d1',st:'desconto',res:{em:ago(0),desc:40}}}};
 }
@@ -417,6 +417,24 @@ const saiTec=f=>/^(estoque-pedido:|compra:)/.test(String((f&&f.obs)||''));
 const saiPes=f=>RETIR.includes(f.categoria);
 const saiVal=f=>+(f.pago_em?(f.valor_pago??f.valor):f.valor)||0;
 const saiTxt=f=>saiPes(f)?(retTxt(f)||retMot(f)):String(f.descricao||f.categoria||'Despesa');
+// Limites mensais da empresa por tipo de despesa (config.financeiro.limites = {categoria: valor})
+const LIM_NOME={'Alimentação':'Almoço','Combustível':'Gasolina','Manutenção do carro':'Manutenção do carro'};
+const limites=()=>Object.entries(finCfg().limites||{}).filter(([,v])=>+v>0);
+function barLimites(ym){
+  const l=limites();if(!l.length)return`<div style="margin:12px 0 0"><button class="btn sm" id="fnLims">Definir limites do mês</button></div>`;
+  const doMes=S.fin.filter(f=>f.tipo==='pagar'&&String(f.pago_em||f.vencimento).startsWith(ym));let tL=0,tU=0,tR=0;
+  const h=l.map(([c,v])=>{const L0=+v,x=doMes.filter(f=>f.categoria===c),us=x.filter(f=>f.pago_em).reduce((s,f)=>s+saiVal(f),0),fal=x.filter(aberto).reduce((s,f)=>s+saiVal(f),0),r=L0-us;tL+=L0;tU+=us;tR+=Math.max(0,r);const p=Math.min(100,us/L0*100);
+    return`<div style="margin:10px 0" data-lim="${esc(c)}"><div class="row sp"><b>${esc(LIM_NOME[c]||c)}</b><span class="${r<0?'down':''}">${r>=0?'restam '+brl(r):brl(-r)+' acima do limite'}</span></div><div style="height:10px;border-radius:6px;background:rgba(147,163,196,.18);overflow:hidden;margin:4px 0"><i style="display:block;height:100%;width:${p}%;background:${r<0?'var(--bad)':p>80?'var(--gold)':'var(--ok)'}"></i></div><div class="sub">${brl(us)} gasto de ${brl(L0)}${fal>0?' · mais '+brl(fal)+' a pagar':''}</div></div>`}).join('');
+  return`<div style="margin:12px 0 0" id="limEmp"><p style="margin:0"><b>Limites de ${MES[+ym.slice(5)-1]}</b></p>${h}<p class="sub" style="margin:8px 0">Somando: ${brl(tU)} gasto de ${brl(tL)} estimado. Ainda podem sair ${brl(tR)}.</p><button class="btn sm" id="fnLims">Alterar limites</button></div>`;
+}
+function dlgLimites(){
+  const at=finCfg().limites||{},cs=CAT_PAGAR.filter(c=>c!=='Compra de mercadoria'&&!RETIR.includes(c)).sort((a,b)=>(at[b]>0)-(at[a]>0));
+  abrirDlg(`${cab('Limites do mês da empresa','Quanto se espera gastar por mês com cada tipo de despesa')}<form class="in" id="fLs"><div class="f2">${cs.map((c,i)=>`<div><label for="ls${i}">${esc(LIM_NOME[c]||c)} (R$)</label><input id="ls${i}" inputmode="decimal" value="${at[c]>0?String(at[c]).replace('.',','):''}" placeholder="sem limite"></div>`).join('')}</div>
+    <p class="note">É uma estimativa: o sistema avisa quando passa, mas não impede de lançar. No dia 1º o contador recomeça. Deixe em branco para não ter limite.</p>
+    <div class="row sp" style="margin-top:14px"><span></span><div class="row"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Salvar</button></div></div></form>`);
+  $('fLs').onsubmit=async e=>{e.preventDefault();const o={};cs.forEach((c,i)=>{const v=numIn(val('ls'+i).replace(/\.(?=\d{3}(\D|$))/g,''));if(v>0)o[c]=v});
+    try{await salvar(`insert into config(id,data) values ('financeiro',${J({limites:o})}) on conflict (id) do update set data=coalesce(config.data,'{}'::jsonb)||excluded.data`,['fincfg'],'Limites salvos');fechar()}catch(x){}};
+}
 function boxSaidas(P,pes){
   const h=hoje(),ym=h.slice(0,7),som=l=>l.reduce((s,f)=>s+saiVal(f),0);
   const t=S.fin.filter(f=>f.tipo==='pagar'&&saiPes(f)===pes);
@@ -424,7 +442,7 @@ function boxSaidas(P,pes){
   const pg=t.filter(f=>f.pago_em&&noPer(f.pago_em,P)).sort((a,b)=>String(b.pago_em).localeCompare(String(a.pago_em)));
   const vc=ab.filter(vencido);
   const li=f=>`<li><span>${fd(f.pago_em||f.vencimento)}</span><span>${esc(saiTxt(f))}${f.parcela?' · '+esc(f.parcela):''}<div class="sub">${esc([pes?retMot(f):f.categoria,f.forma,(contaPor(f.conta_id)||{}).nome].filter(Boolean).join(' · '))}</div>${f.pago_em?'':vencido(f)?'<span class="tag bad">vencida</span>':f.vencimento===h?'<span class="tag bad">vence hoje</span>':'<span class="tag">a pagar</span>'}</span><span class="n">${brl(saiVal(f))}<div style="margin-top:4px">${f.pago_em?'':`<button class="btn sm" data-fb="${esc(f.id)}">Paguei</button> `}<button class="btn sm" data-fe="${esc(f.id)}">Editar</button></div></span></li>`;
-  let lim='';
+  let lim=pes?'':barLimites(ym);
   if(pes){const L0=+prolab().valor||0,us=som(retiradasMes(ym)),fal=som(t.filter(f=>aberto(f)&&String(f.vencimento)<=ym+'-31')),resta=L0-us,pct=L0>0?Math.min(100,us/L0*100):0,r=resultado(ym+'-01',diaMes(ym,31));
     lim=`<div style="margin:12px 0 0">${L0>0?`<p style="margin:0 0 4px">Limite de ${MES[+ym.slice(5)-1]}: <b class="${resta<0?'down':''}">${resta>=0?brl(resta)+' ainda pode sair':brl(-resta)+' acima do limite'}</b></p><div style="height:10px;border-radius:6px;background:rgba(147,163,196,.18);overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:${resta<0?'var(--bad)':pct>80?'var(--gold)':'var(--ok)'}"></i></div><p class="sub" style="margin:4px 0 0">${brl(us)} retirado de ${brl(L0)}${fal>0?'. Com '+brl(fal)+' ainda a pagar, '+(resta-fal>=0?'sobram '+brl(resta-fal):'passa '+brl(fal-resta)+' do limite'):''}.</p>`:`<p class="sub" style="margin:0">Sem limite mensal definido.</p>`}
     ${r.ok&&us>0&&r.ll<us?`<p class="down" style="margin:6px 0 0">Este mês já saiu ${brl(us-r.ll)} a mais que o lucro até agora (${brl(r.ll)}).</p>`:''}
@@ -432,9 +450,9 @@ function boxSaidas(P,pes){
   return`<div class="box" id="${pes?'bxPes':'bxEmp'}"><div class="row sp"><h3 style="margin:0">${pes?'Contas pessoais (pró-labore)':'Despesas da empresa'}</h3><button class="btn sm pri" data-nova="${pes?'pes':'emp'}">${pes?'Lançar pessoal':'Lançar despesa'}</button></div>
   <p class="sub" style="margin:4px 0 0">${pes?'Dinheiro da empresa usado para a casa. Não é despesa da empresa: sai do lucro.':'Dinheiro da empresa usado para pagar coisas da empresa.'}</p>
   <div class="kpis" style="margin:10px 0;grid-template-columns:repeat(2,minmax(0,1fr))"><div><span>Já pago</span><b>${brl(som(pg))}</b><em>${esc(P.lb)}</em></div><div><span>Ainda vai pagar</span><b class="${vc.length?'down':''}">${brl(som(ab))}</b><em>${vc.length?brl(som(vc))+' já venceu':ab.length+' conta(s)'}</em></div></div>
+  ${lim}<div style="height:12px"></div>
   ${ab.length?`<ul class="tl">${ab.map(li).join('')}</ul>`:'<p class="sub">Nada a pagar neste período.</p>'}
-  ${pg.length?`<details style="margin-top:8px"${ab.length?'':' open'}><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center"><b>Já pagas (${pg.length})</b></summary><ul class="tl">${pg.map(li).join('')}</ul></details>`:''}
-  ${lim}</div>`;
+  ${pg.length?`<details style="margin-top:8px"${ab.length?'':' open'}><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center"><b>Já pagas (${pg.length})</b></summary><ul class="tl">${pg.map(li).join('')}</ul></details>`:''}</div>`;
 }
 // Lançar ou editar uma saída: da empresa ou pessoal, paga ou a pagar.
 function dlgSaida(f,pes0){
@@ -514,7 +532,7 @@ function dlgRelRet(){
 function dlgLimite(){
   const pl=prolab();
   abrirDlg(`${cab('Limite mensal para a casa','Quanto pode sair da empresa por mês para as despesas da casa')}<form class="in" id="fLm">
-    <label for="lmV">Valor por mês (R$)</label><input id="lmV" inputmode="decimal" value="${pl.valor!=null?String(pl.valor).replace('.',','):''}" placeholder="Ex.: 4.000">
+    <label for="lmV">Valor por mês (R$)</label><input id="lmV" inputmode="decimal" value="${pl.valor!=null?String(pl.valor).replace('.',','):''}" placeholder="Ex.: 3.000">
     <p class="note">Some as contas da casa (água, luz, internet), o mercado e uma folga para imprevistos. Vale para todos os meses, até ser alterado. Cada retirada registrada desconta deste valor, e no dia 1º o contador volta ao valor cheio.</p>
     <div class="row sp" style="margin-top:14px">${pl.valor!=null?'<button type="button" class="btn" id="lmDel">Tirar limite</button>':'<span></span>'}<div class="row"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Salvar</button></div></div></form>`);
   const grava=async v=>{try{await salvar(`insert into config(id,data) values ('financeiro',${J({prolabore:{valor:v}})}) on conflict (id) do update set data=coalesce(config.data,'{}'::jsonb)||excluded.data`,['fincfg'],v==null?'Limite retirado':'Limite mensal para a casa: '+brl(v));fechar()}catch(x){}};
@@ -1148,7 +1166,7 @@ function vFin(){
   onChips('fnT',v=>{fFinT=v;vFin()});if($('fnD'))onChips('fnD',v=>{fFinD=v;vFin()});onChips('fnS',v=>{fFinS=v;vFin()});
   bindPerFin();
   $('v-fin').querySelectorAll('#fnPer [data-p]').forEach(b=>b.onclick=()=>{dP=b.dataset.p;vFin()});$('v-fin').querySelectorAll('[data-mg]').forEach(b=>b.onclick=dlgMargem);$('v-fin').querySelectorAll('[data-irp]').forEach(b=>b.onclick=()=>irPara('produtos'));
-  $('fnPag').onclick=()=>dlgSaida(null,false);$('v-fin').querySelectorAll('[data-nova]').forEach(b=>b.onclick=()=>dlgSaida(null,b.dataset.nova==='pes'));$('fnRec').onclick=()=>dlgFin(null,'receber');$('fnTr').onclick=()=>dlgTransf();$('fnContas').onclick=()=>dlgContas();$('fnCob').onclick=()=>irPara('cobr');$('fnRetRel').onclick=dlgRelRet;$('fnLim').onclick=dlgLimite;boxSite();
+  $('fnPag').onclick=()=>dlgSaida(null,false);$('v-fin').querySelectorAll('[data-nova]').forEach(b=>b.onclick=()=>dlgSaida(null,b.dataset.nova==='pes'));$('fnRec').onclick=()=>dlgFin(null,'receber');$('fnTr').onclick=()=>dlgTransf();$('fnContas').onclick=()=>dlgContas();$('fnCob').onclick=()=>irPara('cobr');$('fnRetRel').onclick=dlgRelRet;$('fnLim').onclick=dlgLimite;$('fnLims').onclick=dlgLimites;boxSite();
   $('v-fin').querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>dlgBaixa(S.fin.find(f=>f.id===b.dataset.fb)));
   $('v-fin').querySelectorAll('[data-fe]').forEach(b=>b.onclick=()=>{const f=S.fin.find(f=>f.id===b.dataset.fe);if(f)f.tipo==='pagar'?dlgSaida(f):dlgFin(f)});
   $('v-fin').querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>dlgSaldo(contaPor(b.dataset.cs)));
