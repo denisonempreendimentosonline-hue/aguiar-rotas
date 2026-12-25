@@ -127,9 +127,9 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - "Para emitir" e "Falta enviar" continuam em cartões, porque são tarefas.
 
 ## Roteiro por zona, de 15 em 15 dias (Rota 36 e CRM v31, 25/12)
-- Pedido do Denison: uma semana na **Zona Sul**, a outra na **Zona Norte e Centro**, a partir de **segunda, 04/01/2027**. Até lá vale o roteiro antigo (`geral.regioes`).
-- Fica em `config geral.roteiro` = `{inicio, semanas: 4, regioes}` (cópia em `docs/roteiro.json`). Cada região tem `dia`, `zona` e `semanas` do ciclo: 1 e 3 = Zona Sul, 2 e 4 = Zona Norte e Centro. `alt` são cidades que só entram em parte das semanas. Mudar o roteiro = mudar esse JSON (mesclando); não precisa mexer no código. **Não mudar `inicio`**: a semana do ciclo é contada a partir dele.
-- Zona Sul: Seg Luzia/Médici/Inácio Barbosa/Jardins; **Ter BR Sul** (Sobrado, São Cristóvão, Itaporanga e, alternando, **Lagarto** na semana 1 e **Estância**/Santa Luzia/Cristinápolis na 3, ou seja, de 30 em 30 dias); Qua Farolândia/Santa Maria/17 de Março/Aeroporto/Aruana; Qui Orlando Dantas/São Conrado/Augusto Franco; Sex Ponto Novo/Castelo Branco/Suíça/Jabotiana/Sol Nascente.
+- Pedido do Denison: uma semana na **Zona Sul**, a outra na **Zona Norte e Centro**, a partir de **segunda, 28/12/2026** (era 04/01; antecipado em 25/12 a pedido do Denison). Antes disso vale o roteiro antigo (`geral.regioes`). A semana de 28/12 é Zona Norte e Centro, para 04/01 continuar Zona Sul, como está nos posts, que ficaram como estavam. Cópia do anterior: `config` id `backup-roteiro-inicio-0401`.
+- Fica em `config geral.roteiro` = `{inicio, semanas: 4, regioes}` (cópia em `docs/roteiro.json`). Cada região tem `dia`, `zona` e `semanas` do ciclo: 1 e 3 = Zona Norte e Centro, 2 e 4 = Zona Sul (semana 1 = 28/12). `alt` são cidades que só entram em parte das semanas. Mudar o roteiro = mudar esse JSON (mesclando); não precisa mexer no código. **Não mudar `inicio`**: a semana do ciclo é contada a partir dele.
+- Zona Sul: Seg Luzia/Médici/Inácio Barbosa/Jardins; **Ter BR Sul** (Sobrado, São Cristóvão, Itaporanga e, alternando, **Lagarto** na semana 2 (05/01) e **Estância**/Santa Luzia/Cristinápolis na 4 (19/01), ou seja, de 30 em 30 dias); Qua Farolândia/Santa Maria/17 de Março/Aeroporto/Aruana; Qui Orlando Dantas/São Conrado/Augusto Franco; Sex Ponto Novo/Castelo Branco/Suíça/Jabotiana/Sol Nascente.
 - Zona Norte e Centro: Seg América/Novo Paraíso; Ter Siqueira/Getúlio Vargas/Cirurgia; Qua Bugio/Olaria/Veneza/Albano Franco/Socorro; Qui Santos Dumont/Palestina/Cidade Nova; Sex Centro/São José/Santo Antônio/Industrial/18 do Forte.
 - Itabaiana, Laranjeiras e o Interior Norte ficam em "Interior sem dia fixo" (só por "Trocar região" ou "Incluir um cliente").
 - Rota: quadro "Semana da Zona…" (`boxSemana()`) com as próximas 4 semanas. `regioes()` depende da data escolhida (`regioesEm(iso)`); `noDia(c,d,iso)` e `regDoDia(d)` usam a semana do ciclo.
@@ -137,5 +137,10 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Sobrado é de Socorro, mas o cliente está cadastrado com cidade Aracaju: é assim que ele cai na terça da BR. Se trocar a cidade para Socorro, ele vai para a quarta.
 - **Loja e robô do WhatsApp:** `loja_entrega` e `loja_proxima_entrega` calculavam a entrega como rota semanal. A versão nova está em `supabase/migrations/20261225_roteiro_zonas.sql` (testada com rollback em 25/12), **aplicada em 25/12 com o OK do Denison**, junto com a função `whatsapp` v10. O site já aceita as duas respostas. Junto, publicar a função `whatsapp` (código já ajustado).
 
-## Versão 37 (25/12): só varejo
+## Trocar a ordem das paradas na lista (Rota 37, 25/12)
+- Pedido do Denison: o Vlamir muda a ordem direto na lista, sem entrar em "Personalizar". Botão **⇅** (`.grip`, `data-mv`) embaixo do número de cada parada que falta: segurar e arrastar, ou tocar e escolher o lugar (`dOrd`: próxima, por último ou antes/depois de alguém).
+- Grava em `rotas[data].ordem` (o mesmo de sempre), então vale **só para aquela data**; o Google Maps e a "próxima" seguem a ordem nova. "Voltar para a ordem do app" desfaz sem mexer em quem foi incluído ou tirado.
+- Durante o arraste, `render()` não redesenha (`arr`/`arrRender`) e quem muda de lugar no HTML são as outras paradas: mover a arrastada faz o celular soltar o toque.
+
+## Versão 38 (25/12): só varejo
 - `precoPara()` devolve sempre o preço de varejo, em qualquer quantidade, mesmo com produtos antigos guardados no celular.

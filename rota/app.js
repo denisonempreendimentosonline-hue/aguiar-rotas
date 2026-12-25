@@ -168,6 +168,7 @@ async function setData(iso){
   if(passado())toast('Agora você está preenchendo a '+rotuloData()+'.',5000);
 }
 function render(){
+  if(arr){arrRender=true;return}
   renderDias();$('regbox').innerHTML=ctlData();$('rdata').innerHTML=ctlData();
   const{sem,start,fora}=rotaDoDia();renderCtl(fora);
   const km=kmPlano(start),litros=km/(+cfg.consumo||10),custo=litros*(+cfg.preco||0);
@@ -182,15 +183,16 @@ function render(){
   if(!passado())regioes().filter(r=>r.tipo==='interior'&&!r.semDia).forEach(r=>{const u=ultRegiao(r),du=diasAte(u);if(u&&du>=(+r.cada||15)&&clientes.some(c=>ativo(c)&&regiaoDe(c)===r))w+=`<div class="warn">Rota <b>${esc(r.nome)}</b>: última visita há ${du} dias. Para fazer hoje, toque em "Trocar região".</div>`});
   $('rwarn').innerHTML=w;
   renderEstoque();renderProspBox();renderIncBox();
+  $('ordHint').innerHTML=!editRota&&pendIds().length>1?`<p class="note" style="margin:10px 0 6px">Para mudar a ordem, <b>segure o botão ⇅ e arraste</b>, ou só toque nele para escolher o lugar.</p>${custom().ordem?'<button class="btn" id="bOrdApp" style="margin-bottom:8px">Voltar para a ordem do app</button>':''}`:'';
   renderGps();
   const nx=proxima();
   $('stops').innerHTML=ordem.length?ordem.map((c,i)=>{
     const r=dia.res[c.id],tel=String(c.tel||'').replace(/\D/g,'').replace(/^0/,''),isNx=nx&&c.id===nx.id;
-    if(c._p)return `<li class="stop prosp${r?' done':isNx?' next':''}"><div class="num">${i+1}</div><div><div class="pbadge">Prospecção · ainda não é cliente</div><div class="nm">${esc(c.nome)} <span class="tag g">${esc(c.tipo||'Comércio')}</span>${isNx?' <span class="tag g">próxima</span>':''}</div><div class="sub">${esc([c.end,c.bairro].filter(Boolean).join(' · '))}</div><div>${r?`<span class="tag ok">${esc(PST[r.s]||'Visitado')} · ${esc(r.h)}</span>`:''}</div>${editRota&&!r?`<div class="acts"><button class="btn" data-up="${esc(c.id)}">▲ Subir</button><button class="btn" data-down="${esc(c.id)}">▼ Descer</button><button class="btn" data-fora="${esc(c.id)}">Tirar desta rota</button></div>`:''}<div class="acts"${editRota?' hidden':''}>${r?`${r.r==='venda'?`<button class="btn" data-imp="${esc(c.id)}">Imprimir pedido</button>`:''}<button class="btn" data-undo="${esc(c.id)}">Desfazer</button>`:`<button class="btn${isNx?' pri':''}" data-pv="${esc(c.id)}">Cheguei</button>`}<a class="btn dark" href="${wazeUrl(c)}" target="_blank" rel="noopener">Waze</a><a class="btn" href="${gmapsUrl(c)}" target="_blank" rel="noopener">Maps</a>${tel?`<a class="btn" href="https://wa.me/${tel.length<=11?'55'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div></div></li>`;
+    if(c._p)return `<li data-sid="${r?'':esc(c.id)}" class="stop prosp${r?' done':isNx?' next':''}">${numPar(c,i,r)}<div><div class="pbadge">Prospecção · ainda não é cliente</div><div class="nm">${esc(c.nome)} <span class="tag g">${esc(c.tipo||'Comércio')}</span>${isNx?' <span class="tag g">próxima</span>':''}</div><div class="sub">${esc([c.end,c.bairro].filter(Boolean).join(' · '))}</div><div>${r?`<span class="tag ok">${esc(PST[r.s]||'Visitado')} · ${esc(r.h)}</span>`:''}</div>${editRota&&!r?`<div class="acts"><button class="btn" data-up="${esc(c.id)}">▲ Subir</button><button class="btn" data-down="${esc(c.id)}">▼ Descer</button><button class="btn" data-fora="${esc(c.id)}">Tirar desta rota</button></div>`:''}<div class="acts"${editRota?' hidden':''}>${r?`${r.r==='venda'?`<button class="btn" data-imp="${esc(c.id)}">Imprimir pedido</button>`:''}<button class="btn" data-undo="${esc(c.id)}">Desfazer</button>`:`<button class="btn${isNx?' pri':''}" data-pv="${esc(c.id)}">Cheguei</button>`}<a class="btn dark" href="${wazeUrl(c)}" target="_blank" rel="noopener">Waze</a><a class="btn" href="${gmapsUrl(c)}" target="_blank" rel="noopener">Maps</a>${tel?`<a class="btn" href="https://wa.me/${tel.length<=11?'55'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div></div></li>`;
     const dsc=diasDesde(c.ultVenda);
     const ep=entPend(c.id),dv=devido(c.id);const tags=(dv>0?`<span class="tag" style="border-color:var(--gold);color:var(--gold)">em aberto ${brl(dv)}</span>`:'')+(ep?`<span class="tag" style="border-color:var(--blue);color:var(--blue)">levar pedido ${ep.numero} do site (já pago)</span>`:'')+(c.aprox?'<span class="tag">local aproximado</span>':'')+(dsc!=null&&dsc>=60?`<span class="tag g">${dsc} dias sem comprar</span>`:'');
     const res=r?`<span class="tag ${r.r==='venda'?'ok':'no'}">${esc(RES[r.r])}${r.v?' · '+brl(r.v):''}${r.f?' · '+esc(FNOME[r.f]||r.f):''} · ${esc(r.h)}</span>`:'';
-    return `<li class="stop${r?' done'+(r.r==='venda'?'':' miss'):isNx?' next':''}"><div class="num">${i+1}</div><div><div class="nm">${esc(c.nome)}${isNx?' <span class="tag g">próxima</span>':''}</div><div class="sub">${esc([c.end,c.bairro,c.cidade&&c.cidade!=='Aracaju'?c.cidade:''].filter(Boolean).join(' · '))}${c.obs?'<br>'+esc(c.obs):''}</div><div>${res}${tags}</div>${editRota&&!r?`<div class="acts"><button class="btn" data-up="${esc(c.id)}" aria-label="Subir">▲ Subir</button><button class="btn" data-down="${esc(c.id)}" aria-label="Descer">▼ Descer</button><button class="btn" data-fora="${esc(c.id)}">Tirar desta rota</button></div>`:''}<div class="acts"${editRota?' hidden':''}>${r?`${r.r==='venda'?`<button class="btn" data-imp="${esc(c.id)}">Imprimir pedido</button>`:''}<button class="btn" data-undo="${esc(c.id)}">Desfazer</button>`:`<button class="btn${isNx?' pri':''}" data-arr="${esc(c.id)}">Cheguei</button>`}<a class="btn dark" href="${wazeUrl(c)}" target="_blank" rel="noopener">Waze</a><a class="btn" href="${gmapsUrl(c)}" target="_blank" rel="noopener">Maps</a>${tel?`<a class="btn" href="https://wa.me/${tel.length<=11?'55'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="btn" data-ed="${esc(c.id)}">Editar</button></div></div></li>`}).join(''):`<li class="empty">Nenhum cliente ativo marcado para ${DN[diaSem].toLowerCase()}. Marque os dias de visita na ficha de cada cliente.</li>`;
+    return `<li data-sid="${r?'':esc(c.id)}" class="stop${r?' done'+(r.r==='venda'?'':' miss'):isNx?' next':''}">${numPar(c,i,r)}<div><div class="nm">${esc(c.nome)}${isNx?' <span class="tag g">próxima</span>':''}</div><div class="sub">${esc([c.end,c.bairro,c.cidade&&c.cidade!=='Aracaju'?c.cidade:''].filter(Boolean).join(' · '))}${c.obs?'<br>'+esc(c.obs):''}</div><div>${res}${tags}</div>${editRota&&!r?`<div class="acts"><button class="btn" data-up="${esc(c.id)}" aria-label="Subir">▲ Subir</button><button class="btn" data-down="${esc(c.id)}" aria-label="Descer">▼ Descer</button><button class="btn" data-fora="${esc(c.id)}">Tirar desta rota</button></div>`:''}<div class="acts"${editRota?' hidden':''}>${r?`${r.r==='venda'?`<button class="btn" data-imp="${esc(c.id)}">Imprimir pedido</button>`:''}<button class="btn" data-undo="${esc(c.id)}">Desfazer</button>`:`<button class="btn${isNx?' pri':''}" data-arr="${esc(c.id)}">Cheguei</button>`}<a class="btn dark" href="${wazeUrl(c)}" target="_blank" rel="noopener">Waze</a><a class="btn" href="${gmapsUrl(c)}" target="_blank" rel="noopener">Maps</a>${tel?`<a class="btn" href="https://wa.me/${tel.length<=11?'55'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="btn" data-ed="${esc(c.id)}">Editar</button></div></div></li>`}).join(''):`<li class="empty">Nenhum cliente ativo marcado para ${DN[diaSem].toLowerCase()}. Marque os dias de visita na ficha de cada cliente.</li>`;
   const pts=ordem.filter(c=>hasLoc(c)&&!dia.res[c.id]),f=p=>p===cfg||p===pos?p.lat+','+p.lng:dest(p);let gm='';
   if(pts.length){const o=pos&&isHojeSel()?pos:start;const all=o?[o,...pts]:pts.slice();if(start&&cfg.volta)all.push(start);let parts=[],i=0;while(i<all.length-1){const ch=all.slice(i,i+10);parts.push(ch);i+=ch.length-1}
     gm=parts.map((p,k)=>{const a=p[0],d=p[p.length-1],wp=p.slice(1,-1).map(f).join('%7C');return `<a class="btn pri" href="https://www.google.com/maps/dir/?api=1&origin=${f(a)}&destination=${f(d)}${wp?'&waypoints='+wp:''}&travelmode=driving" target="_blank" rel="noopener">${parts.length>1?'Trecho '+(k+1)+' no Google Maps':'Rota inteira no Google Maps'}</a>`}).join('')}
@@ -362,6 +364,49 @@ document.addEventListener('click',e=>{
 });
 $('days').addEventListener('click',()=>{editRota=false},true);
 
+
+// ---------- trocar a ordem das paradas direto na lista (versão 37): arrastar pelo ⇅ ou tocar e escolher o lugar
+const numPar=(c,i,r)=>`<div class="numc"><div class="num">${i+1}</div>${r||editRota||ordem.length<2?'':`<button class="btn grip" data-mv="${esc(c.id)}" aria-label="Mudar a ordem de ${esc(c.nome)}">⇅</button>`}</div>`;
+const pendLis=()=>[...$('stops').querySelectorAll('li[data-sid]')].filter(l=>l.dataset.sid);
+function moveOrdem(id,pos){const ids=pendIds(),i=ids.indexOf(id);if(i<0)return;ids.splice(i,1);ids.splice(Math.max(0,Math.min(pos,ids.length)),0,id);
+  mudaRota(cu=>{cu.ordem=ids});
+  const c=ordem.find(x=>x.id===id);toast(`<b>${esc(c.nome)}</b> agora é a parada ${ordem.indexOf(c)+1}.`)}
+// Durante o arraste a lista encolhe (só os nomes) e a tela não é redesenhada; quem anda no HTML são as outras paradas, nunca a arrastada (senão o celular solta o dedo).
+let arr=null,arrRender=false,arrFim=0;
+$('stops').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-mv]');if(!g||arr||(e.button||0)>0)return;
+  const li=g.closest('li');arr={id:g.dataset.mv,li,pid:e.pointerId,y0:e.clientY,y:e.clientY,on:false}});
+function arrPasso(){
+  if(!arr||!arr.on)return;const li=arr.li,bot=innerHeight;
+  const v=arr.y<110?-(110-arr.y)/7:arr.y>bot-110?(arr.y-bot+110)/7:0;if(v)scrollBy(0,v);
+  li.style.transform='';const alvo=arr.y-arr.pega;let top=li.getBoundingClientRect().top;
+  for(;;){const l=pendLis(),i=l.indexOf(li),a=l[i-1],b=l[i+1];
+    if(a&&alvo<a.getBoundingClientRect().top+a.offsetHeight/2)li.after(a);
+    else if(b&&alvo+li.offsetHeight>b.getBoundingClientRect().top+b.offsetHeight/2&&alvo>top)li.before(b);
+    else break;top=li.getBoundingClientRect().top}
+  li.style.transform=`translateY(${alvo-top}px)`;
+  const feitas=ordem.length-pendLis().length;pendLis().forEach((l,i)=>{l.querySelector('.num').textContent=feitas+i+1});
+  arr.raf=requestAnimationFrame(arrPasso)}
+document.addEventListener('pointermove',e=>{if(!arr||e.pointerId!==arr.pid)return;arr.y=e.clientY;
+  if(!arr.on&&Math.abs(arr.y-arr.y0)>8){const t=arr.li.getBoundingClientRect().top;arr.on=true;$('stops').classList.add('ordenando');arr.li.classList.add('arrasta');
+    scrollBy(0,arr.li.getBoundingClientRect().top-t);arr.pega=Math.min(arr.y0-t,arr.li.offsetHeight-6);arrPasso()}
+  if(arr.on)e.preventDefault()},{passive:false});
+function arrSolta(e,vale){if(!arr||e.pointerId!==arr.pid)return;const a=arr;cancelAnimationFrame(a.raf);
+  if(!a.on){arr=null;if(arrRender){arrRender=false;setTimeout(render,0)}return}
+  const pos=pendLis().indexOf(a.li),muda=vale&&pos!==pendIds().indexOf(a.id);
+  arr=null;arrRender=false;arrFim=Date.now();$('stops').classList.remove('ordenando');
+  if(muda)moveOrdem(a.id,pos);else render();
+  const li=pendLis().find(l=>l.dataset.sid===a.id);if(li){li.scrollIntoView({block:'center'});li.classList.add('flash');setTimeout(()=>li.classList.remove('flash'),2600)}}
+document.addEventListener('pointerup',e=>arrSolta(e,true));
+document.addEventListener('pointercancel',e=>arrSolta(e,false));
+let ordId='';
+$('stops').addEventListener('click',e=>{const g=e.target.closest('[data-mv]');if(!g||Date.now()-arrFim<400)return;
+  ordId=g.dataset.mv;const ids=pendIds(),i=ids.indexOf(ordId),c=ordem.find(x=>x.id===ordId),fe=ordem.length-ids.length;if(!c)return;
+  $('ordTit').textContent=c.nome;$('ordSub').textContent=`Agora é a parada ${fe+i+1} de ${ordem.length}. Toque no lugar em que você quer passar nele:`;
+  $('ordOps').innerHTML=(i>0?'<button class="btn pri" data-ordp="0">Ser a próxima parada</button>':'')+(i<ids.length-1?`<button class="btn" data-ordp="${ids.length-1}">Deixar por último</button>`:'')+
+    ids.map((x,k)=>{if(k===i)return'';const o=ordem.find(q=>q.id===x);return`<button class="btn ordl" data-ordp="${k}"><b>${fe+k+1}</b> ${k<i?'antes':'depois'} de ${esc(o.nome)}</button>`}).join('');
+  $('dOrd').showModal()});
+$('dOrd').addEventListener('click',e=>{const b=e.target.closest('[data-ordp]');if(b){$('dOrd').close();moveOrdem(ordId,+b.dataset.ordp)}else if(e.target.id==='ordCan'||e.target===$('dOrd'))$('dOrd').close()});
+$('ordHint').addEventListener('click',e=>{if(e.target.id==='bOrdApp'){mudaRota(cu=>{delete cu.ordem});toast('A lista voltou para a ordem do app.')}});
 
 // ---------- incluir um cliente de outra rota no dia (fácil, sem entrar em "Personalizar")
 const naRotaHoje=id=>!passado()&&new Date().getDay()===diaSem&&ordem.some(c=>c.id===id);
@@ -1211,7 +1256,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 37';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 38';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
