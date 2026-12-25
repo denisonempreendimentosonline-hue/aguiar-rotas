@@ -3,8 +3,49 @@
   "rodadas": [
     {
       "data": "2026-12-25",
-      "resumo": "Melhor aposta: torresmo pronto em pacote, para bar e mercadinho. Existe em Minas, no Paraná e em quatro estados do Nordeste. Em Sergipe não achei fábrica nem distribuidor.",
+      "resumo": "Duas apostas: chips de banana e de macaxeira, que poucos vendem em Aracaju e têm fábrica na Bahia, e torresmo pronto em pacote, que não achei em Sergipe.",
       "itens": [
+        {
+          "produto": "Chips de banana e de macaxeira, pacote de 80 g",
+          "decisao": "cotar",
+          "fora": "Bahia, São Paulo e Paraná têm várias fábricas. Na Bahia, já entrou em redes de supermercado.",
+          "sergipe": "Escasso. O Procon encontrou em lojas de produtos naturais de Aracaju, de R$ 4,80 a R$ 11,00 cada 100 g. Não achei fábrica nem distribuidor daqui. Falta conferir nos mercadinhos.",
+          "quem": "Mercadinho, padaria, bar, conveniência e pousada",
+          "porque": "Sabor que o sergipano já conhece, em pacote pronto para o balcão, e a fábrica fica no estado vizinho.",
+          "preco": "Na loja da Baiana Chips, caixa com 80 pacotes de 80 g por R$ 338,90, cerca de R$ 4,24 o pacote, sem o frete.",
+          "onde": [
+            {
+              "nome": "Baiana Chips",
+              "local": "Santo Antônio de Jesus, BA",
+              "tel": "(75) 99711-3617",
+              "site": "https://baianachips.stoqui.shop/",
+              "obs": "Banana em 6 sabores e macaxeira em 2. Vende caixa com 40 ou 80 pacotes. Confirmar a cidade: ela veio do Google Maps."
+            },
+            {
+              "nome": "Coopatan (marca Itabaína)",
+              "local": "Presidente Tancredo Neves, BA",
+              "tel": "(73) 98154-9500",
+              "site": "https://coopatan.com.br/doce-de-banana-e-chips-naturais",
+              "obs": "Cooperativa. Faz chips de banana, nego bom e beiju de coco. Pedir tamanho do pacote e preço."
+            }
+          ],
+          "risco": "Validade não informada. É produto que quebra: pedir caixa reforçada e ver como chega.",
+          "passo": "Pedir validade, frete para Aracaju e uma caixa pequena de amostra. Já perguntar o preço para revenda.",
+          "fontes": [
+            {
+              "t": "Tabela da Baiana Chips",
+              "u": "https://baianachips.stoqui.shop/"
+            },
+            {
+              "t": "Preços em Aracaju, Procon (coleta de novembro, ano não informado na página)",
+              "u": "https://www.aracaju.se.gov.br/noticias/107504/procon_aracaju_divulga_pesquisa_comparativa_de_precos_dos_produtos_de_emporios_naturais.html"
+            },
+            {
+              "t": "Coopatan, 25/06/2025",
+              "u": "https://coopatan.com.br/doce-de-banana-e-chips-naturais"
+            }
+          ]
+        },
         {
           "produto": "Torresmo pronto em pacote de 60 g",
           "decisao": "cotar",
@@ -14,16 +55,40 @@
           "porque": "Já vem frito, dura fora da geladeira e acompanha bebida. Uma fabricante do Sul diz que as vendas de pururuca subiram 54% no primeiro semestre de 2026.",
           "preco": "Pacote de 60 g a R$ 7,00 para o consumidor, na loja da fábrica de Minas. Preço de revenda: pedir.",
           "onde": [
-            {"nome": "Torresminho Caseiro", "local": "Minas Gerais", "tel": "(34) 99974-6690", "site": "https://torresminhocaseiro.com.br/", "obs": "Vende para empresas de todos os estados e informa inspeção SISBI, que permite vender em Sergipe. Fardo com 30 pacotes de 60 g."},
-            {"nome": "Torresmo do Sertão", "local": "Paraíba", "tel": "(83) 99393-5625", "site": "https://torresmodosertao.com.br/distribuidora-de-torresmo-nordeste", "obs": "Mais perto, manda amostra e não cobra adesão. O site só cita a inspeção da Paraíba: sem o selo SISBI no rótulo, não pode vender em Sergipe."}
+            {
+              "nome": "Torresminho Caseiro",
+              "local": "Minas Gerais",
+              "tel": "(34) 99974-6690",
+              "site": "https://torresminhocaseiro.com.br/",
+              "obs": "Vende para empresas de todos os estados e informa inspeção SISBI, que permite vender em Sergipe. Fardo com 30 pacotes de 60 g."
+            },
+            {
+              "nome": "Torresmo do Sertão",
+              "local": "Paraíba",
+              "tel": "(83) 99393-5625",
+              "site": "https://torresmodosertao.com.br/distribuidora-de-torresmo-nordeste",
+              "obs": "Mais perto, manda amostra e não cobra adesão. O site só cita a inspeção da Paraíba: sem o selo SISBI no rótulo, não pode vender em Sergipe."
+            }
           ],
           "risco": "É produto de origem animal. Só comprar com selo SISBI ou SIF no rótulo.",
           "passo": "Pedir preço, validade, frete e amostra à fábrica de Minas. À da Paraíba, perguntar primeiro se tem o selo SISBI.",
           "fontes": [
-            {"t": "Torresmo do Sertão, 04/08/2026", "u": "https://torresmodosertao.com.br/distribuidora-de-torresmo-nordeste"},
-            {"t": "Preço do pacote de 60 g", "u": "https://tipicodeminas.com.br/produtos/torresmo-pururuca-60g"},
-            {"t": "Vendas de pururuca, 18/12/2026", "u": "https://www.congressonews.com.br/2026/12/pururuca-ganha-espaco-no-mercado-de.html"},
-            {"t": "Regra do selo SISBI, Ministério da Agricultura", "u": "https://www.gov.br/agricultura/pt-br/assuntos/defesa-agropecuaria/suasa/perguntas-e-respostas-decreto-12-408-2025-e-o-sisbi/perguntas-e-respostas-sisbi"}
+            {
+              "t": "Torresmo do Sertão, 04/08/2026",
+              "u": "https://torresmodosertao.com.br/distribuidora-de-torresmo-nordeste"
+            },
+            {
+              "t": "Preço do pacote de 60 g",
+              "u": "https://tipicodeminas.com.br/produtos/torresmo-pururuca-60g"
+            },
+            {
+              "t": "Vendas de pururuca, 18/12/2026",
+              "u": "https://www.congressonews.com.br/2026/12/pururuca-ganha-espaco-no-mercado-de.html"
+            },
+            {
+              "t": "Regra do selo SISBI, Ministério da Agricultura",
+              "u": "https://www.gov.br/agricultura/pt-br/assuntos/defesa-agropecuaria/suasa/perguntas-e-respostas-decreto-12-408-2025-e-o-sisbi/perguntas-e-respostas-sisbi"
+            }
           ]
         },
         {
@@ -35,20 +100,37 @@
           "porque": "Sabor conhecido do sergipano, em tamanho de lanche barato.",
           "preco": "Não achei. Pedir tabela.",
           "onde": [
-            {"nome": "Pão & Vinho Alimentos", "local": "Gravatá, PE", "tel": "(81) 99236-8014", "site": "https://paoevinhoalimentos.com.br/seja-um-revendedor/", "obs": "Tem cadastro de revendedor."}
+            {
+              "nome": "Pão & Vinho Alimentos",
+              "local": "Gravatá, PE",
+              "tel": "(81) 99236-8014",
+              "site": "https://paoevinhoalimentos.com.br/seja-um-revendedor/",
+              "obs": "Tem cadastro de revendedor."
+            }
           ],
           "risco": "Validade não informada. Se for menor que 60 dias, não serve para uma rota de 15 em 15 dias.",
           "passo": "Perguntar a validade antes do preço.",
           "fontes": [
-            {"t": "Produto, site da fábrica", "u": "http://www.paoevinhoalimentos.com.br/"},
-            {"t": "Bolo de rolo de 400 g no GBarbosa", "u": "https://www.gbarbosa.com.br/bolo-de-rolo-mundo-doce-goiaba-pote-400g-1771081/p"}
+            {
+              "t": "Produto, site da fábrica",
+              "u": "http://www.paoevinhoalimentos.com.br/"
+            },
+            {
+              "t": "Bolo de rolo de 400 g no GBarbosa",
+              "u": "https://www.gbarbosa.com.br/bolo-de-rolo-mundo-doce-goiaba-pote-400g-1771081/p"
+            }
           ]
         }
       ],
       "descartados": [
-        {"produto": "Chips de banana, macaxeira e batata-doce", "motivo": "já se vende em Aracaju, nos empórios pesquisados pelo Procon."},
-        {"produto": "Bala de banana de Antonina (PR)", "motivo": "longe, cerca de R$ 40 o quilo, e a fábrica diz que já vende tudo o que produz."},
-        {"produto": "Palha italiana e alfajor", "motivo": "as opções prontas para revenda duram 30 dias e levam chocolate, que não aguenta o calor do carro."}
+        {
+          "produto": "Bala de banana de Antonina (PR)",
+          "motivo": "longe, cerca de R$ 40 o quilo, e a fábrica diz que já vende tudo o que produz."
+        },
+        {
+          "produto": "Palha italiana e alfajor",
+          "motivo": "as opções prontas para revenda duram 30 dias e levam chocolate, que não aguenta o calor do carro."
+        }
       ]
     }
   ]

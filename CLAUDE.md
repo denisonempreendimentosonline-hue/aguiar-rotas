@@ -49,7 +49,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 **Raiz do site (versão 22 da Rota):** `index.html` da raiz só encaminha: visitante vai para `loja/`; app instalado em tela cheia (`display-mode: standalone`, o ícone antigo da Rota) e links de login/troca de senha (`access_token`, `type=recovery`, `?code=`) vão para `rota/`. `sw.js` da raiz só apaga os caches `aguiar-v1..21` e se desliga. Ficam na raiz os arquivos comuns: `config.js`, `logo.jpg`, `icon-*.png` (a Rota, a loja e o CRM usam `../`). Com o domínio: `aguiardistribuicao.com.br` → loja, `/rota` → Rota, `/crm` → CRM.
 
-**Versões no ar:** Rota 44 (`aguiar-v44`), CRM `aguiar-crm-v39`.
+**Versões no ar:** Rota 44 (`aguiar-v44`), CRM `aguiar-crm-v40`.
 
 ## Regras do código
 
@@ -78,7 +78,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 - Instagram é descontraído, com Titi, quiz e meme. LinkedIn é corporativo, sem nada disso. O Facebook repete o feed do Instagram.
 - **As filas que as tarefas agendadas publicam** (`tools/social/facebook-fila.json` e `linkedin-fila.json`) são lidas da branch `claude/fervent-goodall-r954e6`. As cópias da `main` podem estar atrasadas: não edite a fila em outra branch e **não apague aquela**.
 - A conversa em que as tarefas das redes foram criadas **não pode ser arquivada**.
-- **Heitor, pesquisa de mercado (25/12):** agente `aguiar-pesquisa` e skill `pesquisa-rota` (em `.claude/skills`). Quando o Denison escrever "Heitor, …" ou "Pesquisa, …", use-o. Missão: o que falta em Sergipe, vende em outros estados e onde comprar. O resultado aparece no CRM, em Distribuidores → Pesquisa de mercado (`crm/pesquisa.json`). Só pesquisa e sugere. Conhecimento em `tools/pesquisa/GUIA.md`, caderno em `docs/pesquisa.md`. Tarefa automática nos dias 1, 11 e 21, na conversa "Heitor · pesquisa de mercado" (não arquivar), que grava na branch `claude/heitor-pesquisa` (não apagar).
+- **Heitor, pesquisa de mercado (25/12):** agente `aguiar-pesquisa` e skill `pesquisa-rota` (em `.claude/skills`). Quando o Denison escrever "Heitor, …" ou "Pesquisa, …", use-o. Missão: o que não existe ou é escasso em Sergipe (poucos vendem), vende em outros estados e onde comprar. O resultado aparece no CRM, em Distribuidores → Pesquisa de mercado (`crm/pesquisa.json`). Só pesquisa e sugere. Conhecimento em `tools/pesquisa/GUIA.md`, caderno em `docs/pesquisa.md`. Tarefa automática nos dias 1, 11 e 21, na conversa "Heitor · pesquisa de mercado" (não arquivar), que grava na branch `claude/heitor-pesquisa` (não apagar).
 - **Este repositório é público:** não escrever aqui venda, margem, lucro, meta em reais nem nome de cliente.
 - Página visual: "Agenda das redes Aguiar" https://claude.ai/artifact/6E3Tq1r8R4kH2WJJZiZNz1 (retrato, não se atualiza sozinha).
 

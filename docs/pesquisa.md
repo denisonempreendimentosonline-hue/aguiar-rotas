@@ -69,7 +69,8 @@ Peso e rótulo do pacote, validade, laudo, mínimo da Carrilho, entrega em Araca
 ## O que falta em Sergipe (25/12/2026)
 **Foco novo pedido pelo Denison:** só o que falta aqui, vende em outros estados e onde comprar. Detalhe e fontes em `crm/pesquisa.json` (aba do CRM).
 - Pedir cotação: torresmo pronto 60 g (Torresminho Caseiro, MG; Torresmo do Sertão, PB, só se tiver SISBI) e bolo de rolo individual 70 g (Pão & Vinho, Gravatá-PE; falta a validade).
-- Descartados: chips de banana e raízes (já há em Aracaju, segundo pesquisa do Procon em empórios), bala de banana de Antonina (longe e fábrica no limite), palha italiana e alfajor (30 dias e chocolate). MOSS, da Bahia: site com telefone de exemplo.
+- **Ajuste do Denison, no mesmo dia:** vale também o que é **escasso** (poucos vendem, poucos distribuidores), não só o que não existe. Os chips de banana e macaxeira voltaram: Baiana Chips e Coopatan, BA.
+- Descartados: bala de banana de Antonina (longe e fábrica no limite), palha italiana e alfajor (30 dias e chocolate). MOSS, da Bahia: site com telefone de exemplo.
 - Ainda não vistos: rapadurinha em unidade de 25 g, nego bom, doce de leite em porção, biscoitos regionais de outros estados.
 
 ## Para o Vlamir perguntar nas visitas
