@@ -73,7 +73,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 ## Agentes de marketing e design
 
 - Ficam em `.claude/agents/`: `aguiar-marketing` (temas, textos, legendas, quiz) e `aguiar-design` (artes, stories, Reels). Quando o Denison escrever "Marketing, …" ou "Design, …", use o agente correspondente. Eles cuidam do Instagram, do LinkedIn e do Facebook.
-- Na conta do Denison, o plugin `equipe-rota` tem os mesmos dois como skill: **Bia** (`marketing-rota`) e **Caio** (`design-rota`). Chamou pelo nome, é a mesma função. O manual dos dois é `tools/social/GUIA.md`.
+- Na conta do Denison, o plugin `equipe-rota` tem os mesmos dois como skill: **Lavinia** (`marketing-rota`) e **Karina** (`design-rota`). Chamou pelo nome, é a mesma função. O manual dos dois é `tools/social/GUIA.md`.
 - Instagram é descontraído, com Titi, quiz e meme. LinkedIn é corporativo, sem nada disso. O Facebook repete o feed do Instagram.
 - **As filas que as tarefas agendadas publicam** (`tools/social/facebook-fila.json` e `linkedin-fila.json`) são lidas da branch `claude/fervent-goodall-r954e6`. As cópias da `main` podem estar atrasadas: não edite a fila em outra branch e **não apague aquela**.
 - A conversa em que as tarefas das redes foram criadas **não pode ser arquivada**.
