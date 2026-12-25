@@ -209,6 +209,29 @@ async function mandaRobo(conv: any, c: Cfg, payload: Record<string, unknown>, ti
   return r.ok;
 }
 
+// Feriado ou folga (25/12): avisa uma vez por dia em cada conversa. Lista em config geral.feriados
+// ({"AAAA-MM-DD": "nome"}, false = vai trabalhar), a mesma da Rota e da loja. Fim de semana comum não avisa.
+const MARCA_FER = "A nossa equipe volta a atender";
+async function feriadoHoje(): Promise<{ texto: string; volta: string } | null> {
+  const { data } = await sb.from("config").select("data").eq("id", "geral").maybeSingle();
+  const fer = (data?.data?.feriados || {}) as Record<string, string | false>;
+  const hoje = new Date(Date.now() - 3 * 3600e3); // dia pelo horário de Brasília
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const nome = fer[iso(hoje)];
+  if (!nome) return null;
+  const v = new Date(iso(hoje) + "T12:00:00Z");
+  do v.setUTCDate(v.getUTCDate() + 1); while ([0, 6].includes(v.getUTCDay()) || fer[iso(v)]);
+  const volta = `${DIAS[v.getUTCDay()]}, ${iso(v).split("-").reverse().slice(0, 2).join("/")}`;
+  const motivo = nome === "Folga" ? "Hoje não temos atendimento" : /^feriado/i.test(nome) ? "Hoje é feriado" : `Hoje é feriado (${nome})`;
+  return { volta, texto: `📅 *${motivo}.* ${MARCA_FER} na *${volta}*.\n\nO site continua aberto: você pode fazer o seu pedido hoje mesmo, e a gente entrega no próximo dia da rota do seu bairro.` };
+}
+async function jaAvisouFeriado(conv: any) {
+  const ini = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10) + "T03:00:00Z"; // meia-noite de Brasília
+  const { data } = await sb.from("wa_mensagens").select("id").eq("conversa_id", conv.id).eq("enviado_por", "robo")
+    .neq("status", "falhou").like("texto", `%${MARCA_FER}%`).gte("em", ini).limit(1);
+  return !!data?.length;
+}
+
 async function diaDaEntrega(txt: string) {
   const { data } = await sb.from("config").select("data").eq("id", "geral").maybeSingle();
   const regs = (data?.data?.roteiro?.regioes || data?.data?.regioes || []) as any[];
@@ -261,8 +284,14 @@ async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }
   if (humano?.length) return false;
   // O cliente está respondendo a um modelo mandado pela equipe (entrega, cobrança…): quem atende é gente, não o robô.
   const { data: ult } = await sb.from("wa_mensagens").select("tipo,em").eq("conversa_id", conv.id).eq("direcao", "out")
-    .neq("status", "falhou").order("em", { ascending: false }).limit(1).maybeSingle();
-  if (ult?.tipo === "template" && Date.now() - Date.parse(ult.em) < 7 * 24 * 3600e3) return false;
+    .neq("status", "falhou").not("texto", "like", `%${MARCA_FER}%`).order("em", { ascending: false }).limit(1).maybeSingle();
+  const fer = await feriadoHoje();
+  const avisoFer = fer && !(await jaAvisouFeriado(conv)) ? fer.texto : "";
+  const mandaFer = () => mandaRobo(conv, c, { type: "text", text: { preview_url: false, body: avisoFer } }, "text", avisoFer);
+  if (ult?.tipo === "template" && Date.now() - Date.parse(ult.em) < 7 * 24 * 3600e3) {
+    if (avisoFer) await mandaFer();
+    return false;
+  }
 
   const tag = ((conv.etiquetas || []) as string[]).find((t) => t.startsWith("robo:")) || "";
   const mt = tag.match(/^robo:([a-z]+):(.+)$/);
@@ -275,21 +304,26 @@ async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }
 
   // Pediu atendente: avisa a equipe e fica quieto por 24 h (ou até alguém responder pelo CRM).
   if (quer === "atend") {
-    await mandaRobo(conv, c, txt("Certo! Já avisei a nossa equipe e logo um atendente te responde por aqui. 😊\nSe quiser, já pode ir escrevendo a sua dúvida."), "text", "Robô: chamou atendente");
+    if (avisoFer) await mandaFer();
+    await mandaRobo(conv, c, txt(`Certo! Já avisei a nossa equipe e ${fer ? `um atendente te responde por aqui na *${fer.volta}*` : "logo um atendente te responde por aqui"}. 😊\nSe quiser, já pode ir escrevendo a sua dúvida.`), "text", "Robô: chamou atendente");
     await etapaRobo(conv, "atendente");
     return false;
   }
-  if (etapa === "atendente" && recente(24) && !m.interactive?.button_reply) return false; // esperando a equipe
+  if (etapa === "atendente" && recente(24) && !m.interactive?.button_reply) { // esperando a equipe
+    if (avisoFer) await mandaFer();
+    return false;
+  }
 
   // Primeira mensagem (ou passou de 20 h): boas-vindas completas, com o catálogo (vale para qualquer texto, até "quanto custa?").
   if ((!etapa || !recente(20)) && !m.interactive) {
-    const saud = `Olá${primeiro ? ", " + primeiro : ""}! 👋 Aqui é a *Aguiar Representações*, distribuidora de doces e biscoitos em Aracaju e região.\n\nTe mandei o nosso *catálogo* aqui embaixo. As compras são feitas pelo site, com Pix ou cartão: ${SITE}`;
+    const saud = `Olá${primeiro ? ", " + primeiro : ""}! 👋 Aqui é a *Aguiar Representações*, distribuidora de doces e biscoitos em Aracaju e região.\n\n${avisoFer ? avisoFer + "\n\n" : ""}Te mandei o nosso *catálogo* aqui embaixo. As compras são feitas pelo site, com Pix ou cartão: ${SITE}`;
     await mandaRobo(conv, c, txt(saud), "text", saud);
     await mandaRobo(conv, c, await docCatalogo(), "document", "Robô: catálogo em PDF");
     await mandaRobo(conv, c, menu(), "interactive", "Robô: opções (Comprar no site · Dia da entrega · Falar com atendente)");
     await etapaRobo(conv, "boas");
     return true;
   }
+  if (avisoFer) await mandaFer(); // conversa já em andamento: avisa uma vez e segue respondendo normalmente
 
   // Esperando o nome do bairro: o texto digitado é o bairro (a não ser que tenha tocado num botão).
   if (etapa === "bairro" && recente(2) && x.tipo === "text" && !m.interactive) {
