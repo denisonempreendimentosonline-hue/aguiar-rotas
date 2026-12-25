@@ -1,6 +1,7 @@
 // Abertura da loja (19/12): águia dourada voando em círculo, logo surgindo e som de "ta-dã".
 // Aparece toda vez que o site é aberto (localStorage aguiar-intro guarda só a última vez). Rever: ?intro=1 ou window.aguiarIntro(true).
 // O som é feito no próprio navegador (Web Audio), sem arquivo, e toca sozinho junto com a abertura
+// Desde 25/12 a águia é 3D (loja/aguia3d.js, fonte em tools/aguia3d/). A águia da logo em duas metades ficou de reserva.
 // (ver som() abaixo: quando o navegador bloqueia, começa no primeiro toque na tela).
 (function(){
   const CH='aguiar-intro';
@@ -25,15 +26,15 @@
 @keyframes bateD{from{transform:rotateY(8deg) scaleY(1.04)}to{transform:rotateY(-58deg) scaleY(.9)}}
 #intro .brilho{position:absolute;left:0;top:0;width:10px;height:10px;margin:-5px;border-radius:50%;background:radial-gradient(circle,#FFF6D8 0%,#F3C55A 45%,rgba(232,175,61,0) 72%);pointer-events:none;animation:some .9s ease-out forwards}
 @keyframes some{to{opacity:0;transform:translateY(14px) scale(.2)}}
-#intro .flash{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border-radius:50%;background:radial-gradient(circle,#FFF6D8 0%,#E8AF3D 40%,rgba(232,175,61,0) 70%);opacity:0;animation:flash 1s 2.45s ease-out forwards}
+#intro .flash{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border-radius:50%;background:radial-gradient(circle,#FFF6D8 0%,#E8AF3D 40%,rgba(232,175,61,0) 70%);opacity:0;animation:flash 1s calc(2.45s + var(--mais,0s)) ease-out forwards}
 @keyframes flash{0%{opacity:0;transform:scale(1)}25%{opacity:1}100%{opacity:0;transform:scale(70)}}
-#intro .marca{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;opacity:0;transform:scale(.6);animation:surge 1.1s 2.6s cubic-bezier(.2,1.4,.4,1) forwards}
+#intro .marca{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;opacity:0;transform:scale(.6);animation:surge 1.1s calc(2.6s + var(--mais,0s)) cubic-bezier(.2,1.4,.4,1) forwards}
 @keyframes surge{to{opacity:1;transform:scale(1)}}
 #intro .med{position:relative;width:min(58vw,300px);aspect-ratio:1;border-radius:50%;padding:6px;background:conic-gradient(from 0deg,#8A5D00,#F3DDA6,#E8AF3D,#8A5D00,#F3DDA6,#E8AF3D,#8A5D00);box-shadow:0 0 60px rgba(232,175,61,.45),0 0 0 1px rgba(255,255,255,.1) inset}
 #intro .med img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
-#intro .med::after{content:"";position:absolute;inset:6px;border-radius:50%;background:linear-gradient(115deg,transparent 35%,rgba(255,246,216,.75) 50%,transparent 65%);background-size:250% 100%;background-position:150% 0;animation:reluz 1.3s 3.3s ease-in-out forwards}
+#intro .med::after{content:"";position:absolute;inset:6px;border-radius:50%;background:linear-gradient(115deg,transparent 35%,rgba(255,246,216,.75) 50%,transparent 65%);background-size:250% 100%;background-position:150% 0;animation:reluz 1.3s calc(3.3s + var(--mais,0s)) ease-in-out forwards}
 @keyframes reluz{to{background-position:-60% 0}}
-#intro .slg{font:600 clamp(15px,4.2vw,22px)/1.2 Cinzel,serif;color:#F3DDA6;letter-spacing:.14em;text-align:center;opacity:0;animation:sobe .8s 3.5s ease-out forwards;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+#intro .slg{font:600 clamp(15px,4.2vw,22px)/1.2 Cinzel,serif;color:#F3DDA6;letter-spacing:.14em;text-align:center;opacity:0;animation:sobe .8s calc(3.5s + var(--mais,0s)) ease-out forwards;text-shadow:0 2px 14px rgba(0,0,0,.5)}
 @keyframes sobe{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 #intro .ctl{position:absolute;right:14px;top:14px;display:flex;gap:8px;z-index:2}
 #intro.aguarda .voo .ave *,#intro.aguarda .flash,#intro.aguarda .marca,#intro.aguarda .marca *{animation-play-state:paused!important}
@@ -60,37 +61,63 @@
   // e as próximas aberturas (voltar ao site, rever) já tocam direto.
   let ac=null;
   const ctx=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){ac=null}return ac};
-  function som(dt){
-    if(!ctx())return;dt=Math.max(0,dt||0);
+  function som(dt,mais){ // mais = segundos extras do voo em 3D (o clarão e o ta-dã atrasam junto)
+    if(!ctx())return;dt=Math.max(0,dt||0);mais=mais||0;
     const ag=ac.currentTime,t0=ag+.03-dt,ok=t=>t>=ag-.005;
     const mest=ac.createGain();mest.gain.value=.55;
     const eco=ac.createConvolver(),len=ac.sampleRate*2.2|0,ir=ac.createBuffer(2,len,ac.sampleRate);
     for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let k=0;k<len;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/len,3)}
     eco.buffer=ir;const ecoG=ac.createGain();ecoG.gain.value=.35;mest.connect(ac.destination);mest.connect(eco);eco.connect(ecoG);ecoG.connect(ac.destination);
     // vento: ruído com filtro que sobe e desce enquanto a águia gira (entra no ponto em que está)
-    if(dt<2.4){const nb=ac.createBuffer(1,ac.sampleRate*2.8|0,ac.sampleRate),nd=nb.getChannelData(0);for(let k=0;k<nd.length;k++)nd[k]=Math.random()*2-1;
+    if(dt<2.4){const nb=ac.createBuffer(1,ac.sampleRate*(2.8+mais)|0,ac.sampleRate),nd=nb.getChannelData(0);for(let k=0;k<nd.length;k++)nd[k]=Math.random()*2-1;
       const n=ac.createBufferSource();n.buffer=nb;const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;
       const fq=x=>x<1.2?300*Math.pow(6,x/1.2):1800*Math.pow(500/1800,Math.min(1,(x-1.2)/1.3));
-      f.frequency.setValueAtTime(fq(dt),ag);if(dt<1.2)f.frequency.exponentialRampToValueAtTime(1800,t0+1.2);f.frequency.exponentialRampToValueAtTime(500,t0+2.5);
+      f.frequency.setValueAtTime(fq(dt),ag);if(dt<1.2)f.frequency.exponentialRampToValueAtTime(1800,t0+1.2);f.frequency.exponentialRampToValueAtTime(500,t0+2.5+mais);
       const ng=ac.createGain(),gv=x=>x<.6?.35*x/.6:x<2.2?.35-.17*(x-.6)/1.6:.18*(1-(x-2.2)/.4);
-      ng.gain.setValueAtTime(Math.max(0,gv(dt)),ag);if(dt<.6)ng.gain.linearRampToValueAtTime(.35,t0+.6);if(dt<2.2)ng.gain.linearRampToValueAtTime(.18,t0+2.2);ng.gain.linearRampToValueAtTime(0,t0+2.6);
-      n.connect(f);f.connect(ng);ng.connect(mest);n.start(ag,dt);n.stop(t0+2.8)}
+      ng.gain.setValueAtTime(Math.max(0,gv(dt)),ag);if(dt<.6)ng.gain.linearRampToValueAtTime(.35,t0+.6);if(dt<2.2)ng.gain.linearRampToValueAtTime(.18,t0+2.2+mais);ng.gain.linearRampToValueAtTime(0,t0+2.6+mais);
+      n.connect(f);f.connect(ng);ng.connect(mest);n.start(ag,dt);n.stop(t0+2.8+mais)}
     // pio da águia, curtinho
     if(ok(t0+.9)){const p=ac.createOscillator(),pg=ac.createGain();p.type='sine';p.frequency.setValueAtTime(2400,t0+.9);p.frequency.exponentialRampToValueAtTime(1500,t0+1.25);
       pg.gain.setValueAtTime(0,t0+.9);pg.gain.linearRampToValueAtTime(.08,t0+.95);pg.gain.exponentialRampToValueAtTime(.001,t0+1.3);p.connect(pg);pg.connect(mest);p.start(t0+.9);p.stop(t0+1.35)}
     // "tum" grave na hora do clarão
-    const tb=t0+2.5;if(ok(tb)){const b=ac.createOscillator(),bg=ac.createGain();b.type='sine';b.frequency.setValueAtTime(120,tb);b.frequency.exponentialRampToValueAtTime(45,tb+.5);
+    const tb=t0+2.5+mais;if(ok(tb)){const b=ac.createOscillator(),bg=ac.createGain();b.type='sine';b.frequency.setValueAtTime(120,tb);b.frequency.exponentialRampToValueAtTime(45,tb+.5);
       bg.gain.setValueAtTime(.9,tb);bg.gain.exponentialRampToValueAtTime(.001,tb+.9);b.connect(bg);bg.connect(mest);b.start(tb);b.stop(tb+1)}
     // "ta-dã": duas notas e o acorde em Ré maior, com brilho de sino. Se o toque veio depois do clarão,
     // o acorde toca na hora (a logo já está na tela), para a pessoa ouvir a assinatura da marca.
     const nota=(fr,t,d,v,tipo)=>{t=Math.max(t,ag+.02);const o=ac.createOscillator(),g=ac.createGain();o.type=tipo||'triangle';o.frequency.value=fr;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(mest);o.start(t);o.stop(t+d+.05)};
-    const ta=dt>2.55?ag+.02:t0+2.55;
+    const ta=dt>2.55+mais?ag+.02:t0+2.55+mais;
     [293.66,440].forEach(fr=>nota(fr,ta,.35,.22));
     [293.66,369.99,440,587.33].forEach(fr=>{nota(fr,ta+.32,2.6,.16);nota(fr*2,ta+.32,1.8,.05,'sine')});
     [1174.7,1480,1760,2349].forEach((fr,k)=>nota(fr,ta+.5+k*.09,1.2,.05,'sine'));
   }
 
-  // Voo da águia: dá uma volta (elipse, como se circulasse no céu), inclina nas curvas, cresce ao se aproximar
+  // ---------- águia 3D ----------
+  // Carrega enquanto a tela "Toque para entrar" espera. Economia de dados, internet lenta, aparelho sem 3D
+  // ou movimento reduzido: nem baixa, e a abertura usa a águia da logo (voa()).
+  const VOO3D=3.7,MAIS=VOO3D-2.5;let carga=null;
+  function prepara3d(){
+    if(carga)return carga;
+    const c=navigator.connection||{};
+    if(c.saveData||/2g|3g/.test(c.effectiveType||'')||!window.WebGL2RenderingContext||matchMedia('(prefers-reduced-motion:reduce)').matches)return carga=Promise.resolve(false);
+    return carga=new Promise((ok,ruim)=>{const s=document.createElement('script');s.src='aguia3d.js?v=1';s.onload=ok;s.onerror=ruim;document.head.appendChild(s)})
+      .then(()=>aguia3d.carrega('aguia.glb?v=1')).then(()=>true).catch(()=>false);
+  }
+  // Espera a águia 3D no máximo 'ms'; se não chegar a tempo, vai a da logo.
+  const espera3d=ms=>Promise.race([prepara3d(),new Promise(r=>setTimeout(r,ms,false))]);
+  // Começa o voo e devolve quantos segundos a mais ele dura.
+  // Águia 3D, logo e som seguem o relógio da animação da logo (.marca): em celular lento tudo atrasa junto.
+  function decola(el){
+    let ult=0,tocou=false;const v=el.querySelector('.voo');
+    const marca=el.querySelector('.marca').getAnimations?.()[0],relogio=marca?()=>(marca.currentTime||0)/1000:null;
+    const rastro=(x,y,k,t)=>{if(!tocou&&t>0){tocou=true;som(t,MAIS)}const ag=performance.now();if(ag-ult<45||k>.85)return;ult=ag;
+      const b=document.createElement('i');b.className='brilho';const z=(3+Math.random()*6)*(.5+k);
+      b.style.cssText=`left:${(x-innerWidth/2+(Math.random()-.5)*24*k).toFixed(1)}px;top:${(y-innerHeight/2+(Math.random()-.5)*16).toFixed(1)}px;width:${z}px;height:${z}px`;v.appendChild(b);setTimeout(()=>b.remove(),950)};
+    let foi=false;try{foi=!!window.aguia3d&&aguia3d.voa(el,VOO3D,rastro,relogio)}catch(e){}
+    if(foi){el.style.setProperty('--mais',MAIS+'s');return MAIS}
+    som(0);voa(el);return 0;
+  }
+
+  // Voo da águia da logo (reserva): dá uma volta (elipse, como se circulasse no céu), inclina nas curvas, cresce ao se aproximar
   // e mergulha no centro na hora do clarão, onde o medalhão da logo aparece. Deixa um rastro de brilhos dourados.
   function voa(el){
     const v=el.querySelector('.voo'),a=v&&v.querySelector('.ave');if(!a||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -126,17 +153,18 @@
     // e dispara a animação com música, como a Netflix faz no navegador. Se o som já está liberado
     // (toque anterior na mesma visita, ou computador que permite), a abertura roda direto com som.
     let tm=null;const tempo=matchMedia('(prefers-reduced-motion:reduce)').matches?2600:6400;
-    const comeca=()=>{el.classList.remove('aguarda');som(0);voa(el);clearTimeout(tm);tm=setTimeout(fecha,tempo)};
+    const comeca=()=>{if(fim||!el.isConnected)return;const mais=decola(el);el.classList.remove('aguarda');clearTimeout(tm);tm=setTimeout(fecha,tempo+mais*1000)};
+    let fim=false;prepara3d();
     const libera=()=>{if(!ctx())return;try{navigator.audioSession&&(navigator.audioSession.type='playback')}catch(e){}
       try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}
       if(ac.state!=='running')ac.resume().catch(()=>{})};
-    if(ctx()&&ac.state==='running'){som(0);voa(el);tm=setTimeout(fecha,tempo)}
+    if(ctx()&&ac.state==='running'){el.classList.add('aguarda');espera3d(1500).then(comeca)}
     else{el.classList.add('aguarda');
       const porta=document.createElement('button');porta.type='button';porta.className='porta';porta.setAttribute('aria-label','Toque para entrar no site com som');
       porta.innerHTML=`<span class="anel">${ave}</span><b>Toque para entrar</b><small>🔊 Aguiar Representações</small>`;el.appendChild(porta);
-      porta.addEventListener('click',e=>{e.stopPropagation();libera();
-        const vai=()=>{if(el.classList.contains('aguarda'))comeca()};if(ac&&ac.state==='running')vai();else{ac&&ac.resume().then(vai).catch(vai);setTimeout(vai,350)}});}
-    let fim=false;function fecha(){if(fim)return;fim=true;clearTimeout(tm);el.classList.add('sai');document.documentElement.style.overflow='';setTimeout(()=>el.remove(),750)}
+      porta.addEventListener('click',e=>{e.stopPropagation();libera();if(porta.disabled)return;porta.disabled=true;
+        const vai=()=>espera3d(1500).then(()=>{if(el.isConnected&&el.classList.contains('aguarda')){porta.remove();comeca()}});if(ac&&ac.state==='running')vai();else{ac&&ac.resume().then(vai).catch(vai);setTimeout(vai,350)}});}
+    function fecha(){if(fim)return;fim=true;clearTimeout(tm);el.classList.add('sai');document.documentElement.style.overflow='';setTimeout(()=>el.remove(),750)}
     el.addEventListener('click',e=>{if(e.target.closest('[data-pula]')||!el.classList.contains('aguarda')&&el.querySelector('.marca').getAnimations?.().every(a=>a.playState==='finished'))fecha()});
     addEventListener('keydown',function k(e){if(e.key==='Escape'){fecha();removeEventListener('keydown',k)}});
   }
