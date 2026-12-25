@@ -111,7 +111,7 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Com `geral.nfUrl` vazio, o botão abre direto a NFA-e da Sefaz-SE: https://www.sefaz.se.gov.br/SitePages/servico_frame.aspx (antes abria a página inicial).
 - **Caminhos gratuitos pesquisados em 25/12:** (1) NFA-e da Sefaz-SE: a página cita o MEI não credenciado à NF-e, sem falar em certificado; dúvidas (79) 3216-7321 e dfe@fazenda.se.gov.br. (2) App **Nota Fiscal Fácil (NFF)**: grátis, login gov.br, sem certificado; em Sergipe foi anunciado para produtor rural e transportador, **MEI não confirmado**: perguntar à Sefaz. (3) Emissor do Sebrae: grátis, mas exige certificado digital, que é pago.
 - **2027:** sites de contabilidade dizem que as Resoluções CGSN 190 e 195/2026 mantêm a nota obrigatória na venda para CNPJ e indicam a NFF como meio preferencial do MEI. Não conferido no texto oficial.
-- Em 25/12: 7 de 242 clientes com CNPJ e nenhum dos 25 produtos com NCM. É o que mais trava a emissão.
+- Em 25/12 (à noite): 12 de 243 clientes com CNPJ e nenhum dos 25 produtos com NCM. É o que mais trava a emissão.
 
 ## Nota guardada na plataforma (Rota 34 e CRM v30, 25/12)
 - Reclamação do Denison: nota "emitida" pedia o PDF de novo e nota "enviada" não mostrava o arquivo. Causa: dava para marcar como emitida sem PDF; escolher o arquivo não guardava nada até tocar em outro botão; não existia botão para ver.
@@ -136,3 +136,9 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - **Castelo Branco fica no Ponto Novo** (Denison, confirmado pelo CEP e pela Prefeitura), não perto do América. Os centros de vários bairros em `rota/geo.js` estavam errados e foram corrigidos com o IBGE 2022 e o Google Maps (Santos Dumont, Veneza, 17 de Março, Augusto Franco, Socorro…); `G.s` guarda bairros de Socorro e São Cristóvão. 107 clientes de local aproximado foram reposicionados no banco. Cópia do que era antes: `config` id `backup-roteiro-2026-12-25`.
 - Sobrado é de Socorro, mas o cliente está cadastrado com cidade Aracaju: é assim que ele cai na terça da BR. Se trocar a cidade para Socorro, ele vai para a quarta.
 - **Loja e robô do WhatsApp:** `loja_entrega` e `loja_proxima_entrega` calculavam a entrega como rota semanal. A versão nova está em `supabase/migrations/20261225_roteiro_zonas.sql` (testada com rollback em 25/12), **aplicada em 25/12 com o OK do Denison**, junto com a função `whatsapp` v10. O site já aceita as duas respostas. Junto, publicar a função `whatsapp` (código já ajustado).
+
+## Notas antigas guardadas (Rota 37 e CRM v32, 25/12)
+- O Denison mandou 12 PDFs (9 notas diferentes). Guardadas nas vendas: 766, 795, 829 (Ramon) e 840 (Freire), com número e data; a do pedido 490 já estava lá.
+- Quatro notas são de antes de as vendas serem registradas (13/05, 27/11, 03/12 e 10/12). Ficam no bucket `notas`, pasta `antigas/`, e em `config` id `notas_antigas`: `{<nº da nota>:{cliente_id,data,total,arq}}` (gravar mesclando). **Não são pedido**, para não mexer em faturamento, estoque nem última venda. Na Rota aparecem em Enviadas, no mês da emissão, com "nota antiga"; no CRM, em Pedidos, filtro "Notas guardadas", quadro "Notas antigas".
+- O PDF guardado no pedido 490 (GN Carnes) foi emitido para a **LL Comércio Atacadista**. Não copiar esse CNPJ para a GN Carnes sem o Denison confirmar.
+- Os PDFs subiram por uma Edge Function temporária, `notas-importa-tmp`, já desligada (responde 410). Pode ser apagada no painel do Supabase.

@@ -95,7 +95,7 @@ return {cli,pro,dist,prod,ped,fin,tar,int:[],vis,contas,transf,itens,meta:{padra
   a2:{p:'p2',q:3,un:'emb',te:0,cu:19.4,v:58.2,em:ago(0),mot:'Embalagem aberta ou rasgada',obs:'Caixa de baixo',compra:'nf1',d:'d1',st:'desconto',res:{em:ago(0),desc:40}}}};
 }
 let DEMO=false;
-let S={cli:[],pro:[],dist:[],prod:[],ped:[],fin:[],tar:[],int:[],vis:[],contas:[],transf:[],itens:[],meta:{},fincfg:{},compras:[],ccfg:{},avar:{}},carregado=null;
+let S={cli:[],pro:[],dist:[],prod:[],ped:[],fin:[],tar:[],int:[],vis:[],contas:[],transf:[],itens:[],meta:{},fincfg:{},compras:[],ccfg:{},avar:{},nfant:{}},carregado=null;
 const Q={
   cli:"select coalesce(json_agg(data||jsonb_build_object('id',id)),'[]') x from clientes",
   pro:"select coalesce(json_agg(data||jsonb_build_object('id',id)),'[]') x from prospects",
@@ -115,7 +115,8 @@ const Q={
   meta:"select coalesce((select data from config where id='metas'),'{}'::jsonb) x",
   compras:"select coalesce(json_agg((to_jsonb(c)-'xml')||jsonb_build_object('itens',coalesce((select json_agg(i order by i.n) from crm_compra_itens i where i.compra_id=c.id),'[]'::json)) order by c.entrada desc, c.criado_em desc),'[]') x from crm_compras c",
   ccfg:"select coalesce((select data from config where id='compras'),'{}'::jsonb) x",
-  avar:"select coalesce((select data from config where id='avarias'),'{}'::jsonb) x"
+  avar:"select coalesce((select data from config where id='avarias'),'{}'::jsonb) x",
+  nfant:"select coalesce((select data from config where id='notas_antigas'),'{}'::jsonb) x"
 };
 async function lerComRetry(q){
   try{return await one(q)}catch(e){if(e&&e.retryable){await new Promise(r=>setTimeout(r,Math.min(e.retryAfterMs||1500,8000)+Math.random()*500));return await one(q)}throw e}
@@ -858,6 +859,8 @@ function dlgDist(d,sit){
   if($('dDel'))$('dDel').onclick=async()=>{if($('dDel').dataset.ok!=='1'){$('dDel').dataset.ok='1';$('dDel').textContent='Confirmar exclusão';return}try{await salvar(`delete from crm_distribuidores where id=${L(d.id)}`,['dist','prod','ped'],'Distribuidor excluído');fechar()}catch(e){}};
 }
 
+// Notas emitidas antes do sistema (config 'notas_antigas'): só arquivo, não são venda e não entram no faturamento
+const nfAntigas=()=>Object.entries((S.nfant&&!Array.isArray(S.nfant))?S.nfant:{}).map(([n,a])=>({...a,n,nf_arquivo:a.arq})).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
 // ================= PEDIDOS =================
 let fPedM=hoje().slice(0,7),fPedS='todos';
 function vPedidos(){
@@ -872,8 +875,9 @@ function vPedidos(){
     <ul class="tl" style="margin-top:6px">${semCobL.slice(0,8).map(p=>`<li><span>${fd(p.data)}</span><span><button class="lnk" data-ped="${esc(p.id)}">${esc(nomeCli(p.cliente_id))}</button><div class="sub">${brl(p.total)}</div></span><span class="row" style="gap:4px;justify-content:flex-end">${['Dinheiro','Cartão','Pix'].map(f=>`<button class="btn sm" data-qp="${esc(p.id)}" data-f="${f}">${f}</button>`).join('')}<button class="btn sm" data-qp="${esc(p.id)}" data-f="boleto">Boleto</button></span></li>`).join('')}</ul>${semCob>8?`<p class="sub">+${semCob-8} vendas. Use o filtro Vindos da Rota.</p>`:''}</div>`:''}
   <div class="row" style="margin:8px 0"><label for="pdMes" style="margin:0">Mês</label><select id="pdMes" style="width:auto">${meses.map(m=>`<option value="${m}" ${m===fPedM?'selected':''}>${MES[+m.slice(5)-1]}/${m.slice(0,4)}</option>`).join('')}</select><span class="sub">${l.length} pedidos · ${brl(tot)} vendidos</span></div>
   ${nfPend||fPedS==='nf'?`<div class="card" style="margin:8px 0"><div class="row sp"><div><b>Notas fiscais${nfPend?': '+nfPend+' para emitir ou enviar':''}</b><div class="sub">O portal da Sefaz abre no <b>Firefox</b>: no Chrome do celular o PDF da nota não baixa. No Firefox, o PDF vai para a pasta Downloads.</div></div><a class="btn pri" id="pdNfPortal" rel="noopener" target="_blank">Abrir a Nota Avulsa no Firefox</a></div><p class="sub" style="margin-top:6px">Sem o Firefox, abre a Play Store para instalar (grátis). <a href="${esc(nfUrlCrm())}" target="_blank" rel="noopener">Abrir no navegador normal</a></p><div class="row"><button type="button" class="btn sm" id="pdEmp">Dados da Aguiar para copiar</button></div></div>`:''}
-  ${chips('pdF',[['todos','Todos'],['orcamento','Orçamentos'],['confirmado','Confirmados'],['entregue','Entregues'],['rota','Vindos da Rota'],['nf','Nota pendente'+(nfPend?' ('+nfPend+')':'')],['nfg','Notas guardadas ('+S.ped.filter(p=>p.nf_arquivo).length+')'],['cancelado','Cancelados']],fPedS)}
-  ${l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Distribuidor</th><th>Situação</th><th>Pagamento</th><th>Nota fiscal</th><th class="n">Total</th></tr></thead><tbody>${l.map(p=>`<tr class="click" data-ped="${esc(p.id)}"><td>#${p.numero}</td><td>${fd(p.data)}</td><td>${esc(p.cliente_id?nomeCli(p.cliente_id):(p.contato&&p.contato.nome)||'')}${!p.cliente_id&&p.contato?'<div class="sub">'+esc([p.contato.bairro,p.contato.tel].filter(Boolean).join(' · '))+'</div>':''}</td><td>${esc((distPor(p.distribuidor_id)||{}).nome||'')}</td><td><span class="tag ${p.status==='cancelado'?'bad':p.status==='orcamento'?'':'ok'}">${STP[p.status]}</span>${p.origem!=='crm'?'<span class="tag g">'+ORI[p.origem]+'</span>':''}${p.pag_status==='aguardando'?'<span class="tag">aguardando pagamento</span>':p.pag_status==='pago'?'<span class="tag ok">pago no site</span>':''}${p.origem==='site'&&p.entrega_prevista?(p.status==='entregue'?'<span class="tag ok">entregue</span>':'<span class="tag '+(p.entrega_original?'g':'')+'">entrega '+fd(p.entrega_prevista)+(p.entrega_original?' (remarcada)':'')+'</span>'):''}</td><td>${cobr.has(p.id)?esc(p.forma_pagamento||'lançado'):vendaOk(p)?'<span class="tag bad">a definir</span>':''}</td><td>${vendaOk(p)?nfTag(p):''}${p.nf_arquivo?` <button type="button" class="btn sm" data-nfv="${esc(p.id)}">Ver nota</button>`:''}</td><td class="n">${brl(p.total)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum pedido neste filtro.</div>'}`;
+  ${chips('pdF',[['todos','Todos'],['orcamento','Orçamentos'],['confirmado','Confirmados'],['entregue','Entregues'],['rota','Vindos da Rota'],['nf','Nota pendente'+(nfPend?' ('+nfPend+')':'')],['nfg','Notas guardadas ('+(S.ped.filter(p=>p.nf_arquivo).length+nfAntigas().length)+')'],['cancelado','Cancelados']],fPedS)}
+  ${l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Distribuidor</th><th>Situação</th><th>Pagamento</th><th>Nota fiscal</th><th class="n">Total</th></tr></thead><tbody>${l.map(p=>`<tr class="click" data-ped="${esc(p.id)}"><td>#${p.numero}</td><td>${fd(p.data)}</td><td>${esc(p.cliente_id?nomeCli(p.cliente_id):(p.contato&&p.contato.nome)||'')}${!p.cliente_id&&p.contato?'<div class="sub">'+esc([p.contato.bairro,p.contato.tel].filter(Boolean).join(' · '))+'</div>':''}</td><td>${esc((distPor(p.distribuidor_id)||{}).nome||'')}</td><td><span class="tag ${p.status==='cancelado'?'bad':p.status==='orcamento'?'':'ok'}">${STP[p.status]}</span>${p.origem!=='crm'?'<span class="tag g">'+ORI[p.origem]+'</span>':''}${p.pag_status==='aguardando'?'<span class="tag">aguardando pagamento</span>':p.pag_status==='pago'?'<span class="tag ok">pago no site</span>':''}${p.origem==='site'&&p.entrega_prevista?(p.status==='entregue'?'<span class="tag ok">entregue</span>':'<span class="tag '+(p.entrega_original?'g':'')+'">entrega '+fd(p.entrega_prevista)+(p.entrega_original?' (remarcada)':'')+'</span>'):''}</td><td>${cobr.has(p.id)?esc(p.forma_pagamento||'lançado'):vendaOk(p)?'<span class="tag bad">a definir</span>':''}</td><td>${vendaOk(p)?nfTag(p):''}${p.nf_arquivo?` <button type="button" class="btn sm" data-nfv="${esc(p.id)}">Ver nota</button>`:''}</td><td class="n">${brl(p.total)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum pedido neste filtro.</div>'}
+  ${fPedS==='nfg'&&nfAntigas().length?`<h3>Notas antigas</h3><p class="sub">Emitidas antes de as vendas serem registradas aqui. Ficam só guardadas, não entram no faturamento.</p><div class="scroll"><table class="stack"><thead><tr><th>Nota</th><th>Emitida em</th><th>Cliente</th><th>PDF</th><th class="n">Total</th></tr></thead><tbody>${nfAntigas().map(a=>`<tr><td>nº ${esc(a.n)}</td><td>${fd(a.data)}</td><td>${esc(nomeCli(a.cliente_id))}</td><td><button type="button" class="btn sm" data-nfant="${esc(a.n)}">Ver nota</button></td><td class="n">${brl(a.total)}</td></tr>`).join('')}</tbody></table></div>`:''}`;
   $('pdMes').onchange=e=>{fPedM=e.target.value;vPedidos()};
   onChips('pdF',v=>{fPedS=v;vPedidos()});
   $('pdNovo').onclick=()=>dlgPedido(null);
@@ -881,6 +885,7 @@ function vPedidos(){
   const pnf=$('pdNfPortal');if(pnf){const u=nfUrlCrm(),fx=linkFirefox(u);pnf.href=fx;if(fx===u)pnf.textContent='Abrir a Nota Avulsa da Sefaz';pnf.onclick=e=>{if(/^(intent|firefox):/.test(fx)){e.preventDefault();location.href=fx}}}
   bindComuns($('v-pedidos'));
   $('v-pedidos').querySelectorAll('[data-qp]').forEach(b=>b.onclick=()=>pagRapido(S.ped.find(p=>p.id===b.dataset.qp),b.dataset.f));
+  $('v-pedidos').querySelectorAll('[data-nfant]').forEach(b=>b.onclick=()=>verNotaPdf(nfAntigas().find(a=>a.n===b.dataset.nfant)));
   $('v-pedidos').querySelectorAll('[data-nfv]').forEach(b=>b.onclick=e=>{e.stopPropagation();verNotaPdf(S.ped.find(p=>p.id===b.dataset.nfv))});
   $('v-pedidos').querySelectorAll('tr[data-ped]').forEach(tr=>tr.onclick=()=>dlgPedido(S.ped.find(p=>p.id===tr.dataset.ped)));
 }

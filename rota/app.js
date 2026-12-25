@@ -866,8 +866,11 @@ async function carregarNotas(){
   if(!sb){$('nfList').innerHTML='<div class="empty">As notas aparecem aqui quando o app está conectado.</div>';return}
   $('nfList').innerHTML='<p class="note">Carregando…</p>';
   try{const{data,error}=await sb.from('crm_pedidos').select('id,numero,data,total,forma_pagamento,nf_status,nf_numero,nf_em,nf_arquivo,nf_enviada_em,cliente_id,crm_pedido_itens(descricao,qtd,preco,produto_id,crm_produtos(ncm,unidade))').in('nf_status',['pendente','emitida','enviada']).gte('data',new Date(Date.now()-400*864e5).toISOString().slice(0,10)).order('data',{ascending:false}).order('numero',{ascending:false});
-    if(error)throw error;notas=data||[];renderNotas()}catch(e){$('nfList').innerHTML='<div class="empty">Não consegui carregar as notas agora.</div>'}
+    if(error)throw error;notas=[...(data||[]),...await notasAntigas()];renderNotas()}catch(e){$('nfList').innerHTML='<div class="empty">Não consegui carregar as notas agora.</div>'}
 }
+// Notas emitidas antes do sistema (config 'notas_antigas'): só arquivo, não são venda e não entram no faturamento
+async function notasAntigas(){try{const{data}=await sb.from('config').select('data').eq('id','notas_antigas').maybeSingle();
+  return Object.entries((data&&data.data)||{}).map(([n,a])=>({id:'ant-'+n,antiga:true,nf_status:'enviada',nf_numero:n,nf_em:a.data,data:a.data,total:a.total,cliente_id:a.cliente_id,nf_arquivo:a.arq}))}catch(e){return[]}}
 const nfSemPdf=x=>x.nf_status!=='pendente'&&!x.nf_arquivo;
 // PDFs já baixados nesta abertura: o compartilhar do celular precisa do arquivo pronto na hora do toque
 const nfBlob={};
@@ -886,7 +889,7 @@ function nfArquivo(l){
   const ms={};v.forEach(x=>(ms[nfDia(x).slice(0,7)]??=[]).push(x));
   return Object.keys(ms).sort().reverse().map((m,i)=>{const g=ms[m];let d='';
     return`<details class="nfm" data-m="${m}" ${q||(nfAb[m]??i===0)?'open':''}><summary><b>${NFMES[+m.slice(5)-1]} ${m.slice(0,4)}</b><span class="sub">${g.length} nota${g.length>1?'s':''} · ${brl(g.reduce((t,x)=>t+(+x.total||0),0))}</span></summary>${g.map(x=>{const k=nfDia(x),h=k!==d?`<div class="nfd">${fmtData(k)}</div>`:'';d=k;
-      return h+`<div class="nfl"><button type="button" class="nfn" data-nfa="${esc(x.id)}"><b>${esc(nm(x))}</b><span class="sub">${brl(x.total)}${x.nf_numero?' · nota nº '+esc(x.nf_numero):''}</span></button>${x.nf_arquivo?`<button class="btn" data-nfv="${esc(x.id)}" aria-label="Ver a nota de ${esc(nm(x))}">Ver</button>`:`<button class="btn" data-nfa="${esc(x.id)}">Falta o PDF</button>`}</div>`}).join('')}</details>`}).join('');
+      return h+`<div class="nfl"><button type="button" class="nfn" data-nfa="${esc(x.id)}"><b>${esc(nm(x))}</b><span class="sub">${brl(x.total)}${x.nf_numero?' · nota nº '+esc(x.nf_numero):''}${x.antiga?' · nota antiga':''}</span></button>${x.nf_arquivo?`<button class="btn" data-nfv="${esc(x.id)}" aria-label="Ver a nota de ${esc(nm(x))}">Ver</button>`:`<button class="btn" data-nfa="${esc(x.id)}">Falta o PDF</button>`}</div>`}).join('')}</details>`}).join('');
 }
 $('nfBusca').oninput=()=>renderNotas();
 // guarda quais meses a pessoa abriu ou fechou (na busca todos ficam abertos)
@@ -918,7 +921,7 @@ $('fEmp').onsubmit=async e=>{e.preventDefault();const o={conferido:hoje()};EMPC.
   try{if(!sb)throw new Error('Sem conexão');const{data,error:e1}=await sb.from('config').select('data').eq('id','empresa').maybeSingle();if(e1)throw e1;
     const novo={...((data&&data.data)||{}),...o};const{error}=await sb.from('config').upsert({id:'empresa',data:novo});if(error)throw error;
     empresa=novo;$('dEmp').close();renderEmp();toast('Dados da Aguiar salvos.')}catch(err){falha(err)}};
-$('nfList').addEventListener('click',e=>{const b=e.target.closest('[data-nfa]');if(!b)return;const x=notas.find(n=>n.id===b.dataset.nfa);if(x)abrirNota(x)});
+$('nfList').addEventListener('click',e=>{const b=e.target.closest('[data-nfa]');if(!b)return;const x=notas.find(n=>n.id===b.dataset.nfa);if(x)x.antiga?verNota(x):abrirNota(x)});
 $('nfList').addEventListener('click',e=>{const v=e.target.closest('[data-nfv]'),m=e.target.closest('[data-nfe]');if(v)verNota(notas.find(n=>n.id===v.dataset.nfv));if(m)enviarNota(notas.find(n=>n.id===m.dataset.nfe),m)});
 function abrirNota(x){
   nfAberta=x;const c=clientes.find(k=>k.id===x.cliente_id)||{};
@@ -1210,7 +1213,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 36';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 37';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
