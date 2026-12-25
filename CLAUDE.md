@@ -78,7 +78,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 - Instagram é descontraído, com Titi, quiz e meme. LinkedIn é corporativo, sem nada disso. O Facebook repete o feed do Instagram.
 - **As filas que as tarefas agendadas publicam** (`tools/social/facebook-fila.json` e `linkedin-fila.json`) são lidas da branch `claude/fervent-goodall-r954e6`. As cópias da `main` podem estar atrasadas: não edite a fila em outra branch e **não apague aquela**.
 - A conversa em que as tarefas das redes foram criadas **não pode ser arquivada**.
-- **Heitor, pesquisa de mercado (25/12):** agente `aguiar-pesquisa` e skill `pesquisa-rota`. Quando o Denison escrever "Heitor, …" ou "Pesquisa, …", use-o. Só pesquisa e sugere. Conhecimento em `tools/pesquisa/GUIA.md`, caderno em `docs/pesquisa.md`. Tarefa automática nos dias 1, 11 e 21, que grava na branch `claude/heitor-pesquisa` (não apagar).
+- **Heitor, pesquisa de mercado (25/12):** agente `aguiar-pesquisa` e skill `pesquisa-rota` (em `.claude/skills`). Quando o Denison escrever "Heitor, …" ou "Pesquisa, …", use-o. Só pesquisa e sugere. Conhecimento em `tools/pesquisa/GUIA.md`, caderno em `docs/pesquisa.md`. Tarefa automática nos dias 1, 11 e 21, na conversa "Heitor · pesquisa de mercado" (não arquivar), que grava na branch `claude/heitor-pesquisa` (não apagar).
 - **Este repositório é público:** não escrever aqui venda, margem, lucro, meta em reais nem nome de cliente.
 - Página visual: "Agenda das redes Aguiar" https://claude.ai/artifact/6E3Tq1r8R4kH2WJJZiZNz1 (retrato, não se atualiza sozinha).
 
