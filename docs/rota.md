@@ -148,7 +148,7 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - O Vlamir muda sozinho: "Folga neste dia" grava o dia na lista; "Vou trabalhar neste dia" grava `false`.
 - Os clientes do dia livre **não são remanejados**: ficam para a próxima passagem do ciclo, e o quadro do dia mostra a data. Incluir alguém à mão ou "Trocar região" continua funcionando em dia livre.
 - Também pulam dia livre: remarcar entrega, dias da prospecção, previsão de gasolina do mês e dias úteis da meta no CRM.
-- **Loja e robô:** `supabase/migrations/20261226_dias_livres.sql` (`rota_livre()`), testada com rollback em 25/12, **ainda NÃO aplicada: depende do OK do Denison**.
+- **Loja e robô:** `supabase/migrations/20261226_dias_livres.sql` (`rota_livre()`), **aplicada em 25/12 com o OK do Denison**. "Folga neste dia" no app também muda a data no site e no robô.
 
 ## Versão 38 (25/12): só varejo
 - `precoPara()` devolve sempre o preço de varejo, em qualquer quantidade, mesmo com produtos antigos guardados no celular.
