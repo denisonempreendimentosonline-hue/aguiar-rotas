@@ -94,8 +94,8 @@ Regra do negócio que continua valendo: **pedido é pelo site**. A resposta pron
 - "Dia da entrega" usa `config geral.roteiro` e `loja_entrega`: responde a data certa e de quantos em quantos dias.
 - A versão publicada tinha a correção `docCatalogo()` de 23/12 que faltava no projeto; as duas foram juntadas. Antes de publicar, comparar sempre com a versão no ar.
 
-## Aviso de feriado no robô (25/12, função v12)
-- Pedido do Denison. Em dia de `config geral.feriados` (feriado ou "Folga neste dia"), o robô avisa **uma vez por dia em cada conversa** que a equipe volta no próximo dia útil e que o site continua aberto. No primeiro contato, o aviso vai dentro das boas-vindas.
+## Aviso de feriado, sábado e domingo no robô (25/12, função v13)
+- Pedido do Denison. Em dia de `config geral.feriados` (feriado ou "Folga neste dia"), e em todo sábado e domingo, o robô avisa **uma vez por dia em cada conversa** que a equipe volta no próximo dia útil e que o site continua aberto. No primeiro contato, o aviso vai dentro das boas-vindas.
 - "Falar com atendente" passa a dizer o dia em que a equipe responde. Quem responde a um modelo ou já espera atendente recebe só o aviso.
-- Não avisa quando alguém respondeu pelo CRM nas últimas 3 h, em sábado e domingo comuns, nem com `false` ("Vou trabalhar neste dia").
+- Não avisa quando alguém respondeu pelo CRM nas últimas 3 h, nem com `false` ("Vou trabalhar neste dia").
 - `feriadoHoje()` e `jaAvisouFeriado()`; o "já avisou" procura a frase `MARCA_FER` nas mensagens do dia: se mudar o texto, manter essa frase.

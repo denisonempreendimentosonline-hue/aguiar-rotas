@@ -209,20 +209,20 @@ async function mandaRobo(conv: any, c: Cfg, payload: Record<string, unknown>, ti
   return r.ok;
 }
 
-// Feriado ou folga (25/12): avisa uma vez por dia em cada conversa. Lista em config geral.feriados
-// ({"AAAA-MM-DD": "nome"}, false = vai trabalhar), a mesma da Rota e da loja. Fim de semana comum não avisa.
+// Feriado, folga, sábado e domingo (25/12): avisa uma vez por dia em cada conversa. Lista em config geral.feriados
+// ({"AAAA-MM-DD": "nome"}, false = vai trabalhar), a mesma da Rota e da loja.
 const MARCA_FER = "A nossa equipe volta a atender";
 async function feriadoHoje(): Promise<{ texto: string; volta: string } | null> {
   const { data } = await sb.from("config").select("data").eq("id", "geral").maybeSingle();
   const fer = (data?.data?.feriados || {}) as Record<string, string | false>;
   const hoje = new Date(Date.now() - 3 * 3600e3); // dia pelo horário de Brasília
   const iso = (d: Date) => d.toISOString().slice(0, 10);
-  const nome = fer[iso(hoje)];
-  if (!nome) return null;
+  const nome = fer[iso(hoje)], fds = [0, 6].includes(hoje.getUTCDay());
+  if (nome === false || (!nome && !fds)) return null;
   const v = new Date(iso(hoje) + "T12:00:00Z");
   do v.setUTCDate(v.getUTCDate() + 1); while ([0, 6].includes(v.getUTCDay()) || fer[iso(v)]);
   const volta = `${DIAS[v.getUTCDay()]}, ${iso(v).split("-").reverse().slice(0, 2).join("/")}`;
-  const motivo = nome === "Folga" ? "Hoje não temos atendimento" : /^feriado/i.test(nome) ? "Hoje é feriado" : `Hoje é feriado (${nome})`;
+  const motivo = !nome ? `Hoje é ${DIAS[hoje.getUTCDay()]} e não temos atendimento` : nome === "Folga" ? "Hoje não temos atendimento" : /^feriado/i.test(nome) ? "Hoje é feriado" : `Hoje é feriado (${nome})`;
   return { volta, texto: `📅 *${motivo}.* ${MARCA_FER} na *${volta}*.\n\nO site continua aberto: você pode fazer o seu pedido hoje mesmo, e a gente entrega no próximo dia da rota do seu bairro.` };
 }
 async function jaAvisouFeriado(conv: any) {
