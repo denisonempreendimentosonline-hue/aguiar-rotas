@@ -48,7 +48,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 **Raiz do site (versão 22 da Rota):** `index.html` da raiz só encaminha: visitante vai para `loja/`; app instalado em tela cheia (`display-mode: standalone`, o ícone antigo da Rota) e links de login/troca de senha (`access_token`, `type=recovery`, `?code=`) vão para `rota/`. `sw.js` da raiz só apaga os caches `aguiar-v1..21` e se desliga. Ficam na raiz os arquivos comuns: `config.js`, `logo.jpg`, `icon-*.png` (a Rota, a loja e o CRM usam `../`). Com o domínio: `aguiardistribuicao.com.br` → loja, `/rota` → Rota, `/crm` → CRM.
 
-**Versões no ar:** Rota 41 (`aguiar-v41`), CRM `aguiar-crm-v34`.
+**Versões no ar:** Rota 42 (`aguiar-v42`), CRM `aguiar-crm-v35`.
 
 ## Regras do código
 
@@ -103,7 +103,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - preços e custos: 15 produtos gravados em 15/12 (detalhe em `docs/geral.md`);
    - estoque, peso e unidades por embalagem que faltam;
    - fotos novas, principalmente do biscoito de goma;
-   - margem média e meta do mês.
+   - margem média.
 5. **Financeiro, combinado para depois:**
    - botão "Lançar saída" com categorias (retirada, combustível, compra de mercadoria…);
    - painel do dia, da semana e do mês por forma de pagamento;
@@ -111,4 +111,5 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - alertas do extrato do Inter.
 6. **WhatsApp Business no CRM (19/12): API oficial, banco e função ativados** (avisos no celular desde 20/12). Falta a conta da Meta (chip novo fora do app WhatsApp) e colar o token no CRM. Custo zero: mensagens pagas desligadas. Ver `docs/whatsapp.md`.
 7. **Roteiro por zona: NO AR (25/12)** na Rota, no CRM, na loja e no robô; vale a partir de 28/12/2026 (os posts dizem 04/01, por decisão do Denison). Ver `docs/rota.md`. Nas redes, nunca escrever que a Aguiar passa "toda semana": é de 15 em 15 dias.
-8. **Sugestão ainda aberta:** consultar um contador sobre as atividades do CNPJ, antes da NF-e.
+8. **Contador em janeiro (importante):** a meta de R$ 30 mil por mês passa do limite do MEI (R$ 110 mil em 2027); ver também as atividades do CNPJ antes da NF-e.
+9. **Sistema vale do zero em 01/01/2027:** dezembro fica guardado na aba Dezembro, nada é apagado. Ver `docs/crm.md`.

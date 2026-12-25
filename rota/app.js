@@ -639,10 +639,11 @@ const prospAberto=p=>!['cliente','sem_interesse'].includes(p.status)&&!jaCliente
 const horaDe=(p,iso)=>Array.isArray(p.horas)?String(p.horas[dowISO(iso)]||''):null;
 const horaTx=p=>{const h=horaDe(p,dataSel());return h===null?'':h?'abre '+esc(h.replace(/-/g,' às ').replace(/, /g,' e ')):'<b>costuma fechar '+(dowISO(dataSel())%6?'na ':'no ')+DNL[dowISO(dataSel())]+'</b>'};
 const ehRest=p=>/restaurante|bar|lanchonete/i.test(p.tipo||'');
+const ehHotel=p=>/hotel|pousada|hostel/i.test(p.tipo||'');const grupoP=p=>ehHotel(p)?'hotel':ehRest(p)?'rest':'merc';
 const regProsp=p=>{if(p.noite)return'noite';const r=regiaoDe(p);return r?r.id:'outros'};
 // vendas dos últimos dias de rota (sem contar hoje)
 function vendasFracas(){
-  const ds=Object.keys(recentes).filter(k=>k<hoje()&&reais(recentes[k])).sort();if(ds.length<2)return null;
+  const ds=Object.keys(recentes).filter(k=>k<hoje()&&k>=corteR()&&reais(recentes[k])).sort();if(ds.length<2)return null;
   const st=k=>{const rs=Object.values(recentes[k].res||{}).filter(x=>x.r!=='nao_vis'&&x.r!=='prosp'),v=rs.filter(x=>x.r==='venda');return{vis:rs.length,ven:v.length,tot:v.reduce((s,x)=>s+(+x.v||0),0)}};
   const ult=ds.slice(-3).map(st),ant=ds.slice(0,-3).map(st);
   const vis=ult.reduce((s,x)=>s+x.vis,0),ven=ult.reduce((s,x)=>s+x.ven,0),tot=ult.reduce((s,x)=>s+x.tot,0);if(!vis)return null;
@@ -675,7 +676,7 @@ const abreCedo=(p,iso)=>{const h=horaDe(p,iso);return h===null||(h!==''&&(h==='2
 const cidadeDaVez=p=>{const rs=regioesEm(psDia),rg=regiaoDe(p,rs),a=rg&&altDe(rg,p);return !a||naSemana(rg,psDia)===false||naSemana(a,psDia)};
 const sugere=()=>{if(psReg==='noite'){const l=listaNoite().filter(p=>horaDe(p,psDia)!=='');return new Set([...l.filter(p=>p._c),...l.filter(p=>!p._c).sort((a,b)=>(ORDN[a.nota]??3)-(ORDN[b.nota]??3))].slice(0,10).map(p=>p.id))}
   return new Set(listaProsp().filter(p=>abreCedo(p,psDia)&&cidadeDaVez(p)).slice(0,15).map(p=>p.id))};
-const listaProsp=()=>(psReg==='noite'?listaNoite():prospects.filter(p=>prospAberto(p)&&regProsp(p)===psReg)).filter(p=>!psTipo||ehRest(p)===(psTipo==='rest')).sort((a,b)=>String(a.cidade||'').localeCompare(String(b.cidade||''))||String(a.bairro).localeCompare(String(b.bairro))||String(a.nome).localeCompare(String(b.nome)));
+const listaProsp=()=>(psReg==='noite'?listaNoite():prospects.filter(p=>prospAberto(p)&&regProsp(p)===psReg)).filter(p=>!psTipo||grupoP(p)===psTipo).sort((a,b)=>String(a.cidade||'').localeCompare(String(b.cidade||''))||String(a.bairro).localeCompare(String(b.bairro))||String(a.nome).localeCompare(String(b.nome)));
 function abrirNoite(){
   psReg='noite';psTipo='';psDia=dataSel();if(!proxDias().includes(psDia)||(dowISO(hoje())===0&&!nNoite(psDia)))psDia=hoje(); // no domingo o app abre na segunda
   const n=(rotas[psDia]||{}).noite||{};
@@ -704,7 +705,7 @@ function renderProsp(){
   if(!l.length&&psTipo){psTipo='';toast('Não há desse tipo nesta região.');return renderProsp()}
   if(!l.length){box.innerHTML=`<div class="empty">Ainda não há comércios novos cadastrados nesta região. Anote os que você vir na rua em Novos negócios.</div>${pedir}`;$('psOk').hidden=true;return}
   let bai='';
-  const chips=noite?'':`<div class="days" style="flex-wrap:wrap">${[['','Todos'],['merc','Mercadinhos'],['rest','Restaurantes e bares']].map(([k,t])=>`<button class="chip" data-pst="${k}" aria-pressed="${psTipo===k}">${t}</button>`).join('')}</div>`;
+  const chips=noite?'':`<div class="days" style="flex-wrap:wrap">${[['','Todos'],['merc','Mercadinhos'],['rest','Restaurantes e bares'],['hotel','Hotéis e pousadas']].map(([k,t])=>`<button class="chip" data-pst="${k}" aria-pressed="${psTipo===k}">${t}</button>`).join('')}</div>`;
   const hr=p=>{const h=horaDe(p,psDia);return h===null?'':h?' · abre '+esc(h.replace(/-/g,' às ').replace(/, /g,' e ')):' · <b>costuma fechar nesse dia</b>'};
   box.innerHTML=chips+`<div class="row sp" style="margin:6px 0"><b>${l.length} comércio(s)</b><span class="row" style="gap:6px"><button class="btn" id="psTodos">Marcar todos</button><button class="btn" id="psNenhum">Desmarcar</button></span></div>`+l.map(p=>{const h=p.bairro+'|'+p.cidade!==bai?`<h3>${p.cidade&&p.cidade!=='Aracaju'?esc(p.cidade)+(p.bairro?' · '+esc(p.bairro):''):esc(p.bairro||'Sem bairro')}</h3>`:'';bai=p.bairro+'|'+p.cidade;const tel=telZap(p.tel);
     return h+`<label class="psi"><input type="checkbox" data-psp="${esc(p.id)}"${psSel.has(p.id)?' checked':''}><span><b>${esc(p.nome)}</b> <span class="tag g">${esc(p.tipo||p.segmento||'Comércio')}</span>${p._c?'<span class="tag ok">já é cliente</span>':''}${p.nota==='ótima'?'<span class="tag">avaliação ótima</span>':''}${!p._c&&p.desde&&diasDesde(p.desde)<=5?'<span class="tag ok">novo na lista</span>':''}${p.status==='interessado'?'<span class="tag ok">interessado</span>':''}<br><small>${esc(p.end||'endereço não informado')}${hr(p)}${p.tel?' · '+esc(p.tel):''}${p.visita?' · visitado em '+fmtData(p.visita):''}${p.obs?' · '+esc(p.obs):''}</small>${tel?`<br><a class="lk" href="https://wa.me/${tel}" target="_blank" rel="noopener">WhatsApp</a> · <a class="lk" href="tel:${tel}">Ligar</a>`:''}</span></label>`}).join('')+pedir;
@@ -1138,12 +1139,43 @@ const totDia=d=>{const cs=Object.entries(d.res||{}).filter(([id,x])=>x.r!=='nao_
 const rotDia=iso=>'rota de '+DNL[dowISO(iso)]+', '+fmtData(iso);
 function lancadosHoje(){return Object.keys(recentes).sort().map(iso=>{const its=Object.entries(recentes[iso].res||{}).filter(([id,x])=>x.pd===hoje()&&clientes.some(c=>c.id===id));return{iso,its}}).filter(x=>x.its.length)}
 function textoLancados(){const l=lancadosHoje();if(!l.length)return'';return'\n\n*Lançado hoje de dias anteriores*\n'+l.map(({iso,its})=>{const v=its.filter(([,x])=>x.r==='venda');return`_${rotDia(iso).replace(/^r/,'R')}_ · ${its.length} visita(s), ${v.length} venda(s) (${brl(v.reduce((s,[,x])=>s+(+x.v||0),0))})\n`+its.map(([id,x])=>`${clientes.find(c=>c.id===id).nome}: ${RES[x.r]}${x.v?' '+brl(x.v):''}`).join('\n')}).join('\n\n')}
+// Metas (versão 42): config.metas = {padrao, meses, semana, dia, inicio}. Conta os pedidos confirmados e entregues do mesmo banco do CRM.
+let metas=null,mvPed=[],metaEm=0,dezDias=null,dezAberto=false;
+const corteR=()=>{const i=metas&&metas.inicio;return i&&hoje()>=i?i:''};
+async function carregarMetas(ja){
+  if(!sb||(!ja&&Date.now()-metaEm<60000))return;metaEm=Date.now();
+  try{const h=hoje(),seg=isoAdd(h,-((dowISO(h)+6)%7)),mes=h.slice(0,8)+'01',ini=seg<mes?seg:mes;
+    const[a,b]=await Promise.all([sb.from('config').select('data').eq('id','metas').maybeSingle(),sb.from('crm_pedidos').select('data,total,status').gte('data',ini).in('status',['confirmado','entregue'])]);
+    if(a.error||b.error)throw a.error||b.error;metas=(a.data&&a.data.data)||{};mvPed=b.data||[];renderMetas();renderDiasResumo()}catch(e){console.warn('metas',e)}
+}
+function renderMetas(){
+  const h=hoje(),o=metas;if(!o){return}
+  const c=corteR(),mx=(a,b)=>a>b?a:b,soma=(a,b)=>mvPed.filter(p=>p.data>=a&&p.data<=b).reduce((s,p)=>s+(+p.total||0),0);
+  // a venda marcada agora aparece na hora, mesmo antes de o pedido chegar ao banco
+  const hj=Math.max(soma(h,h),passado()?0:totDia(dia).tot),ont=isoAdd(h,-1),ate=a=>soma(mx(a,c),ont)+hj;
+  const l=[['Hoje',hj,+o.dia],['Esta semana',ate(isoAdd(h,-((dowISO(h)+6)%7))),+o.semana],['Este mês',ate(h.slice(0,8)+'01'),+((o.meses||{})[h.slice(0,7)]??o.padrao)]].filter(x=>x[2]>0);
+  const bar=([t,v,m])=>`<div class="mt"><div class="row sp"><b>${t}</b><span><b>${brl(v)}</b> de ${brl(m)}</span></div><div class="mtb"><i class="${v>=m?'ok':''}" style="width:${Math.min(100,v/m*100)}%"></i></div><small>${v>=m?'Meta batida!':'Faltam '+brl(m-v)}</small></div>`;
+  const r=$('metaRes'),x=$('metaBox');if(r)r.innerHTML=l.length?`<div class="box"><h3 style="margin-top:0">Metas de venda</h3>${l.map(bar).join('')}</div>`:'';
+  if(x){const ab=x.querySelector('details')?.open;x.innerHTML=l.length&&!passado()?`<details class="box"${ab?' open':''}><summary>Meta de hoje: ${brl(l[0][1])} de ${brl(l[0][2])}</summary>${l.map(bar).join('')}</details>`:'';if(l.length&&l[0][0]!=='Hoje')x.innerHTML=''}
+}
+// Dias guardados antes do início para valer
+function boxDez(){
+  const i=metas&&metas.inicio;if(!i||!sb)return'';
+  const l=dezDias&&Object.keys(dezDias).sort().reverse();
+  return`<details class="box" id="dezD"${dezAberto?' open':''}><summary>Dezembro guardado</summary>${!l?'<p class="note">Carregando…</p>':l.length?`<p class="note">Total: <b>${brl(l.reduce((s,k)=>s+totDia(dezDias[k]).tot,0))}</b>. Toque em um dia para ver o resumo dele.</p>${l.map(k=>{const t=totDia(dezDias[k]);return`<div class="row sp" style="margin-top:8px;flex-wrap:nowrap"><span><b>${DN[dowISO(k)]} ${fmtData(k).slice(0,5)}: ${brl(t.tot)}</b><br><small>${t.n} visita(s), ${t.nv} com venda</small></span><button class="btn" data-rd="${k}">Ver</button></div>`}).join('')}`:'<p class="note">Nenhum dia registrado.</p>'}</details>`;
+}
+async function abreDez(){
+  const i=metas.inicio,b=isoAdd(i,-1);
+  try{const{data,error}=await sb.from('dias').select('id,data').gte('id',b.slice(0,8)+'01').lte('id',b);if(error)throw error;dezDias={};(data||[]).forEach(x=>{if(x.data&&Object.keys(x.data.res||{}).length)dezDias[x.id]=x.data});renderDiasResumo()}
+  catch(e){toast('Não deu para abrir dezembro agora. Confira a internet.');dezAberto=false;renderDiasResumo()}
+}
+document.addEventListener('toggle',e=>{if(e.target.id!=='dezD'||e.target.open===dezAberto)return;dezAberto=e.target.open;if(dezAberto)abreDez()},true);
 function renderDiasResumo(){
-  const ds=Object.keys(recentes).sort().reverse().slice(0,7);
+  const ds=Object.keys(recentes).filter(k=>k>=corteR()).sort().reverse().slice(0,7);
   let h=`<div class="days" style="margin:6px 0"><button class="chip" data-rd="${hoje()}" aria-pressed="${!passado()}">Hoje</button>${ds.map(iso=>`<button class="chip" data-rd="${iso}" aria-pressed="${dataReg===iso}">${DN[dowISO(iso)]} ${fmtData(iso).slice(0,5)}<small>${totDia(recentes[iso]).n}</small></button>`).join('')}</div>`;
   const l=lancadosHoje();
   if(!passado()&&l.length)h+=`<div class="box"><b>Lançado hoje de dias anteriores</b>${l.map(({iso,its})=>{const v=its.filter(([,x])=>x.r==='venda');return`<div class="row sp" style="margin-top:8px"><span>${esc(rotDia(iso).replace(/^r/,'R'))}: ${its.length} visita(s), ${v.length} com venda, ${brl(v.reduce((s,[,x])=>s+(+x.v||0),0))}</span><button class="btn" data-rd="${iso}">Ver</button></div>`}).join('')}<p class="note">Isso também vai no fim do resumo de hoje enviado pelo WhatsApp.</p></div>`;
-  $('rdias').innerHTML=h;
+  $('rdias').innerHTML=h+boxDez();
 }
 function textoResumo(){
   const ids=Object.keys(dia.res),todos=ids.map(id=>[clientes.find(c=>c.id===id),dia.res[id]]).filter(x=>x[0]).sort((a,b)=>a[1].h.localeCompare(b[1].h)),cs=todos.filter(x=>x[1].r!=='nao_vis'),nv=todos.filter(x=>x[1].r==='nao_vis');
@@ -1269,7 +1301,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#bAb');if(
     $('abVal').value='';$('abLit').value='';$('abMsg').textContent='Registrado. Já aparece no Financeiro do CRM.';contasCRM=null;gasMes=null;toast('Abastecimento de '+brl(v)+' registrado'+(passado()?' no dia '+fmtData(dataReg):'')+(pl?' · litro a '+brl(pl):'')+'.');await carregaGasMes(true);await renderGas();await saidasDia();await caixa()}
   catch(x){falha(x)}finally{b.disabled=false}});
 function renderResumo(){
-  caixa();retiradas();renderDiasResumo();saidasDia();renderGas();
+  caixa();retiradas();renderDiasResumo();carregarMetas();renderMetas();saidasDia();renderGas();
   const dd=passado()?' de '+fmtData(dataReg).slice(0,5):'';$('despTit').textContent='Despesas da empresa'+dd;$('bDesp').textContent='Registrar despesa'+dd;$('bRet').textContent='Registrar retirada'+dd;$('bDep').textContent='Depositei na Caixa'+dd;$('bTrf').textContent='Transferi da Caixa para o Inter'+dd;
   const r=textoResumo();$('rTit').textContent=passado()?'Resumo da '+rotuloData():'Resumo de hoje, '+fmtData(hoje());
   $('rk').innerHTML=`<div><b>${r.cs.length}</b><span>visitas</span></div><div><b>${r.v.length}</b><span>com venda</span></div><div><b>${brl(r.tot)}</b><span>vendido</span></div><div><b>${r.kr?num(r.kr.km)+' km':'–'}</b><span>${r.kr?brl(r.l*cfg.preco)+' de gasolina':'km rodados'}</span></div>`;
@@ -1311,7 +1343,7 @@ async function entrar(){
   cacheLoad();fillCfg();render();
   try{await store.load();$('status').textContent=sb?'Sincronizado':'Prévia: dados só neste aparelho'}catch(e){$('status').textContent='Sem internet: mostrando a última cópia'}
   if(!passado()&&new Date().getHours()>=16&&nNoite(hoje())){modoNoite=true;diaSem=new Date().getDay()}
-  carregarNotas();carregarUltVis();carregarGiro();carregarAbertos();
+  carregarNotas();carregarUltVis();carregarGiro();carregarAbertos();carregarMetas(true);
   try{await store.loadRecentes();await fechaDiasAnteriores()}catch(e){}
   fillCfg();render();fechaExpediente();avisoEstoqueDia();
 }
@@ -1319,7 +1351,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 41';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 42';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;

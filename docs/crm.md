@@ -57,3 +57,11 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 
 ## Cache v32 (25/12): só varejo
 - Saíram os campos de atacado do cadastro, da lista de produtos e do texto do catálogo.
+
+## Metas novas e início do zero em janeiro (CRM v35 e Rota 42, 25/12)
+- **Metas do Denison:** mês R$ 30.000, semana R$ 7.000, dia R$ 1.500, lucro bruto R$ 10.000, guardar R$ 2.000 por mês para investir. Dezembro ficou com a meta antiga (R$ 10.000 em `meses`). Tudo se muda em "Alterar meta".
+- **Quadro "Lucro: onde queremos chegar"** (`boxLucroMeta`): meta cheia ao lado do mês até agora. Estimativa: bruto 10.000, despesas 1.500 (gasolina uns 1.050, celular, DAS e reserva do carro), líquido 8.500, pró-labore 4.000, investir 2.000, sobra 2.500. A margem real de 15 a 23/12 foi 33,7%.
+- **Janeiro do zero:** `config.metas.inicio` = `2027-01-01`. A partir desse dia `corte()` tira dezembro da Visão geral, do gráfico, das comparações, do histórico da meta e das listas de mês de Pedidos e Financeiro. **Nada é apagado.** Antes desse dia nada muda na tela, só um aviso.
+- **Aba Dezembro** (`vDez`): vendas, lucro, produtos, clientes, pedidos e dinheiro do mês anterior ao `inicio`. "Escolher datas" e "Baixar relatório" também aceitam dezembro.
+- **Continuam de propósito:** contas em aberto, saldo das contas, estoque, última compra de cada cliente e número dos pedidos.
+- **Limite do MEI:** R$ 81 mil em 2026, R$ 110 mil em 2027, R$ 140 mil a partir de 2028 (LC 238/2026). R$ 30 mil por mês dá R$ 360 mil no ano: passa do limite por volta de abril. Falar com o contador em janeiro; o imposto novo muda as despesas previstas.
