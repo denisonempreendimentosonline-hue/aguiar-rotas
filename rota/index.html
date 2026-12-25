@@ -6,7 +6,7 @@
 <title>Aguiar Rota</title>
 <meta name="claude:search" content="Aplicativo de roteirização de visitas e entregas para representante comercial: rota do dia otimizada por proximidade, aviso de chegada por GPS, registro de venda ou sem venda em cada parada, quilometragem e custo de combustível. Cabeçalho azul-marinho com águia dourada. Parecido com apps de pré-venda de distribuidoras.">
 <meta name="theme-color" content="#060F24">
-<link rel="manifest" href="manifest.webmanifest?v=40">
+<link rel="manifest" href="manifest.webmanifest?v=41">
 <link rel="icon" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -104,6 +104,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 .stop.flash{animation:fl 2.4s ease}@keyframes fl{0%,60%{background:light-dark(#fff3cf,#3a3216)}100%{background:transparent}}
 .ajuda{margin-top:12px;font-size:14px}.ajuda summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--blue-ink)}.ajuda ol{padding-left:20px;margin:4px 0}.ajuda li{margin:6px 0}
 .estMini{display:flex;align-items:center;gap:10px;border:1px solid var(--bad);border-radius:10px;padding:6px 6px 6px 10px;margin:8px 0;font-size:14px}.estMini>span:nth-child(2){flex:1}.estMini .ic{flex:none;width:24px;height:24px;border-radius:50%;background:var(--bad);color:#fff;display:grid;place-items:center;font:700 15px Inter}.estMini .btn{min-height:40px}
+.noiteTab{display:flex;gap:8px;margin:10px 0}.noiteTab .btn{flex:1}.noiteTab .btn[aria-pressed="true"]{background:var(--blue);color:#fff;border-color:var(--blue)}
 .prospSug,.prospOn{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:light-dark(#fff8e6,#1c2440);border:2px dashed var(--gold);border-radius:10px;padding:12px 14px;margin:10px 0}.prospSug>div{flex:1 1 260px}.prospOn small{color:var(--mute)}
 .psi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;font-weight:400;margin:0;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.psi input{width:22px;height:22px;min-height:0;margin-top:2px}.psi small{color:var(--mute)}.lk{color:var(--blue-ink);font-size:14px}
 .badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--gold);color:var(--navy);font:700 12px Inter;margin-left:4px}
@@ -284,6 +285,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="acts"><button type="button" class="btn dark" id="fAqui">Estou no cliente: usar minha localização</button><a class="btn" id="fVer" target="_blank" rel="noopener">Ver no Google Maps</a></div>
   <p class="note" id="fLocNote"></p>
   <p class="note" id="fReg"></p><label>Dias de visita <small style="font-weight:400">(só para cliente fora das regiões)</small></label><div class="wd" id="fDias"></div>
+  <label class="row" style="gap:8px;align-items:center;margin-top:10px;font-weight:500"><input type="checkbox" id="fNoite" style="width:22px;height:22px;min-height:0"> Só atende à noite (entra na rota da noite, não na do dia)</label>
   <div class="two"><div><label for="fStatus">Situação</label><select id="fStatus"><option value="ativo">Ativo</option><option value="inativo">Inativo (fora da rota)</option></select></div><div><label>Última compra</label><div id="fUlt" class="note" style="margin-top:12px"></div></div></div>
   <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="fSemNota" style="width:22px;height:22px"> Este cliente não emite nota fiscal</label>
   <label for="fObs">Observações</label><input id="fObs" placeholder="Ex.: recebe só de manhã">
@@ -366,7 +368,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 <dialog id="dPv" class="arr"><div class="in">
   <p class="note" style="margin:0">Visita de prospecção</p><h2 id="pvNome"></h2><p class="sub" id="pvEnd"></p>
   <div class="res"><button class="btn pri" data-ps="cliente">Virou cliente</button><button class="btn dark" data-ps="interessado">Interessado, voltar depois</button><button class="btn" data-ps="sem_interesse">Sem interesse</button><button class="btn" data-ps="novo">Fechado, tentar outro dia</button></div>
-  <div id="pvCli" hidden><label>Dias de visita do novo cliente</label><div class="wd" id="pvDias"></div><p><button class="btn pri big" id="pvOk">Cadastrar como cliente</button></p></div>
+  <div id="pvCli" hidden><div id="pvDiasW"><label>Dias de visita do novo cliente</label><div class="wd" id="pvDias"></div></div><p class="note" id="pvNoite" hidden>Este cliente entra na rota da noite, que você faz quando quiser.</p><p><button class="btn pri big" id="pvOk">Cadastrar como cliente</button></p></div>
   <label for="pvObs">Observação (opcional)</label><input id="pvObs" placeholder="Ex.: falar com o dono, Sr. José">
   <p style="margin-top:12px"><button class="btn" id="pvCan">Fechar</button></p>
 </div></dialog>
@@ -400,19 +402,20 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <p style="margin-top:12px"><button class="btn" id="icCan">Fechar</button></p>
 </div></dialog>
 <dialog id="dProsp"><div class="in">
-  <p class="note" style="margin:0">Captar novos clientes</p><h2>Dia de prospecção</h2>
-  <p class="note">Escolha o dia e a região. Aparecem os comércios que ainda não compram da Aguiar, trazidos pela pesquisa automática de 5 em 5 dias ou anotados por você.</p>
+  <p class="note" style="margin:0">Captar novos clientes</p><h2 id="psTit">Dia de prospecção</h2>
+  <p class="note" id="psExp">Escolha o dia e a região. Aparecem os comércios que ainda não compram da Aguiar, trazidos pela pesquisa automática de 5 em 5 dias ou anotados por você.</p>
   <label>Qual dia?</label><div class="days" id="psDias" style="flex-wrap:wrap"></div>
-  <label>Qual região?</label><div class="regs" id="psRegs"></div>
+  <div id="psRegW"><label>Qual região?</label><div class="regs" id="psRegs"></div></div>
   <div id="psLista" style="margin-top:10px"></div>
-  <label class="row" style="gap:8px;align-items:center;margin-top:12px;font-weight:500"><input type="checkbox" id="psSo" checked style="width:22px;height:22px;min-height:0"> Só prospecção nesse dia (os clientes da rota ficam para outro dia)</label>
+  <div id="psSoW"><label class="row" style="gap:8px;align-items:center;margin-top:12px;font-weight:500"><input type="checkbox" id="psSo" checked style="width:22px;height:22px;min-height:0"> Só prospecção nesse dia (os clientes da rota ficam para outro dia)</label></div>
   <p><button class="btn pri big" id="psOk" hidden>Montar a rota</button></p>
   <p><button class="btn" id="psCan">Fechar</button></p>
 </div></dialog>
 <dialog id="dNp"><form id="fNp" method="dialog">
   <h2>Anotar oportunidade</h2><p class="note">Viu um comércio que pode virar cliente? Anote aqui.</p>
   <label for="npNome">Nome</label><input id="npNome" required>
-  <div class="two"><div><label for="npTipo">Tipo</label><select id="npTipo"><option>Mercadinho</option><option>Mercearia</option><option>Supermercado</option><option>Açougue</option><option>Frios e laticínios</option><option>Padaria</option><option>Distribuidora</option><option>Outro</option></select></div><div><label for="npTel">Telefone</label><input id="npTel" inputmode="tel"></div></div>
+  <div class="two"><div><label for="npTipo">Tipo</label><select id="npTipo"><option>Mercadinho</option><option>Mercearia</option><option>Supermercado</option><option>Açougue</option><option>Frios e laticínios</option><option>Padaria</option><option>Restaurante</option><option>Bar</option><option>Lanchonete</option><option>Distribuidora</option><option>Outro</option></select></div><div><label for="npTel">Telefone</label><input id="npTel" inputmode="tel"></div></div>
+  <label class="row" style="gap:8px;align-items:center;margin-top:10px;font-weight:500"><input type="checkbox" id="npNoite" style="width:22px;height:22px;min-height:0"> Só atende à noite (entra na rota da noite, não na do dia)</label>
   <label for="npEnd">Endereço</label><input id="npEnd"><label for="npBairro">Bairro</label><input id="npBairro">
   <label for="npLoc">Localização</label><input id="npLoc" placeholder="Coordenadas ou link do Google Maps"><button type="button" class="btn dark" id="npAqui" style="margin-top:8px">Estou aqui: usar minha localização</button>
   <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn" id="npCan">Cancelar</button><button class="btn pri">Salvar</button></div>
@@ -444,10 +447,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="../config.js?v=40"></script>
+<script src="../config.js?v=41"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=40"></script>
-<script src="app.js?v=40"></script>
-<script src="importar.js?v=40"></script>
+<script src="geo.js?v=41"></script>
+<script src="app.js?v=41"></script>
+<script src="importar.js?v=41"></script>
 </body>
 </html>
