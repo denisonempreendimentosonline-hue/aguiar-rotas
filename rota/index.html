@@ -6,7 +6,7 @@
 <title>Aguiar Rota</title>
 <meta name="claude:search" content="Aplicativo de roteirização de visitas e entregas para representante comercial: rota do dia otimizada por proximidade, aviso de chegada por GPS, registro de venda ou sem venda em cada parada, quilometragem e custo de combustível. Cabeçalho azul-marinho com águia dourada. Parecido com apps de pré-venda de distribuidoras.">
 <meta name="theme-color" content="#060F24">
-<link rel="manifest" href="manifest.webmanifest?v=40">
+<link rel="manifest" href="manifest.webmanifest?v=41">
 <link rel="icon" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -198,27 +198,24 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
       <div style="align-self:end"><button class="btn dark big" id="bTrf">Transferi da Caixa para o Inter</button></div></div>
       <p class="note" id="trfMsg">Ao confirmar, o valor sai da Caixa e entra no Banco Inter (PJ) no CRM. Não conta como venda nem como despesa.</p>
     </div>
-    <div class="box" id="despBox">
-      <h3 style="margin-top:0" id="despTit">Despesas da empresa</h3>
-      <div class="two"><div><label for="despVal">Valor (R$)</label><input id="despVal" type="number" step="0.01" inputmode="decimal"></div>
-      <div><label for="despDe">Saiu de</label><select id="despDe"><option value="maos">Dinheiro em mãos</option><option value="inter">Banco Inter</option><option value="caixa">Caixa</option></select></div></div>
-      <label>Com o quê?</label>
-      <div class="days" id="despCat" style="flex-wrap:wrap"><button type="button" class="chip" data-c="Combustível" aria-pressed="true">Gasolina</button><button type="button" class="chip" data-c="Compra de mercadoria" aria-pressed="false">Compra de mercadoria</button><button type="button" class="chip" data-c="Manutenção do carro" aria-pressed="false">Manutenção do carro</button><button type="button" class="chip" data-c="Alimentação" aria-pressed="false">Alimentação</button><button type="button" class="chip" data-c="Taxas da maquininha" aria-pressed="false">Taxa da maquininha</button><button type="button" class="chip" data-c="Telefone/internet" aria-pressed="false">Celular/internet</button><button type="button" class="chip" data-c="Impostos" aria-pressed="false">Impostos (DAS)</button><button type="button" class="chip" data-c="Outros" aria-pressed="false">Outro</button></div>
-      <label for="despDesc">Descrição (opcional)</label><input id="despDesc" placeholder="Ex.: posto da Av. Tancredo">
-      <p><button class="btn dark big" id="bDesp">Registrar despesa</button></p>
-      <p class="note" id="despMsg">Entra no Financeiro do CRM como conta paga neste dia.</p>
+    <div class="box" id="saiBox" style="scroll-margin-top:115px">
+      <h3 style="margin-top:0" id="saiTit">Lançar saída de dinheiro</h3>
+      <label>Esse dinheiro é para quê?</label>
+      <div class="days" id="saiD" style="flex-wrap:wrap"><button type="button" class="chip" data-k="emp" aria-pressed="true">Pagar algo da empresa</button><button type="button" class="chip" data-k="pes" aria-pressed="false">Uso pessoal (pró-labore)</button></div>
+      <p class="note" id="retInfo" hidden></p>
+      <div class="two"><div><label for="saiVal">Valor (R$)</label><input id="saiVal" type="number" step="0.01" inputmode="decimal"></div>
+      <div><label for="saiDesc">Qual foi a despesa?</label><input id="saiDesc" maxlength="200" placeholder="Ex.: conta de luz, boleto da Trentino"></div></div>
+      <div id="saiCatW"><label>Tipo</label><div class="days" id="saiCat" style="flex-wrap:wrap"></div></div>
+      <label>Situação</label>
+      <div class="days" id="saiP" style="flex-wrap:wrap"><button type="button" class="chip" data-k="pago" aria-pressed="true">Já paguei</button><button type="button" class="chip" data-k="ab" aria-pressed="false">Ainda vou pagar</button></div>
+      <div class="two"><div><label for="saiData" id="saiDataL">Pago em</label><input id="saiData" type="date"></div>
+      <div><label for="saiForma">Forma de pagamento</label><select id="saiForma"><option value="">Não informada</option><option>Pix</option><option>Dinheiro</option><option>Boleto</option><option>Cartão</option><option>Transferência</option></select></div></div>
+      <div class="two"><div><label for="saiDe" id="saiDeL">Saiu de</label><select id="saiDe"></select></div>
+      <div id="saiRepW" hidden><label for="saiRep">Repetir por quantos meses? (1 = só esta vez)</label><input id="saiRep" type="number" inputmode="numeric" min="1" max="36" value="1"></div></div>
+      <div class="acts"><button class="btn dark big" id="bSai">Registrar</button><button class="btn" id="bSaiX" hidden>Cancelar edição</button></div>
+      <p class="note" id="saiMsg">Aparece na hora no Financeiro do CRM.</p>
+      <div id="aPagar"></div>
       <div id="saidasDia"></div>
-    </div>
-    <div class="box" id="retBox">
-      <h3 style="margin-top:0">Retirada para a casa</h3>
-      <p class="note" id="retInfo" style="margin-top:0"></p>
-      <div class="two"><div><label for="retVal">Valor retirado (R$)</label><input id="retVal" type="number" step="0.01" inputmode="decimal"></div>
-      <div><label for="retDe">Saiu de</label><select id="retDe"><option value="inter">Banco Inter</option><option value="maos">Dinheiro em mãos</option></select></div></div>
-      <label>Para quê?</label>
-      <div class="days" id="retMot" style="flex-wrap:wrap"><button type="button" class="chip" data-m="Contas fixas da casa" aria-pressed="true">Contas da casa</button><button type="button" class="chip" data-m="Mercado e compras" aria-pressed="false">Mercado</button><button type="button" class="chip" data-m="Imprevisto" aria-pressed="false">Imprevisto</button><button type="button" class="chip" data-m="Outro" aria-pressed="false">Outro</button></div>
-      <label for="retDesc">Em que foi gasto? (escreva do seu jeito)</label><input id="retDesc" maxlength="200" placeholder="Ex.: conta de luz e farmácia">
-      <p><button class="btn dark big" id="bRet">Registrar retirada</button></p>
-      <p class="note" id="retMsg">Não é despesa da empresa: sai do lucro e desconta do limite do mês. Aparece no Financeiro do CRM.</p>
     </div>
     <div id="rList"></div>
     <div class="acts"><button class="btn pri" id="bCopy">Copiar resumo</button><a class="btn" id="bWpp" target="_blank" rel="noopener">Enviar no WhatsApp</a></div>
@@ -444,10 +441,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="../config.js?v=40"></script>
+<script src="../config.js?v=41"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=40"></script>
-<script src="app.js?v=40"></script>
-<script src="importar.js?v=40"></script>
+<script src="geo.js?v=41"></script>
+<script src="app.js?v=41"></script>
+<script src="importar.js?v=41"></script>
 </body>
 </html>

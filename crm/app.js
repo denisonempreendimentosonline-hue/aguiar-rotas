@@ -394,27 +394,17 @@ function dlgMargem(){
   if($('mgDel'))$('mgDel').onclick=()=>grava(null);
 }
 
-// ---------- contas fixas e retirada (config.financeiro.fixas / .prolabore)
-const FIXAS_PADRAO=[{id:'gas',nome:'Gasolina do mês',cat:'Combustível',dia:28,valor:null},{id:'das',nome:'DAS do MEI',cat:'Impostos',dia:20,valor:null},{id:'tel',nome:'Celular e internet',cat:'Telefone/internet',dia:10,valor:null},{id:'car',nome:'Manutenção do carro (reserva)',cat:'Manutenção do carro',dia:28,valor:null}];
+// ---------- saídas: despesas da empresa e contas pessoais (limite em config.financeiro.prolabore)
 const finCfg=()=>(S.fincfg&&!Array.isArray(S.fincfg))?S.fincfg:{};
-const fixas=()=>Array.isArray(finCfg().fixas)?finCfg().fixas:FIXAS_PADRAO;
 const prolab=()=>({valor:null,...(finCfg().prolabore||{})});
 const diaMes=(ym,d)=>{const[y,m]=ym.split('-').map(Number);const ult=new Date(y,m,0).getDate();return ym+'-'+pad(Math.min(Math.max(1,+d||1),ult))};
-const itensFixos=()=>fixas().map(f=>({...f,ret:false}));
 const MOTIVOS=['Contas fixas da casa','Mercado e compras','Imprevisto','Outro'];
-const retiradasMes=ym=>S.fin.filter(f=>f.tipo==='pagar'&&RETIR.includes(f.categoria)&&String(f.pago_em||f.vencimento).startsWith(ym)).sort((a,b)=>String(b.pago_em||b.vencimento).localeCompare(String(a.pago_em||a.vencimento)));
-const lancFixa=(id,ym)=>S.fin.find(f=>f.tipo==='pagar'&&f.obs==='fixa:'+id+':'+ym);
-let fixasGeradas='';
-async function gerarFixas(){
-  const ym=hoje().slice(0,7);if(DEMO||fixasGeradas===ym)return;fixasGeradas=ym;
-  const inter=(S.contas.find(c=>c.ativo&&c.integracao==='inter')||{}).id||null;
-  const q=itensFixos().filter(f=>+f.valor>0&&!lancFixa(f.id,ym)).map(f=>ins('crm_financeiro',{tipo:'pagar',descricao:f.nome,categoria:f.cat,valor:+f.valor,vencimento:diaMes(ym,f.dia),conta_id:inter,obs:'fixa:'+f.id+':'+ym}).replace(/ returning id$/,''));
-  if(q.length)try{await salvar(q.join(';\n'),['fin'],'Contas fixas de '+MES[+ym.slice(5)-1]+' lançadas no Financeiro')}catch(x){}
-}
+const retiradasMes=ym=>S.fin.filter(f=>f.tipo==='pagar'&&RETIR.includes(f.categoria)&&f.pago_em&&String(f.pago_em).startsWith(ym)).sort((a,b)=>String(b.pago_em||b.vencimento).localeCompare(String(a.pago_em||a.vencimento)));
 // Chave da InfinitePay: vai direto do CRM para o cofre do banco (Vault), sem passar pelo chat nem pelo código.
 async function boxSite(){const b=$('ipBox');if(!b)return;
   if(!sb){b.innerHTML=`<h3>Pagamento no site (InfinitePay)</h3><p class="sub">Para salvar a chave da InfinitePay, abra o CRM pelo app próprio (aguiardistribuicao.com.br/crm), com seu e-mail e senha. Por aqui a chave passaria pelo chat.</p>`;return}
   let st=null;try{const{data,error}=await sb.rpc('infinitepay_tem_chave');if(!error)st=data}catch(e){}
+  if(!b.isConnected)return; // a tela foi redesenhada enquanto perguntava ao banco
   const tem=st&&st.tem;
   b.innerHTML=`<h3>Pagamento no site (InfinitePay)</h3>${tem?`<p style="margin:0 0 8px"><span class="tag ok">ligado</span> Chave salva${st.em?' em '+new Date(st.em).toLocaleDateString('pt-BR'):''}. O site já aceita Pix e cartão.</p>`:`<p style="margin:0 0 8px"><span class="tag bad">desligado</span> Falta a chave da InfinitePay. Enquanto isso o site mostra "pagamento em ativação".</p>`}
   <p class="note">Pegue a chave no app da InfinitePay: Vendas, Checkout, Configurações, API Keys. Cole abaixo. Ela fica guardada no cofre do banco e não aparece mais aqui.</p>
@@ -422,36 +412,80 @@ async function boxSite(){const b=$('ipBox');if(!b)return;
   $('ipSalva').onclick=async()=>{const k=$('ipKey').value.trim();if(k.length<10){toast('Cole a chave inteira da InfinitePay.');return}
     $('ipSalva').disabled=true;try{const{error}=await sb.rpc('infinitepay_salvar_chave',{k});if(error)throw error;$('ipKey').value='';toast('Chave salva no cofre. Pagamento do site ligado.');boxSite()}catch(e){toast('Não foi possível salvar: '+String(e.message||e).slice(0,120));$('ipSalva').disabled=false}};
 }
-function boxFixas(){
-  const h=hoje(),ym=h.slice(0,7),its=itensFixos();
-  const r=resultado(ym+'-01',diaMes(ym,31));
-  const lin=its.map(f=>{const l=lancFixa(f.id,ym),v=l?+l.valor:+f.valor||0,ven=diaMes(ym,f.dia);
-    const st=!(+f.valor>0)&&!l?'<span class="tag g">falta o valor</span>':l&&l.pago_em?'<span class="tag ok">paga</span>':ven<h?'<span class="tag bad">vencida</span>':'<span class="tag">em aberto</span>';
-    return`<tr${f.ret?' class="res"':''}><td style="white-space:nowrap">Dia ${pad(+f.dia||1)}</td><td>${esc(f.nome)}<div class="sub">${esc(f.cat)}</div></td><td class="n">${v>0?brl(v):'—'}</td><td>${st}${l&&!l.pago_em?` <button class="btn sm" data-fb="${esc(l.id)}">Paguei</button>`:''}</td></tr>`}).join('');
-  const totF=its.filter(f=>!f.ret).reduce((s,f)=>{const l=lancFixa(f.id,ym);return s+(l?+l.valor:+f.valor||0)},0);
-  return`<div class="grid2" style="margin-top:18px"><div class="box"><div class="row sp"><h3 style="margin:0">Contas fixas da empresa · ${MES[+ym.slice(5)-1]}</h3><button class="btn sm" id="fnFx">Editar</button></div>
-  <p class="sub" style="margin:6px 0 0">Cadastre cada conta uma vez, com valor e dia. Todo mês o CRM lança sozinho em "Contas a pagar", saindo do Inter.</p>
-  <div class="scroll"><table class="stack" style="margin-top:8px"><thead><tr><th>Vence</th><th>Conta</th><th class="n">Valor</th><th>Situação</th></tr></thead><tbody>${lin}</tbody></table></div>
-  <p style="margin:10px 0 0"><b>${brl(totF)}</b> <span class="sub">de contas fixas no mês</span></p></div>${boxRetirada(r)}</div>`;
+// Saída ligada a pedido ao fornecedor ou nota de entrada: a obs é usada pelo sistema e não pode mudar.
+const saiTec=f=>/^(estoque-pedido:|compra:)/.test(String((f&&f.obs)||''));
+const saiPes=f=>RETIR.includes(f.categoria);
+const saiVal=f=>+(f.pago_em?(f.valor_pago??f.valor):f.valor)||0;
+const saiTxt=f=>saiPes(f)?(retTxt(f)||retMot(f)):String(f.descricao||f.categoria||'Despesa');
+function boxSaidas(P,pes){
+  const h=hoje(),ym=h.slice(0,7),som=l=>l.reduce((s,f)=>s+saiVal(f),0);
+  const t=S.fin.filter(f=>f.tipo==='pagar'&&saiPes(f)===pes);
+  const ab=t.filter(f=>aberto(f)&&(vencido(f)||noPer(f.vencimento,P))).sort((a,b)=>String(a.vencimento).localeCompare(String(b.vencimento)));
+  const pg=t.filter(f=>f.pago_em&&noPer(f.pago_em,P)).sort((a,b)=>String(b.pago_em).localeCompare(String(a.pago_em)));
+  const vc=ab.filter(vencido);
+  const li=f=>`<li><span>${fd(f.pago_em||f.vencimento)}</span><span>${esc(saiTxt(f))}${f.parcela?' · '+esc(f.parcela):''}<div class="sub">${esc([pes?retMot(f):f.categoria,f.forma,(contaPor(f.conta_id)||{}).nome].filter(Boolean).join(' · '))}</div>${f.pago_em?'':vencido(f)?'<span class="tag bad">vencida</span>':f.vencimento===h?'<span class="tag bad">vence hoje</span>':'<span class="tag">a pagar</span>'}</span><span class="n">${brl(saiVal(f))}<div style="margin-top:4px">${f.pago_em?'':`<button class="btn sm" data-fb="${esc(f.id)}">Paguei</button> `}<button class="btn sm" data-fe="${esc(f.id)}">Editar</button></div></span></li>`;
+  let lim='';
+  if(pes){const L0=+prolab().valor||0,us=som(retiradasMes(ym)),fal=som(t.filter(f=>aberto(f)&&String(f.vencimento)<=ym+'-31')),resta=L0-us,pct=L0>0?Math.min(100,us/L0*100):0,r=resultado(ym+'-01',diaMes(ym,31));
+    lim=`<div style="margin:12px 0 0">${L0>0?`<p style="margin:0 0 4px">Limite de ${MES[+ym.slice(5)-1]}: <b class="${resta<0?'down':''}">${resta>=0?brl(resta)+' ainda pode sair':brl(-resta)+' acima do limite'}</b></p><div style="height:10px;border-radius:6px;background:rgba(147,163,196,.18);overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:${resta<0?'var(--bad)':pct>80?'var(--gold)':'var(--ok)'}"></i></div><p class="sub" style="margin:4px 0 0">${brl(us)} retirado de ${brl(L0)}${fal>0?'. Com '+brl(fal)+' ainda a pagar, '+(resta-fal>=0?'sobram '+brl(resta-fal):'passa '+brl(fal-resta)+' do limite'):''}.</p>`:`<p class="sub" style="margin:0">Sem limite mensal definido.</p>`}
+    ${r.ok&&us>0&&r.ll<us?`<p class="down" style="margin:6px 0 0">Este mês já saiu ${brl(us-r.ll)} a mais que o lucro até agora (${brl(r.ll)}).</p>`:''}
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" id="fnLim">${L0>0?'Alterar limite':'Definir limite'}</button><button class="btn sm" id="fnRetRel">Relatório</button></div></div>`}
+  return`<div class="box" id="${pes?'bxPes':'bxEmp'}"><div class="row sp"><h3 style="margin:0">${pes?'Contas pessoais (pró-labore)':'Despesas da empresa'}</h3><button class="btn sm pri" data-nova="${pes?'pes':'emp'}">${pes?'Lançar pessoal':'Lançar despesa'}</button></div>
+  <p class="sub" style="margin:4px 0 0">${pes?'Dinheiro da empresa usado para a casa. Não é despesa da empresa: sai do lucro.':'Dinheiro da empresa usado para pagar coisas da empresa.'}</p>
+  <div class="kpis" style="margin:10px 0;grid-template-columns:repeat(2,minmax(0,1fr))"><div><span>Já pago</span><b>${brl(som(pg))}</b><em>${esc(P.lb)}</em></div><div><span>Ainda vai pagar</span><b class="${vc.length?'down':''}">${brl(som(ab))}</b><em>${vc.length?brl(som(vc))+' já venceu':ab.length+' conta(s)'}</em></div></div>
+  ${ab.length?`<ul class="tl">${ab.map(li).join('')}</ul>`:'<p class="sub">Nada a pagar neste período.</p>'}
+  ${pg.length?`<details style="margin-top:8px"${ab.length?'':' open'}><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center"><b>Já pagas (${pg.length})</b></summary><ul class="tl">${pg.map(li).join('')}</ul></details>`:''}
+  ${lim}</div>`;
 }
-function boxRetirada(r){
-  const ym=hoje().slice(0,7),lim=+prolab().valor||0,l=retiradasMes(ym),usado=l.reduce((s,f)=>s+(+(f.valor_pago??f.valor)||0),0),resta=lim-usado,pct=lim>0?Math.min(100,usado/lim*100):0;
-  const porM={};l.forEach(f=>{const m=String(f.descricao||'').split(' · ')[1]||'Outro';porM[m]=(porM[m]||0)+(+(f.valor_pago??f.valor)||0)});
-  let lucro='';
-  if(r.ok&&usado>0)lucro=r.ll-usado>=0?`<p style="margin:8px 0 0;color:var(--ok)">O lucro do mês até agora (${brl(r.ll)}) cobre o que já foi retirado.</p>`:`<p class="down" style="margin:8px 0 0">Já foi retirado ${brl(usado-r.ll)} a mais que o lucro do mês até agora (${brl(r.ll)}). Esse dinheiro está saindo do capital de giro.</p>`;
-  return`<div class="box"><div class="row sp"><h3 style="margin:0">Retiradas para a casa · ${MES[+ym.slice(5)-1]}</h3><div class="row" style="gap:6px"><button class="btn sm" id="fnLim">${lim>0?'Alterar limite':'Definir limite'}</button><button class="btn sm" id="fnRetRel">Relatório</button><button class="btn sm pri" id="fnRet">Registrar retirada</button></div></div>
-  ${lim>0?`<p style="margin:8px 0 4px"><b style="font-size:22px" class="${resta<0?'down':''}">${resta>=0?brl(resta):'– '+brl(-resta)}</b> <span class="sub">${resta>=0?'ainda pode retirar este mês':'acima do limite do mês'}</span></p>
-  <div style="height:12px;border-radius:6px;background:rgba(147,163,196,.18);overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:${resta<0?'var(--bad)':pct>80?'var(--gold)':'var(--ok)'}"></i></div>
-  <p class="sub" style="margin:4px 0 0">${brl(usado)} retirado de um limite de ${brl(lim)}</p>`:`<p class="sub" style="margin:8px 0 0">${brl(usado)} retirado este mês. Toque em <b>"Definir limite"</b> e informe quanto pode sair por mês para as despesas da casa.</p>`}
-  ${Object.keys(porM).length?`<p class="sub" style="margin:8px 0 0">${Object.entries(porM).map(([k,v])=>esc(k)+' '+brl(v)).join(' · ')}</p>`:''}
-  ${l.length?`<ul class="tl" style="margin-top:8px">${l.slice(0,6).map(f=>`<li><span>${fd(f.pago_em||f.vencimento)}</span><span>${esc(retMot(f))}${retTxt(f)?'<div>'+esc(retTxt(f))+'</div>':''}${f.obs&&!String(f.obs).startsWith('fixa:')&&f.obs!=='Registrado no Rota'?'<div class="sub">'+esc(f.obs)+'</div>':''}</span><span class="n">${brl(+(f.valor_pago??f.valor)||0)} <button class="btn sm" data-fe="${esc(f.id)}" aria-label="Editar retirada">editar</button></span></li>`).join('')}</ul>`:'<p class="sub">Nenhuma retirada registrada neste mês.</p>'}
-  ${lucro}<p class="note" style="margin-bottom:0">Cada vez que tirar dinheiro para a casa, registre aqui ou no app da Rota. Não é despesa da empresa: sai do lucro.</p></div>`;
+// Lançar ou editar uma saída: da empresa ou pessoal, paga ou a pagar.
+function dlgSaida(f,pes0){
+  const n=!f,tec=saiTec(f),h=hoje();f=f||{categoria:pes0?'Pró-labore':'',vencimento:h};
+  let pes=saiPes(f),pago=n||!!f.pago_em,mot=n?MOTIVOS[0]:retMot(f);
+  const era=!!f.pago_em,cats=[...new Set([...CAT_PAGAR.filter(c=>!RETIR.includes(c)),...(!pes&&f.categoria?[f.categoria]:[])])];
+  const mots=[...new Set([...MOTIVOS,...(!n&&pes&&String(f.descricao||'').startsWith('Retirada para casa')?[mot]:[])])];if(!mots.includes(mot))mot='Outro';
+  const pr=(id,ops,v)=>`<div class="chips" id="${id}">${ops.map(([k,l])=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${k===v}">${l}</button>`).join('')}</div>`;
+  abrirDlg(`${cab(n?'Lançar saída':'Editar saída',tec?'Ligada a um pedido ao fornecedor ou nota de entrada':'Dinheiro que saiu ou vai sair da empresa')}<form class="in" id="fSa">
+    ${tec?'':`<label>Esse dinheiro é para quê?</label>${pr('saD',[['emp','Pagar algo da empresa'],['pes','Uso pessoal (pró-labore)']],pes?'pes':'emp')}`}
+    <label for="saDesc">Qual foi a despesa?</label><input id="saDesc" maxlength="200" value="${esc(n?'':pes?retTxt(f)||(String(f.descricao||'').startsWith('Retirada para casa')?'':f.descricao):f.descricao)}" placeholder="Ex.: conta de luz, gasolina, boleto da Trentino">
+    <div id="saCatW"${tec?' hidden':''}><label for="saCat">Tipo</label><select id="saCat"></select></div>
+    <label>Situação</label>${pr('saP',[['pago','Já foi paga'],['ab','Ainda vai pagar']],pago?'pago':'ab')}
+    <div class="f2"><div><label for="saVal">Valor (R$)</label><input id="saVal" inputmode="decimal" required value="${n?'':String(saiVal(f)).replace('.',',')}"></div>
+    <div><label for="saData" id="saDataL"></label><input id="saData" type="date" required></div>
+    <div><label for="saForma">Forma de pagamento</label><select id="saForma"><option value="">Não informada</option>${FORMAS.filter(x=>x!=='A prazo (fiado)'||x===f.forma).map(x=>`<option ${x===f.forma?'selected':''}>${x}</option>`).join('')}</select></div>
+    <div><label for="saConta" id="saContaL"></label><select id="saConta">${optContas(f.conta_id)}</select></div>
+    <div id="saDiW"><label for="saDi">Fornecedor (opcional)</label><select id="saDi"><option value="">—</option>${S.dist.filter(d=>d.situacao==='parceiro'||d.id===f.distribuidor_id).map(d=>`<option value="${esc(d.id)}" ${d.id===f.distribuidor_id?'selected':''}>${esc(d.nome)}</option>`).join('')}</select></div>
+    ${n?'<div id="saRepW"><label for="saRep">Repetir por quantos meses?</label><input id="saRep" inputmode="numeric" value="1"><div class="sub">1 = só esta vez. Cada mês entra com o valor cheio.</div></div>':''}</div>
+    ${tec?'':`<label for="saObs">Observação (opcional)</label><input id="saObs" value="${esc(f.obs)}">`}
+    <div class="row sp" style="margin-top:14px">${n?'<span></span>':'<button type="button" class="btn" id="saDel">Excluir</button>'}<div class="row"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Salvar</button></div></div></form>`);
+  const pinta=()=>{
+    $('saCat').innerHTML=(pes?mots:cats).map(c=>`<option ${c===(pes?mot:f.categoria||'Combustível')?'selected':''}>${esc(c)}</option>`).join('');
+    $('saDiW').hidden=pes;
+    $('saDataL').textContent=pago?'Pago em':'Vence em';$('saContaL').textContent=pago?'Saiu de':'Vai sair de';if($('saRepW'))$('saRepW').hidden=pago};
+  const ligar=(id,fn)=>{const e=$(id);if(e)e.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{e.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.k);pinta()})};
+  ligar('saD',k=>pes=k==='pes');
+  ligar('saP',k=>{pago=k==='pago';$('saData').value=pago?f.pago_em||h:n?$('saData').value:f.vencimento});
+  $('saData').value=pago?f.pago_em||h:f.vencimento;pinta();
+  $('saCat').onchange=()=>{if(pes)mot=val('saCat');else f={...f,categoria:val('saCat')}};
+  $('saForma').onchange=()=>{const c=contaDaForma(val('saForma'));if(c&&!$('saConta').value)$('saConta').value=c};
+  $('fSa').onsubmit=async e=>{e.preventDefault();
+    const v=numIn(val('saVal')),d=val('saData')||h;if(!v||v<=0){toast('Informe o valor');return}
+    if(pago&&!val('saConta')){toast('Escolha de qual conta o dinheiro saiu');return}
+    const tx=val('saDesc'),cat=tec?f.categoria:pes?(RETIR.includes(f.categoria)?f.categoria:'Pró-labore'):val('saCat')||'Outros';
+    const o={tipo:'pagar',categoria:cat,descricao:pes?'Retirada para casa · '+val('saCat')+(tx?' · '+tx.replace(/\s*·\s*/g,', '):''):tx||cat,
+      valor:tec&&pago?+f.valor:v,valor_pago:pago?v:null,pago_em:pago?d:null,
+      vencimento:!pago?d:n||(era&&f.pago_em===f.vencimento)?d:f.vencimento,
+      forma:val('saForma')||null,conta_id:val('saConta')||null,distribuidor_id:pes?null:val('saDi')||null};
+    if(!tec)o.obs=val('saObs')||null;
+    try{
+      if(n){const rep=pago?1:Math.max(1,Math.min(36,parseInt(val('saRep'))||1)),q=[];for(let i=0;i<rep;i++)q.push(ins('crm_financeiro',{...o,vencimento:addMes(o.vencimento,i),parcela:rep>1?(i+1)+'/'+rep:null}).replace(/ returning id$/,''));await salvar(q.join(';\n'),['fin'],pago?'Saída registrada':'Conta a pagar lançada')}
+      else await salvar(upd('crm_financeiro',f.id,o),['fin'],'Saída salva');
+      fechar()}catch(x){}};
+  if($('saDel'))$('saDel').onclick=async()=>{const b=$('saDel');if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Confirmar exclusão';return}try{await salvar(`delete from crm_financeiro where id=${L(f.id)}`,['fin'],'Saída excluída');fechar()}catch(x){}};
 }
 // texto da retirada: "Retirada para casa · <motivo> · <em que foi gasto>"
 const retMot=f=>{const d=String(f.descricao||'');return d.startsWith('Retirada para casa')?(d.split(' · ')[1]||'Outro'):(d||f.categoria||'Retirada')};
 const retTxt=f=>{const d=String(f.descricao||'');return d.startsWith('Retirada para casa')?d.split(' · ').slice(2).join(' · '):''};
 function dlgRelRet(){
-  const ms=[...new Set(S.fin.filter(f=>f.tipo==='pagar'&&RETIR.includes(f.categoria)).map(f=>String(f.pago_em||f.vencimento).slice(0,7)))].sort().reverse();
+  const ms=[...new Set(S.fin.filter(f=>f.tipo==='pagar'&&f.pago_em&&RETIR.includes(f.categoria)).map(f=>String(f.pago_em||f.vencimento).slice(0,7)))].sort().reverse();
   const ym=hoje().slice(0,7);if(!ms.includes(ym))ms.unshift(ym);
   const nm=m=>['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][+m.slice(5)-1]+' de '+m.slice(0,4);
   abrirDlg(`${cab('Relatório das retiradas para a casa','Tudo o que saiu da empresa para despesas pessoais (pró-labore)')}<div class="in">
@@ -459,7 +493,7 @@ function dlgRelRet(){
     <div id="rrPrev" style="margin:12px 0"></div>
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" id="rrCsv">Baixar planilha (Excel)</button><button class="btn" id="rrPdf">Imprimir ou salvar em PDF</button><button class="btn" data-x>Fechar</button></div>
     <p class="note" style="margin-bottom:0">Entra o que foi registrado no app Rota ("Retirada para a casa") e aqui no CRM, com o motivo e o que foi escrito em "Em que foi gasto?".</p></div>`);
-  const dados=()=>{const m=$('rrM').value,pre=m==='ano'?ym.slice(0,4):m;const l=S.fin.filter(f=>f.tipo==='pagar'&&RETIR.includes(f.categoria)&&String(f.pago_em||f.vencimento).startsWith(pre)).sort((a,b)=>String(a.pago_em||a.vencimento).localeCompare(String(b.pago_em||b.vencimento)));
+  const dados=()=>{const m=$('rrM').value,pre=m==='ano'?ym.slice(0,4):m;const l=S.fin.filter(f=>f.tipo==='pagar'&&f.pago_em&&RETIR.includes(f.categoria)&&String(f.pago_em||f.vencimento).startsWith(pre)).sort((a,b)=>String(a.pago_em||a.vencimento).localeCompare(String(b.pago_em||b.vencimento)));
     const v=f=>+(f.valor_pago??f.valor)||0,por={};l.forEach(f=>{const k=retMot(f);por[k]=(por[k]||0)+v(f)});
     return{m,tit:m==='ano'?'Ano de '+pre:nm(m),l,v,por,tot:l.reduce((s,f)=>s+v(f),0),lim:+prolab().valor||0}};
   const prev=()=>{const d=dados();$('rrPrev').innerHTML=`<p style="margin:0"><b style="font-size:22px">${brl(d.tot)}</b> <span class="sub">em ${d.l.length} retirada(s)${d.m!=='ano'&&d.lim>0?' · limite do mês '+brl(d.lim):''}</span></p>${Object.keys(d.por).length?`<p class="sub" style="margin:6px 0 0">${Object.entries(d.por).sort((a,b)=>b[1]-a[1]).map(([k,x])=>esc(k)+' '+brl(x)).join(' · ')}</p>`:''}`};
@@ -487,45 +521,6 @@ function dlgLimite(){
   $('fLm').onsubmit=e=>{e.preventDefault();const t=val('lmV').replace(/\.(?=\d{3}(\D|$))/g,'');const v=numIn(t);if(!v||v<=0){toast('Informe o valor por mês');return}grava(v)};
   if($('lmDel'))$('lmDel').onclick=()=>grava(null);
 }
-function dlgRetirada(){
-  const inter=S.contas.find(c=>c.ativo&&c.integracao==='inter'),em=S.contas.find(c=>c.ativo&&c.tipo==='dinheiro');
-  let mot=MOTIVOS[0];
-  abrirDlg(`${cab('Retirada para a casa','Dinheiro que saiu da empresa para uso pessoal')}<form class="in" id="fRt">
-    <div class="f2"><div><label for="rtVal">Valor (R$)</label><input id="rtVal" inputmode="decimal" required></div><div><label for="rtData">Data</label><input id="rtData" type="date" value="${hoje()}"></div></div>
-    <label>Para quê?</label><div class="chips" id="rtMot">${MOTIVOS.map(m=>`<button type="button" class="chip" data-m="${esc(m)}" aria-pressed="${m===mot}">${esc(m)}</button>`).join('')}</div>
-    <label for="rtConta">Saiu de</label><select id="rtConta">${optContas((inter||em||{}).id,c=>c.tipo!=='maquininha')}</select>
-    <label for="rtDesc">Em que foi gasto? (escreva do seu jeito)</label><input id="rtDesc" maxlength="200" placeholder="Ex.: conta de luz e farmácia">
-    <label for="rtObs">Observação (opcional)</label><input id="rtObs" placeholder="Ex.: transferência para o Nubank">
-    <div class="row sp" style="margin-top:14px"><span></span><div class="row"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Registrar</button></div></div></form>`);
-  $('rtMot').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mot=b.dataset.m;$('rtMot').querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-  $('fRt').onsubmit=async e=>{e.preventDefault();const v=numIn(val('rtVal'));if(!v||v<=0){toast('Informe o valor');return}const d=val('rtData')||hoje();
-    const txt=val('rtDesc').replace(/\s*·\s*/g,', ');
-    try{await salvar(ins('crm_financeiro',{tipo:'pagar',descricao:'Retirada para casa · '+mot+(txt?' · '+txt:''),categoria:'Pró-labore',valor:v,vencimento:d,pago_em:d,valor_pago:v,conta_id:val('rtConta')||null,obs:val('rtObs')||null}).replace(/ returning id$/,''),['fin'],'Retirada de '+brl(v)+' registrada');fechar()}catch(x){}};
-}
-function dlgFixas(){
-  const l=fixas().map(f=>({...f})),pl=prolab();
-  const cats=CAT_PAGAR.filter(c=>c!=='Compra de mercadoria'&&!RETIR.includes(c));
-  const linha=(f,i)=>`<tr><td><input data-fn="${i}" value="${esc(f.nome)}" aria-label="Nome da conta"></td><td><select data-fc="${i}" aria-label="Categoria">${cats.map(c=>`<option ${c===f.cat?'selected':''}>${esc(c)}</option>`).join('')}</select></td><td><input data-fd="${i}" inputmode="numeric" value="${esc(f.dia)}" style="width:64px" aria-label="Dia do vencimento"></td><td><input data-fv="${i}" inputmode="decimal" value="${f.valor!=null?String(f.valor).replace('.',','):''}" placeholder="a preencher" style="width:110px" aria-label="Valor"></td><td><button type="button" class="btn sm" data-fr="${i}" aria-label="Tirar conta">×</button></td></tr>`;
-  abrirDlg(`${cab('Contas fixas da empresa','O que a empresa paga todo mês')}<div class="in">
-    <div class="scroll"><table><thead><tr><th>Conta</th><th>Categoria</th><th>Dia</th><th>Valor (R$)</th><th></th></tr></thead><tbody id="fxL">${l.map(linha).join('')}</tbody></table></div>
-    <p><button type="button" class="btn sm" id="fxAdd">+ Adicionar conta</button></p>
-
-    <div class="row sp" style="margin-top:14px"><span></span><div class="row"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri" id="fxOk">Salvar</button></div></div></div>`,true);
-  const ler=()=>l.map((f,i)=>({id:f.id,nome:(document.querySelector(`[data-fn="${i}"]`)||{}).value?.trim()||f.nome,cat:(document.querySelector(`[data-fc="${i}"]`)||{}).value||f.cat,dia:Math.min(31,Math.max(1,parseInt((document.querySelector(`[data-fd="${i}"]`)||{}).value)||1)),valor:numIn((document.querySelector(`[data-fv="${i}"]`)||{}).value),fora:f.fora}));
-  const redraw=()=>{const cur=ler();cur.forEach((x,i)=>Object.assign(l[i],x));$('fxL').innerHTML=l.map((f,i)=>f.fora?'':linha(f,i)).join('');bind()};
-  const bind=()=>$('fxL').querySelectorAll('[data-fr]').forEach(b=>b.onclick=()=>{l[+b.dataset.fr].fora=true;redraw()});
-  bind();
-  $('fxAdd').onclick=()=>{const cur=ler();cur.forEach((x,i)=>Object.assign(l[i],x));l.push({id:'f'+Date.now().toString(36),nome:'Nova conta',cat:'Outros',dia:10,valor:null});$('fxL').innerHTML=l.map((f,i)=>f.fora?'':linha(f,i)).join('');bind()};
-  $('fxOk').onclick=async()=>{
-    const novas=ler().filter(f=>!f.fora).map(({fora,...f})=>f);
-    const o={fixas:novas};
-    const ym=hoje().slice(0,7),q=[`insert into config(id,data) values ('financeiro',${J(o)}) on conflict (id) do update set data=coalesce(config.data,'{}'::jsonb)||excluded.data`];
-    const todas=novas;
-    todas.forEach(f=>{const lf=lancFixa(f.id,ym);if(lf&&!lf.pago_em){if(+f.valor>0)q.push(upd('crm_financeiro',lf.id,{descricao:f.nome,categoria:f.cat,valor:+f.valor,vencimento:diaMes(ym,f.dia)}));else q.push(`delete from crm_financeiro where id=${L(lf.id)}`)}});
-    S.fin.filter(f=>f.tipo==='pagar'&&!f.pago_em&&String(f.obs||'').startsWith('fixa:')&&f.obs.endsWith(':'+ym)&&!todas.some(t=>f.obs==='fixa:'+t.id+':'+ym)).forEach(f=>q.push(`delete from crm_financeiro where id=${L(f.id)}`));
-    try{await salvar(q.join(';\n'),['fincfg','fin'],'Contas fixas salvas');fixasGeradas='';fechar();gerarFixas()}catch(x){}
-  };
-}
 function caixaLucro(P,ctx){
   const r=resultado(P.a,P.b);
   const linha=(t,v,p,cls,sub)=>`<tr class="${cls||''}"><td>${t}${sub?`<div class="sub">${sub}</div>`:''}</td><td class="n">${v}</td><td class="n sub">${p||''}</td></tr>`;
@@ -538,7 +533,7 @@ function caixaLucro(P,ctx){
   ${linha('= Lucro bruto',r.ok?brl(r.lb):'—',r.ok?'margem '+pctTxt(r.mb):'','res')}
   ${linha('(−) Despesas',brl(r.dT),r.ok&&r.fat?pctTxt(r.dT/r.fat):'','',Object.keys(r.desp).length?Object.keys(r.desp).sort((x,y)=>r.desp[y]-r.desp[x]).map(k=>esc(k)+' '+brl(r.desp[k])).join(' · '):'nenhuma despesa lançada no período')}
   ${linha('= Lucro líquido',r.ok?brl(r.ll):'—',r.ok?'margem '+pctTxt(r.ml):'','res big')}
-  ${linha('Retiradas pessoais (pró-labore)',brl(r.ret),'','')}
+  ${linha('(−) Contas pessoais (pró-labore)',brl(r.ret),'','','pagas e a pagar que vencem no período')}
   ${linha('= Ficou no negócio',r.ok?brl(r.ll-r.ret):'—','','res')}
   </tbody></table>
   <p class="note" style="margin-bottom:0">Compra de mercadoria do fornecedor não entra aqui como despesa: ela já está no custo da mercadoria vendida. Ela aparece no caixa. ${r.ok?`<button class="lnk" data-mg="1">Margem média: ${r.mg!=null?r.mg+'%':'não definida'}</button>`:''}</p></div>`;
@@ -1102,12 +1097,13 @@ function devedores(){
   return Object.values(g).sort((a,b)=>a.mais.localeCompare(b.mais));
 }
 function msgCobranca(d){const c=cliPor(d.id)||{};const atras=d.atrasado>0;return `Olá${c.contato?', '+c.contato:''}! Aqui é da Aguiar Representações. ${atras?`Consta em aberto ${brl(d.atrasado)} vencido desde ${fd(d.mais)}`:`Lembrando do valor de ${brl(d.total)} com vencimento em ${fd(d.mais)}`}. Pode me confirmar como prefere acertar (Pix, dinheiro ou cartão)? Obrigado!`}
+let fFinD='tudo';
 function vFin(){
   const h=hoje(),ym=h.slice(0,7),sd=saldos(),contas=S.contas.filter(c=>c.ativo).sort((a,b)=>a.ordem-b.ordem);
   const total=contas.reduce((s,c)=>s+(sd[c.id]||0),0);
   const prev=previsao(6),pmx=Math.max(1,...prev.map(p=>Math.max(p.ent,p.sai)));
   const dev=devedores(),devT=dev.reduce((s,d)=>s+d.total,0),devA=dev.reduce((s,d)=>s+d.atrasado,0);
-  const base=S.fin.filter(f=>f.tipo===fFinT);
+  const base=S.fin.filter(f=>f.tipo===fFinT&&(fFinT!=='pagar'||fFinD==='tudo'||saiPes(f)===(fFinD==='pes')));
   const FP=perFin();
   const l=base.filter(f=>fFinS==='aberto'?aberto(f):fFinS==='vencido'?vencido(f):fFinS==='pago'?(!aberto(f)&&noPer(f.pago_em,FP)):fFinS==='todos'?(noPer(f.vencimento,FP)||noPer(f.pago_em,FP)):(aberto(f)&&noPer(f.vencimento,FP))).sort((a,b)=>(fFinS==='pago'?String(b.pago_em).localeCompare(String(a.pago_em)):String(a.vencimento).localeCompare(String(b.vencimento))));
   const vl=f=>+(f.valor_pago??f.valor)||0;
@@ -1115,14 +1111,16 @@ function vFin(){
   const pagMes=S.fin.filter(f=>f.tipo==='pagar'&&noPer(f.pago_em,FP)).reduce((s,f)=>s+vl(f),0);
   const aRec=S.fin.filter(f=>f.tipo==='receber'&&aberto(f)&&noPer(f.vencimento,FP)).reduce((s,f)=>s+(+f.valor||0),0);
   const aPag=S.fin.filter(f=>f.tipo==='pagar'&&aberto(f)&&noPer(f.vencimento,FP)).reduce((s,f)=>s+(+f.valor||0),0);
+  const aPes=S.fin.filter(f=>f.tipo==='pagar'&&aberto(f)&&saiPes(f)&&noPer(f.vencimento,FP)).reduce((s,f)=>s+(+f.valor||0),0);
   const atrR=S.fin.filter(f=>f.tipo==='receber'&&vencido(f)).reduce((s,f)=>s+(+f.valor||0),0),atrP=S.fin.filter(f=>f.tipo==='pagar'&&vencido(f)).reduce((s,f)=>s+(+f.valor||0),0);
   const cats={};S.fin.filter(f=>f.tipo==='pagar'&&(f.pago_em?noPer(f.pago_em,FP):noPer(f.vencimento,FP))).forEach(f=>cats[f.categoria||'Outros']=(cats[f.categoria||'Outros']||0)+(f.pago_em?vl(f):+f.valor||0));
   const totL=l.reduce((s,f)=>s+(fFinS==='pago'?vl(f):+f.valor||0),0);
   const cmx=Math.max(1,...Object.values(cats));
   const meses=[...new Set([ym,...S.fin.map(f=>String(f.vencimento).slice(0,7))])].sort().reverse().slice(0,18);
   const emMaos=contas.find(c=>c.tipo==='dinheiro');
-  $('v-fin').innerHTML=`<div class="row sp"><h2>Financeiro</h2><div class="row"><button class="btn" id="fnTr">Depositar ou transferir</button><button class="btn" id="fnPag">Nova despesa</button><button class="btn pri" id="fnRec">Nova conta a receber</button></div></div>
+  $('v-fin').innerHTML=`<div class="row sp"><h2>Financeiro</h2><div class="row"><button class="btn" id="fnTr">Depositar ou transferir</button><button class="btn" id="fnPag">Lançar saída</button><button class="btn pri" id="fnRec">Nova conta a receber</button></div></div>
   ${barPerFin()}
+  <div class="grid2" style="margin:14px 0">${boxSaidas(FP,false)}${boxSaidas(FP,true)}</div>
   ${caixaLucro(perFin(),'finx')}
   <h3>Onde está o dinheiro agora</h3>
   <div class="contas">${contas.map(c=>`<div class="cta"><div class="cth"><span class="sub">${esc(c.nome)}</span><button class="aj" data-cs="${esc(c.id)}" aria-label="Ajustar saldo de ${esc(c.nome)}">ajustar</button></div><b class="${(sd[c.id]||0)<0?'down':''}">${brl(sd[c.id]||0)}</b><span class="sub">${c.tipo==='dinheiro'?((sd[c.id]||0)>0?'depositar na Caixa':'nada em mãos'):c.tipo==='maquininha'?((sd[c.id]||0)>0?'vendas no cartão · transferir ao Inter':'vendas no cartão'):c.integracao==='inter'?'Pix, boleto e site · integração em breve':'depósitos do dinheiro'}</span></div>`).join('')}
@@ -1135,24 +1133,24 @@ function vFin(){
       <p class="note">O número à direita é o saldo previsto no fim de cada semana, partindo do total disponível de hoje. A primeira semana inclui o que já venceu.</p></div>
     <div class="box"><h3>Cobranças</h3><p style="margin:0 0 6px"><b style="font-size:22px">${brl(devT)}</b> <span class="sub">em aberto com clientes</span></p>${devA?`<p class="down" style="margin:0 0 10px">${brl(devA)} em atraso, ${dev.filter(d=>d.atrasado>0).length} cliente(s)</p>`:'<p class="sub" style="margin:0 0 10px">Nada em atraso.</p>'}<button class="btn sm" id="fnCob">Abrir cobranças</button></div>
   </div>
-  ${boxFixas()}
   <div class="box" id="ipBox" style="margin-top:14px"><h3>Pagamento no site (InfinitePay)</h3><p class="sub">Conferindo…</p></div>
   <h3 style="margin-top:18px">Totais · ${esc(FP.lb)}</h3><div class="kpis"><div><span>Recebido</span><b class="up">${brlK(recMes)}</b><em>já entrou</em></div><div><span>Pago</span><b>${brlK(pagMes)}</b><em>já saiu</em></div><div><span>Resultado</span><b class="${recMes-pagMes<0?'down':''}">${brlK(recMes-pagMes)}</b><em>entradas menos saídas realizadas</em></div><div><span>${emMaos?'Dinheiro em mãos':'Em aberto'}</span><b>${emMaos?brl(sd[emMaos.id]||0):brlK(devT)}</b><em>${emMaos?'ainda não depositado':''}</em></div></div>
-  <div class="box" id="fpPrev" style="margin-top:12px"><h3 style="margin-top:0">Previsão · ${esc(FP.lb)}</h3><div class="kpis" style="margin:0"><div><span>Vai entrar</span><b class="up">${brlK(aRec)}</b><em>a receber que vence no período</em></div><div><span>Vai sair</span><b>${brlK(aPag)}</b><em>contas a pagar que vencem no período</em></div><div><span>Saldo previsto</span><b class="${aRec-aPag<0?'down':''}">${brlK(aRec-aPag)}</b><em>entra menos sai</em></div><div><span>Total disponível + previsto</span><b class="${total+aRec-aPag<0?'down':''}">${brlK(total+aRec-aPag)}</b><em>saldo das contas hoje + saldo previsto</em></div></div>${atrR||atrP?`<p class="note" style="margin:8px 0 0">Fora do período, já vencido e ainda em aberto: ${atrR?'a receber '+brl(atrR):''}${atrR&&atrP?' · ':''}${atrP?'a pagar '+brl(atrP):''}. Veja em "Vencidas".</p>`:''}</div>
+  <div class="box" id="fpPrev" style="margin-top:12px"><h3 style="margin-top:0">Previsão · ${esc(FP.lb)}</h3><div class="kpis" style="margin:0"><div><span>Vai entrar</span><b class="up">${brlK(aRec)}</b><em>a receber que vence no período</em></div><div><span>Vai sair</span><b>${brlK(aPag)}</b><em>empresa ${brl(aPag-aPes)} · pessoal ${brl(aPes)}</em></div><div><span>Saldo previsto</span><b class="${aRec-aPag<0?'down':''}">${brlK(aRec-aPag)}</b><em>entra menos sai</em></div><div><span>Total disponível + previsto</span><b class="${total+aRec-aPag<0?'down':''}">${brlK(total+aRec-aPag)}</b><em>saldo das contas hoje + saldo previsto</em></div></div>${atrR||atrP?`<p class="note" style="margin:8px 0 0">Fora do período, já vencido e ainda em aberto: ${atrR?'a receber '+brl(atrR):''}${atrR&&atrP?' · ':''}${atrP?'a pagar '+brl(atrP):''}. Veja em "Vencidas".</p>`:''}</div>
   <h3>Lançamentos</h3>
   ${chips('fnT',[['receber','Contas a receber'],['pagar','Contas a pagar']],fFinT)}
+  ${fFinT==='pagar'?chips('fnD',[['tudo','Empresa e pessoal'],['emp','Só da empresa'],['pes','Só pessoais']],fFinD):''}
   <div class="row">${chips('fnS',[['aberto','Todas em aberto'],['vencido','Vencidas'],['mes','Vencem no período'],['pago','Pagas no período'],['todos','Tudo do período']],fFinS)}${false?`<select id="fnMes" style="width:auto" aria-label="Mês">${meses.map(m=>`<option value="${m}" ${m===fFinM?'selected':''}>${MES[+m.slice(5)-1]}/${m.slice(0,4)}</option>`).join('')}</select>`:''}</div>
   ${l.length?`<div class="scroll"><table class="stack"><thead><tr><th>Vencimento</th><th>Descrição</th><th>${fFinT==='receber'?'Cliente':'Categoria'}</th><th>Conta</th><th class="n">Valor</th><th></th></tr></thead><tbody>${l.map(f=>`<tr><td>${fd(f.vencimento)} ${vencido(f)?'<span class="tag bad">'+nd(diasEntre(f.vencimento,h))+'</span>':''}</td><td>${esc(f.descricao)}${f.parcela?' · '+esc(f.parcela):''}${f.pago_em?'<div class="sub">pago em '+fd(f.pago_em)+(f.forma?' · '+esc(f.forma):'')+'</div>':''}</td><td>${fFinT==='receber'?(f.cliente_id?`<button class="lnk" data-cli="${esc(f.cliente_id)}">${esc(nomeCli(f.cliente_id))}</button>`:esc((distPor(f.distribuidor_id)||{}).nome||'')):esc(f.categoria||'')}</td><td>${esc((contaPor(f.conta_id)||{}).nome||'')}</td><td class="n">${brl(f.valor)}</td><td class="n">${aberto(f)?`<button class="btn sm" data-pg="${esc(f.id)}">${fFinT==='receber'?'Recebido':'Pago'}</button>`:''} <button class="btn sm" data-fe="${esc(f.id)}">Editar</button></td></tr>`).join('')}</tbody></table></div><p class="sub" style="text-align:right;margin:6px 0 0"><b>${l.length} lançamento(s) · total ${brl(totL)}</b></p>`:'<div class="empty">Nada neste filtro.</div>'}
   <div class="grid2" style="margin-top:18px">
-    <div class="box"><h3>Despesas por categoria · ${esc(FP.lb)}</h3>${Object.keys(cats).length?`<div class="bars">${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar" style="grid-template-columns:130px minmax(0,1fr) 96px"><span>${esc(k)}</span><span><i class="r" style="width:${v/cmx*100}%"></i></span><span>${brl(v)}</span></div>`).join('')}</div>`:'<p class="sub">Lance combustível, compra de mercadoria e outras despesas em "Nova despesa" para ver aqui para onde vai o dinheiro e para a previsão ficar completa.</p>'}</div>
+    <div class="box"><h3>Despesas por categoria · ${esc(FP.lb)}</h3>${Object.keys(cats).length?`<div class="bars">${Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar" style="grid-template-columns:130px minmax(0,1fr) 96px"><span>${esc(k)}</span><span><i class="r" style="width:${v/cmx*100}%"></i></span><span>${brl(v)}</span></div>`).join('')}</div>`:'<p class="sub">Lance combustível, compra de mercadoria e outras despesas em "Lançar saída" para ver aqui para onde vai o dinheiro e para a previsão ficar completa.</p>'}</div>
     <div class="box"><h3>Últimas transferências</h3>${S.transf.length?`<ul class="tl">${S.transf.slice(0,8).map(t=>`<li><span>${fd(t.data)}</span><span>${esc((contaPor(t.de_conta)||{}).nome||'?')} → ${esc((contaPor(t.para_conta)||{}).nome||'?')}${t.obs?'<div class="sub">'+esc(t.obs)+'</div>':''}</span><span class="n">${brl(t.valor)} <button class="btn sm" data-tx="${esc(t.id)}" aria-label="Excluir transferência">×</button></span></li>`).join('')}</ul>`:'<p class="sub">Depósitos do dinheiro na Caixa e transferências entre contas aparecem aqui. Elas mudam onde o dinheiro está, mas não contam como venda nem como despesa.</p>'}<button class="btn sm" id="fnContas" style="margin-top:8px">Gerenciar contas</button></div>
   </div>`;
-  onChips('fnT',v=>{fFinT=v;vFin()});onChips('fnS',v=>{fFinS=v;vFin()});
+  onChips('fnT',v=>{fFinT=v;vFin()});if($('fnD'))onChips('fnD',v=>{fFinD=v;vFin()});onChips('fnS',v=>{fFinS=v;vFin()});
   bindPerFin();
   $('v-fin').querySelectorAll('#fnPer [data-p]').forEach(b=>b.onclick=()=>{dP=b.dataset.p;vFin()});$('v-fin').querySelectorAll('[data-mg]').forEach(b=>b.onclick=dlgMargem);$('v-fin').querySelectorAll('[data-irp]').forEach(b=>b.onclick=()=>irPara('produtos'));
-  $('fnPag').onclick=()=>dlgFin(null,'pagar');$('fnRec').onclick=()=>dlgFin(null,'receber');$('fnTr').onclick=()=>dlgTransf();$('fnContas').onclick=()=>dlgContas();$('fnCob').onclick=()=>irPara('cobr');$('fnFx').onclick=dlgFixas;$('fnRet').onclick=dlgRetirada;$('fnRetRel').onclick=dlgRelRet;$('fnLim').onclick=dlgLimite;boxSite();
-  $('v-fin').querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>dlgBaixa(S.fin.find(f=>f.id===b.dataset.fb)));gerarFixas();
-  $('v-fin').querySelectorAll('[data-fe]').forEach(b=>b.onclick=()=>dlgFin(S.fin.find(f=>f.id===b.dataset.fe)));
+  $('fnPag').onclick=()=>dlgSaida(null,false);$('v-fin').querySelectorAll('[data-nova]').forEach(b=>b.onclick=()=>dlgSaida(null,b.dataset.nova==='pes'));$('fnRec').onclick=()=>dlgFin(null,'receber');$('fnTr').onclick=()=>dlgTransf();$('fnContas').onclick=()=>dlgContas();$('fnCob').onclick=()=>irPara('cobr');$('fnRetRel').onclick=dlgRelRet;$('fnLim').onclick=dlgLimite;boxSite();
+  $('v-fin').querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>dlgBaixa(S.fin.find(f=>f.id===b.dataset.fb)));
+  $('v-fin').querySelectorAll('[data-fe]').forEach(b=>b.onclick=()=>{const f=S.fin.find(f=>f.id===b.dataset.fe);if(f)f.tipo==='pagar'?dlgSaida(f):dlgFin(f)});
   $('v-fin').querySelectorAll('[data-cs]').forEach(b=>b.onclick=()=>dlgSaldo(contaPor(b.dataset.cs)));
   $('v-fin').querySelectorAll('[data-tx]').forEach(b=>b.onclick=async()=>{if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='Excluir?';return}try{await salvar(`delete from crm_transferencias where id=${L(b.dataset.tx)}`,['transf'],'Transferência excluída')}catch(x){}});
   bindComuns($('v-fin'));

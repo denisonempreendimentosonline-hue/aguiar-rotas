@@ -158,3 +158,8 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Quatro notas são de antes de as vendas serem registradas (13/05, 27/11, 03/12 e 10/12). Ficam no bucket `notas`, pasta `antigas/`, e em `config` id `notas_antigas`: `{<nº da nota>:{cliente_id,data,total,arq}}` (gravar mesclando). **Não são pedido**, para não mexer em faturamento, estoque nem última venda. Na Rota aparecem em Enviadas, no mês da emissão, com "nota antiga"; no CRM, em Pedidos, filtro "Notas guardadas", quadro "Notas antigas".
 - O PDF guardado no pedido 490 (GN Carnes) foi emitido para a **LL Comércio Atacadista**. O Denison confirmou que são o mesmo cliente: a GN Carnes (vm209) recebeu CNPJ, IE e telefone da LL, e a observação dela diz o nome e o endereço que vão na nota. Os dois cadastros continuam (endereços diferentes).
 - Os PDFs subiram por uma Edge Function temporária, `notas-importa-tmp`, já desligada (responde 410). Pode ser apagada no painel do Supabase.
+
+## Lançar saída de dinheiro (Rota 41, 25/12)
+- No Resumo, "Despesas da empresa" e "Retirada para a casa" viraram um quadro só (`#saiBox`): para quê (empresa ou pessoal), valor, descrição, tipo, **já paguei / ainda vou pagar**, data, forma, conta e repetir por meses.
+- Embaixo, **Contas a pagar** (`#aPagar`, todas em aberto, inclusive as lançadas no CRM) e as saídas do dia, com Paguei, Editar e Apagar. Editar usa o mesmo formulário (`editaSai`).
+- Saída de pedido ao fornecedor ou nota não pode ser apagada por aqui, nem mudar de grupo (`saiTec`). O abastecimento continua no quadro do km.

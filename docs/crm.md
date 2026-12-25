@@ -57,3 +57,11 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 
 ## Cache v32 (25/12): só varejo
 - Saíram os campos de atacado do cadastro, da lista de produtos e do texto do catálogo.
+
+## Saídas: empresa e pessoal (25/12, cache v35)
+- Decisão do Denison: as despesas são lançadas **à mão**, conforme surgem, em dois grupos: **Despesas da empresa** e **Contas pessoais (pró-labore)**. **Não há mais conta fixa**: saiu o quadro, `dlgFixas` e `gerarFixas` (nunca tiveram valor lançado). Isto substitui os trechos "Contas fixas da empresa" e "não têm vencimento" mais acima.
+- Quadros `#bxEmp` e `#bxPes` (`boxSaidas(P,pes)`) logo abaixo do filtro de período: já pago, ainda vai pagar (vencidas aparecem sempre), Paguei e Editar. O limite mensal do pró-labore continua e avisa quanto sobra depois do que falta pagar.
+- `dlgSaida(f,pes)` lança e edita toda saída: destino, descrição, tipo, paga ou a pagar, data, forma, conta, fornecedor, repetir por meses. `dlgFin` ficou só para contas a receber.
+- Sem tabela nova: `crm_financeiro` tipo pagar; pessoal = categoria `Pró-labore`; a pagar = `pago_em` vazio. Só o que foi pago conta como retirado (limite e relatório).
+- Saída de pedido ao fornecedor ou nota (`obs` começa com `estoque-pedido:` ou `compra:`): destino, tipo e obs travados (`saiTec`), porque o sistema lê a obs.
+- Lançamentos > Contas a pagar tem o filtro Empresa e pessoal / Só da empresa / Só pessoais, e a Previsão separa os dois.
