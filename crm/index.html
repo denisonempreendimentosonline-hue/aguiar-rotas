@@ -124,6 +124,8 @@ h3.sec{margin:22px 0 10px;font-size:13px;letter-spacing:.06em;text-transform:upp
 .dash.topo{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
 .kpis.k6{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}.kpis.k2{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;align-self:start}
 .kc .lb i{font-size:15px;vertical-align:-2px;color:var(--blue2)}
+#v-dez>*{margin-bottom:14px}.mlist li span{flex:1 1 0;min-width:0}.mlist li b{flex:none}
+.bml{list-style:none;margin:14px 0 4px;padding:0;display:grid;gap:12px}.bml small{color:var(--mute)}.bmt{height:9px;border-radius:9px;background:rgba(160,185,255,.14);overflow:hidden;margin:5px 0 3px}.bmt i{display:block;height:100%;border-radius:9px}
 .metabox .mgrid{display:grid;grid-template-columns:130px minmax(0,1fr);gap:18px;align-items:center;margin-top:12px}
 .anelw{position:relative;width:130px;height:130px}.anel{width:130px;height:130px}.anelt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.anelt b{font:700 28px Inter}.anelt span{font-size:12px;color:var(--mute)}
 .mv b{font:700 24px Inter}.mlist{list-style:none;margin:10px 0 0;padding:0;font-size:13.5px}.mlist li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.mlist li span{color:var(--mute)}.mlist li b{white-space:nowrap}
@@ -240,6 +242,7 @@ h3.sec{margin:22px 0 10px;font-size:13px;letter-spacing:.06em;text-transform:upp
     <button role="tab" data-v="compras" aria-selected="false"><i class="ti ti-file-invoice" aria-hidden="true"></i>Notas de entrada</button>
     <button role="tab" data-v="tarefas" aria-selected="false"><i class="ti ti-calendar" aria-hidden="true"></i>Agenda</button>
     <button role="tab" data-v="dist" aria-selected="false"><i class="ti ti-truck" aria-hidden="true"></i>Distribuidores</button>
+    <button role="tab" data-v="dez" aria-selected="false"><i class="ti ti-archive" aria-hidden="true"></i>Dezembro</button>
   </nav>
   <div class="side-foot"><img src="icon-64.png" alt=""><div><b>Aguiar Representações</b><div class="status" id="status"></div></div></div>
 </aside>
@@ -260,6 +263,7 @@ h3.sec{margin:22px 0 10px;font-size:13px;letter-spacing:.06em;text-transform:upp
     <section id="v-fin" hidden></section>
     <section id="v-cobr" hidden></section>
     <section id="v-tarefas" hidden></section>
+    <section id="v-dez" hidden></section>
     <section id="v-atend" hidden></section>
   </main>
 </div>

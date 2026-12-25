@@ -167,7 +167,7 @@ const CAT_PAGAR=['Combustível','Manutenção do carro','Alimentação','Compra 
 
 // ================= navegação =================
 let view=(location.hash||'').slice(1)||'painel';
-const VIEWS=['atend','painel','clientes','funil','dist','pedidos','produtos','compras','fin','cobr','tarefas'];
+const VIEWS=['atend','painel','clientes','funil','dist','pedidos','produtos','compras','fin','cobr','tarefas','dez'];
 if(!VIEWS.includes(view))view='painel';
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>irPara(b.dataset.v)));
 // busca geral
@@ -185,42 +185,49 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
  document.addEventListener('click',e=>{if(!e.target.closest('.srch'))gr.hidden=true});
 
 }
-const TIT={atend:'Atendimento',painel:'Visão geral',clientes:'Carteira de clientes',funil:'Novos cadastros',dist:'Distribuidores',pedidos:'Pedidos',produtos:'Produtos',compras:'Notas de entrada',fin:'Financeiro',cobr:'Cobranças',tarefas:'Agenda'};
-const DESC={atend:'Conversas do WhatsApp da Aguiar: responda os clientes direto daqui. Pedidos continuam pelo site.',compras:'Mercadoria que chegou dos fornecedores: estoque, custo e impostos de cada nota.',painel:'Como estão as vendas, a meta do mês e o dinheiro. Escolha o período e baixe o relatório.',clientes:'Comércios que já compram da Aguiar. Mesma lista do app Rota.',funil:'Comércios que ainda não compram: oportunidades de novos clientes.',dist:'Fornecedores de quem a Aguiar compra, e novas marcas para representar.',pedidos:'Todas as vendas: as registradas no app Rota, as digitadas aqui e, depois, as do site.',produtos:'Catálogo da Aguiar. É daqui que o site vai puxar os produtos.',fin:'Onde está o dinheiro, o que entra e sai nas próximas semanas, despesas.',cobr:'Clientes que estão devendo: quem cobrar, quanto e há quanto tempo.',tarefas:'Lembretes do Aguiar: visitas, ligações, amostras, retornos.'};
+const TIT={atend:'Atendimento',painel:'Visão geral',clientes:'Carteira de clientes',funil:'Novos cadastros',dist:'Distribuidores',pedidos:'Pedidos',produtos:'Produtos',compras:'Notas de entrada',fin:'Financeiro',cobr:'Cobranças',tarefas:'Agenda',dez:'Dezembro'};
+const DESC={dez:'O que foi lançado antes de o sistema começar para valer. Fica guardado para consulta.',atend:'Conversas do WhatsApp da Aguiar: responda os clientes direto daqui. Pedidos continuam pelo site.',compras:'Mercadoria que chegou dos fornecedores: estoque, custo e impostos de cada nota.',painel:'Como estão as vendas, a meta do mês e o dinheiro. Escolha o período e baixe o relatório.',clientes:'Comércios que já compram da Aguiar. Mesma lista do app Rota.',funil:'Comércios que ainda não compram: oportunidades de novos clientes.',dist:'Fornecedores de quem a Aguiar compra, e novas marcas para representar.',pedidos:'Todas as vendas: as registradas no app Rota, as digitadas aqui e, depois, as do site.',produtos:'Catálogo da Aguiar. É daqui que o site vai puxar os produtos.',fin:'Onde está o dinheiro, o que entra e sai nas próximas semanas, despesas.',cobr:'Clientes que estão devendo: quem cobrar, quanto e há quanto tempo.',tarefas:'Lembretes do Aguiar: visitas, ligações, amostras, retornos.'};
 function irPara(v){view=v;try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}render();window.scrollTo(0,0)}
 function render(){
   $('pgTit').textContent=TIT[view]||'';$('pgDesc').textContent=DESC[view]||'';
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===view)));
   VIEWS.forEach(v=>$('v-'+v).hidden=v!==view);
   $('dlCli').innerHTML=S.cli.map(c=>`<option value="${esc(c.nome)}${c.cod?' · '+esc(c.cod):''}">`).join('');
-  ({atend:vAtend,painel:vPainel,clientes:vClientes,funil:vFunil,dist:vDist,pedidos:vPedidos,produtos:vProdutos,compras:vCompras,fin:vFin,cobr:vCobr,tarefas:vTarefas})[view]();
+  ({atend:vAtend,painel:vPainel,clientes:vClientes,funil:vFunil,dist:vDist,pedidos:vPedidos,produtos:vProdutos,compras:vCompras,fin:vFin,cobr:vCobr,tarefas:vTarefas,dez:vDez})[view]();
 }
 const chips=(id,opts,cur)=>`<div class="chips" id="${id}">${opts.map(([v,l])=>`<button class="chip" data-v="${esc(v)}" aria-pressed="${v===cur}">${esc(l)}</button>`).join('')}</div>`;
 const onChips=(id,fn)=>{const el=$(id);if(el)el.querySelectorAll('.chip').forEach(b=>b.onclick=()=>fn(b.dataset.v))};
 
 // ================= PAINEL =================
+// Início para valer (config.metas.inicio, 01/01/2027): da data em diante os números contam só dali para a frente. O que veio antes fica guardado na aba Dezembro.
+const inicioV=()=>String(metaObj().inicio||'');
+const corte=()=>{const i=inicioV();return i&&hoje()>=i?i:''};
 function vendasMes(ym){return S.ped.filter(p=>vendaOk(p)&&String(p.data).startsWith(ym)).reduce((s,p)=>s+(+p.total||0),0)}
 let gPer='mes';
 function serieVendas(per){
-  const h=hoje(),out=[];const soma=(a,b)=>S.ped.filter(p=>vendaOk(p)&&p.data>=a&&p.data<=b).reduce((s,p)=>s+(+p.total||0),0);
-  if(per==='dia'){for(let i=29;i>=0;i--){const d=addDias(h,-i);out.push([fdc(d),soma(d,d)])}}
-  else if(per==='sem'){for(let i=11;i>=0;i--){const b=addDias(h,-i*7),a=addDias(b,-6);out.push([fdc(a),soma(a,b)])}}
-  else{const[y,m]=h.split('-').map(Number);for(let i=11;i>=0;i--){const d=new Date(y,m-1-i,1),k=isoD(d).slice(0,7);out.push([MES[d.getMonth()],vendasMes(k)])}}
+  const h=hoje(),out=[],c=corte();const soma=(a,b)=>S.ped.filter(p=>vendaOk(p)&&p.data>=a&&p.data<=b).reduce((s,p)=>s+(+p.total||0),0);
+  if(per==='dia'){for(let i=29;i>=0;i--){const d=addDias(h,-i);if(d<c)continue;out.push([fdc(d),soma(d,d)])}}
+  else if(per==='sem'){for(let i=11;i>=0;i--){const b=addDias(h,-i*7);let a=addDias(b,-6);if(b<c)continue;if(a<c)a=c;out.push([fdc(a),soma(a,b)])}}
+  else{const[y,m]=h.split('-').map(Number);for(let i=11;i>=0;i--){const d=new Date(y,m-1-i,1),k=isoD(d).slice(0,7);if(k<c.slice(0,7))continue;out.push([MES[d.getMonth()],vendasMes(k)])}}
+  if(out.length===1)out.unshift(['início',0]);
   return out;
 }
 function curva(pts){if(pts.length<2)return'';let d=`M${pts[0][0]},${pts[0][1]}`;for(let i=1;i<pts.length;i++){const[x0,y0]=pts[i-1],[x1,y1]=pts[i],cx=(x0+x1)/2;d+=` C${cx},${y0} ${cx},${y1} ${x1},${y1}`}return d}
 function spark(vals,cor){const W=100,H=36,mx=Math.max(1,...vals),mn=Math.min(0,...vals),r=mx-mn||1;const pts=vals.map((v,i)=>[i/(Math.max(1,vals.length-1))*W,H-4-(v-mn)/r*(H-8)]);const d=curva(pts);const id='g'+Math.random().toString(36).slice(2,7);
   return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cor}" stop-opacity=".35"/><stop offset="1" stop-color="${cor}" stop-opacity="0"/></linearGradient></defs><path d="${d} L${W},${H} L0,${H} Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="${cor}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>`}
 const pct=(a,b)=>b?Math.round((a-b)/b*100):null;
-const dlt=(v,txt)=>v===null?`<span class="dl">${txt||'sem base de comparação'}</span>`:`<span class="dl"><span class="pill ${v>=0?'up':'down'}">${v>=0?'▲':'▼'} ${Math.abs(v)}%</span>${txt}</span>`;
+const dlt=(v,txt)=>v===null?`<span class="dl">${txt&&!/^ vs\./.test(txt)?txt:'sem base de comparação'}</span>`:`<span class="dl"><span class="pill ${v>=0?'up':'down'}">${v>=0?'▲':'▼'} ${Math.abs(v)}%</span>${txt}</span>`;
 const ini=n=>String(n||'?').replace(/^[\d.\s]+/,'').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
 // ================= PAINEL: período, meta, análises e relatório =================
 let dP='mes',dA='',dB='';
 const MESL=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const DSEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const dowI=iso=>{const[y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).getDay()};
+const mesAntIni=h=>{const[y,m]=h.split('-').map(Number);return isoD(new Date(y,m-2,1))};
+const temMesAnt=()=>!corte()||mesAntIni(hoje())>=corte();
 function periodo(){
-  const h=hoje();let a,b,lb,pa,pb,pl;
+  const h=hoje(),c=corte();let a,b,lb,pa,pb,pl;
+  if(c&&dP==='mesant'&&mesAntIni(h)<c)dP='mes';
   const ndias=(x,y)=>Math.round((new Date(y+'T12:00')-new Date(x+'T12:00'))/864e5)+1;
   if(dP==='hoje'){a=b=h;lb='hoje';pa=pb=addDias(h,-7);pl='mesmo dia da semana passada'}
   else if(dP==='7d'){a=addDias(h,-6);b=h;lb='últimos 7 dias';pb=addDias(a,-1);pa=addDias(pb,-6);pl='7 dias anteriores'}
@@ -228,6 +235,8 @@ function periodo(){
   else if(dP==='mesant'){const[y,m]=h.split('-').map(Number);a=isoD(new Date(y,m-2,1));b=isoD(new Date(y,m-1,0));lb=MESL[new Date(y,m-2,1).getMonth()];pa=isoD(new Date(y,m-3,1));pb=isoD(new Date(y,m-2,0));pl=MESL[new Date(y,m-3,1).getMonth()]}
   else if(dP==='ano'){a=h.slice(0,4)+'-01-01';b=h;lb=h.slice(0,4);pa=(+h.slice(0,4)-1)+'-01-01';pb=(+h.slice(0,4)-1)+h.slice(4);pl='mesmo período de '+(+h.slice(0,4)-1)}
   else{a=dA||addDias(h,-29);b=dB||h;if(a>b)[a,b]=[b,a];lb=fd(a)+' a '+fd(b);const n=ndias(a,b);pb=addDias(a,-1);pa=addDias(pb,-(n-1));pl=n+' dias anteriores'}
+  if(c&&dP!=='custom'&&a<c)a=c;
+  if(c&&pa<c){pa=pb='';pl=''}
   return{a,b,lb,pa,pb,pl,n:ndias(a,b)};
 }
 const vendasEntre=(a,b)=>S.ped.filter(p=>vendaOk(p)&&p.data>=a&&p.data<=b);
@@ -242,6 +251,52 @@ function itensDe(peds){const ids=new Set(peds.map(p=>p.id)),r={};(S.itens||[]).f
 function anel(p,cor){const r=52,c=2*Math.PI*r,v=Math.max(0,Math.min(1,p));return`<svg viewBox="0 0 120 120" class="anel" aria-hidden="true"><circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(160,185,255,.14)" stroke-width="11"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="${cor}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${c*v} ${c}" transform="rotate(-90 60 60)"/></svg>`}
 function hbars(rows,fmt,cor){const mx=Math.max(1,...rows.map(r=>r[1]));return`<div class="hb">${rows.map(r=>`<div class="hr"${r[3]?` ${r[3]}`:''}><span class="hn" title="${esc(r[0])}">${esc(r[0])}${r[2]?`<small>${r[2]}</small>`:''}</span><span class="ht"><i style="width:${Math.max(2,r[1]/mx*100)}%;background:${cor}"></i></span><span class="hv">${fmt(r[1])}</span></div>`).join('')}</div>`}
 
+const barraMeta=(t,v,m)=>`<li class="bm"><div class="row sp"><span>${t}</span><b>${brl(v)} <span class="sub">de ${brl(m)}</span></b></div><div class="bmt"><i style="width:${Math.min(100,v/m*100)}%;background:${v>=m?'#3DDC97':'#3D8BFF'}"></i></div><small>${v>=m?'Meta batida':'Faltam '+brl(m-v)+' · '+Math.round(v/m*100)+'%'}</small></li>`;
+const seg=iso=>addDias(iso,-((dowI(iso)+6)%7));
+function barrasMeta(ym){
+  const o=metaObj(),h=hoje(),c=corte();let s=seg(h);if(s<c)s=c;
+  const l=[];if(+o.dia)l.push(barraMeta('Hoje',somaT(vendasEntre(h,h)),+o.dia));
+  if(+o.semana)l.push(barraMeta('Esta semana',somaT(vendasEntre(s,h)),+o.semana));
+  return l.length?`<ul class="bml">${l.join('')}</ul>`:'';
+}
+function avisoInicio(){const i=inicioV(),h=hoje();if(!i)return'';
+  if(h<i)return`<p class="note" style="margin:-4px 0 12px">Em ${fd(i)} os números começam do zero, para valer. O que foi lançado até lá fica guardado na aba <button class="lnk" data-dez="1">Dezembro</button>.</p>`;
+  return h<addDias(i,31)?`<p class="note" style="margin:-4px 0 12px">Contando desde ${fd(i)}. O que veio antes está na aba <button class="lnk" data-dez="1">Dezembro</button>.</p>`:''}
+// Lucro: o que se espera com a meta cheia e o que já aconteceu no mês
+function boxLucroMeta(){
+  const o=metaObj(),alvo=+o.lucro_bruto;if(!alvo||!+o.padrao)return'';
+  const h=hoje(),r=resultado(h.slice(0,8)+'01',h),dp=+o.despesas||0,pl=+prolab().valor||0,inv=+o.investir||0;
+  const lq=alvo-dp,so=lq-pl-inv,t=v=>v==null?'—':brl(v),neg=v=>v!=null&&v<0?' class="n down"':' class="n"';
+  const ln=(n,a,b,cl,sub)=>`<tr class="${cl||''}"><td>${n}${sub?`<div class="sub">${sub}</div>`:''}</td><td${neg(a)}>${t(a)}</td><td${neg(b)}>${t(b)}</td></tr>`;
+  const sr=r.ok?r.ll-r.ret:null;
+  return`<div class="box dre"><div class="row sp"><h3 style="margin:0">Lucro: onde queremos chegar</h3><button class="btn sm" data-alvo="1">Alterar</button></div>
+  <table class="dret"><thead><tr><th></th><th class="n">Com a meta cheia</th><th class="n">${MESL[+h.slice(5,7)-1]} até agora</th></tr></thead><tbody>
+  ${ln('Faturamento',+o.padrao,r.fat,'tot')}${ln('Lucro bruto',alvo,r.lb,'res','depois de pagar a mercadoria')}${ln('(−) Despesas da empresa',dp,r.dT,'','almoço, gasolina, carro, imposto, celular')}${ln('= Lucro líquido',lq,r.ll,'res')}
+  ${ln('(−) Retirada para a casa',pl,r.ret,'','pró-labore')}${ln('(−) Guardar para investir',inv,null,'',sr==null?'':sr>=inv?'já dá para guardar':'ainda faltam '+brl(inv-Math.max(0,sr)))}${ln('= Sobra',so,sr==null?null:sr-inv,'res big')}
+  </tbody></table><p class="note" style="margin-bottom:0">A primeira coluna é estimativa. ${so<0?'<b>Com esses valores a conta não fecha.</b> ':''}Se a empresa deixar de ser MEI, o imposto sobe: atualize as despesas em Alterar.</p></div>`;
+}
+// Aba Dezembro: tudo o que foi lançado antes do início para valer. Só consulta, nada é apagado.
+function vDez(){
+  const i=inicioV();if(!i){$('v-dez').innerHTML='<div class="empty">Sem período guardado.</div>';return}
+  const b=addDias(i,-1),a=b.slice(0,8)+'01',P={a,b,lb:MESL[+b.slice(5,7)-1]+' de '+b.slice(0,4)};
+  const d=dadosRel(a,b),r=d.r,pv=d.pv,k=(l,v,s)=>`<div class="kc"><span class="lb">${l}</span><b>${v}</b><span class="dl">${s||''}</span></div>`;
+  const dias={};pv.forEach(p=>{const x=dias[p.data]=dias[p.data]||{v:0,n:0};x.v+=+p.total||0;x.n++});
+  const cl=Object.values(d.cli).sort((x,y)=>y.v-x.v),pr=Object.keys(d.pro).sort((x,y)=>d.pro[y].v-d.pro[x].v);
+  const peds=S.ped.filter(p=>p.data>=a&&p.data<=b),fn=S.fin.filter(f=>f.pago_em?noPer(f.pago_em,P):noPer(f.vencimento,P)).sort((x,y)=>String(y.pago_em||y.vencimento).localeCompare(String(x.pago_em||x.vencimento)));
+  const vis=S.vis.filter(v=>!v.prospect&&v.data>=a&&v.data<=b);
+  $('v-dez').innerHTML=`<div class="row sp" style="margin-bottom:10px"><p class="sub" style="margin:0;flex:1 1 260px">${hoje()<i?`O mês ainda está correndo. Em ${fd(i)} ele se fecha aqui e o resto do sistema começa do zero.`:'Mês guardado para consulta. Não entra nas metas nem nos números de agora.'}</p><button class="btn pri" id="dzRel"><i class="ti ti-download" aria-hidden="true"></i> Baixar relatório</button></div>
+  <div class="kpis k6">${k('Vendido',brl(d.tot),pv.length+' pedidos')}${k('Lucro bruto',r.ok?brl(r.lb):'—',r.ok?'margem '+pctTxt(r.mb):'falta custo de produto')}${k('Clientes que compraram',cl.length,'')}${k('Ticket médio',brl(pv.length?d.tot/pv.length:0),'por pedido')}${k('Recebido no caixa',brl(d.recT),'pagamentos que entraram')}${k('Visitas',vis.length,vis.filter(v=>v.resultado==='venda').length+' com venda')}</div>
+  ${caixaLucro(P,'dez')}
+  <div class="dash"><div class="box"><h3>Vendas por dia</h3>${Object.keys(dias).length?hbars(Object.keys(dias).sort().map(x=>[DSEM[dowI(x)]+' '+fd(x).slice(0,5),dias[x].v,dias[x].n+' ped.']),brlK,'linear-gradient(90deg,#2F6FE0,#7FB2FF)'):'<div class="empty">Sem vendas.</div>'}</div>
+  <div class="box"><h3>Produtos</h3>${pr.length?hbars(pr.slice(0,16).map(n=>[n,d.pro[n].v,+d.pro[n].q.toFixed(2)+' vendidos']),brlK,'linear-gradient(90deg,#B9821C,#F5C451)'):'<div class="empty">Sem itens.</div>'}</div></div>
+  <div class="box"><h3>Clientes</h3>${cl.length?`<div class="scroll"><table class="stack"><thead><tr><th>Cliente</th><th>Bairro</th><th class="n">Pedidos</th><th class="n">Total</th></tr></thead><tbody>${cl.map(c=>`<tr><td data-l="Cliente">${esc(c.n)}</td><td data-l="Bairro">${esc(c.b)}</td><td class="n" data-l="Pedidos">${c.q}</td><td class="n" data-l="Total">${brl(c.v)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum.</div>'}</div>
+  <div class="box"><h3>Pedidos (${peds.length})</h3>${peds.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nº</th><th>Data</th><th>Cliente</th><th>Situação</th><th class="n">Total</th></tr></thead><tbody>${peds.map(p=>`<tr class="click" data-dp="${esc(p.id)}"><td data-l="Nº">#${p.numero}</td><td data-l="Data">${fd(p.data)}</td><td data-l="Cliente">${esc(nomePed(p))}</td><td data-l="Situação">${esc(STP[p.status]||p.status)}</td><td class="n" data-l="Total">${brl(p.total)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhum.</div>'}</div>
+  <div class="box"><h3>Dinheiro que entrou e saiu (${fn.length})</h3>${fn.length?`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Lançamento</th><th>Situação</th><th class="n">Valor</th></tr></thead><tbody>${fn.map(f=>`<tr><td data-l="Data">${fd(f.pago_em||f.vencimento)}</td><td data-l="Lançamento">${esc(f.descricao||f.categoria||'')}${f.cliente_id?`<div class="sub">${esc(nomeCli(f.cliente_id))}</div>`:''}</td><td data-l="Situação">${f.pago_em?(f.tipo==='receber'?'Recebido':'Pago'):'<span class="tag g">Em aberto</span>'}</td><td class="n ${f.tipo==='pagar'?'down':''}" data-l="Valor">${f.tipo==='pagar'?'−':''}${brl(f.valor_pago??f.valor)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nada lançado.</div>'}<p class="note" style="margin-bottom:0">Conta de dezembro que ficou em aberto continua em Cobranças e no Financeiro até ser paga.</p></div>`;
+  const rt=$('v-dez');$('dzRel').onclick=()=>dlgRelatorio(a,b);bindComuns(rt);
+  rt.querySelectorAll('[data-mg]').forEach(x=>x.onclick=dlgMargem);
+  rt.querySelectorAll('[data-dp]').forEach(x=>x.onclick=()=>dlgPedido(S.ped.find(p=>p.id===x.dataset.dp)));
+}
+
 function cardMeta(){
   const h=hoje(),ym=h.slice(0,7),m=+ym.slice(5),meta=metaDoMes(ym),vm=somaT(vendasEntre(ym+'-01',h)),du=diasUteis(ym);
   if(!meta){
@@ -254,23 +309,28 @@ function cardMeta(){
   <ul class="mlist"><li><span>${vm>=meta?'Passou da meta em':'Falta vender'}</span><b>${brl(Math.abs(meta-vm))}</b></li>
   ${vm<meta&&du.rest?`<li><span>Por dia de trabalho até o fim do mês (${du.rest} dias)</span><b>${brl(porDia)}</b></li>`:''}
   <li><span>No ritmo atual, o mês fecha em</span><b class="${proj>=meta?'up':'down'}">${brl(proj)}</b></li>
-  <li><span>Dia ${du.dec} de ${du.tot} dias de trabalho (seg. a sáb.)</span><b>${Math.round(du.dec/du.tot*100)}%</b></li></ul></div></div>
-  <div class="mhist">${(()=>{const[y,mm]=ym.split('-').map(Number);const out=[];for(let i=5;i>=0;i--){const d=new Date(y,mm-1-i,1),k=isoD(d).slice(0,7),v=vendasMes(k),mt=metaDoMes(k);out.push([MES[d.getMonth()],v,mt])}const mx=Math.max(1,...out.map(o=>Math.max(o[1],o[2]||0)));return out.map(o=>`<div class="mh"><div class="mhb"><i style="height:${o[1]/mx*100}%;background:${o[2]&&o[1]>=o[2]?'#3DDC97':'#3D8BFF'}"></i>${o[2]?`<u style="bottom:${o[2]/mx*100}%"></u>`:''}</div><span>${o[0]}</span></div>`).join('')})()}</div>
-  <p class="note" style="margin:4px 0 0">Últimos 6 meses. Verde: bateu a meta. Traço: a meta do mês.</p></div>`;
+  <li><span>Dia ${du.dec} de ${du.tot} dias de trabalho</span><b>${Math.round(du.dec/du.tot*100)}%</b></li></ul></div></div>
+  ${barrasMeta(ym)}
+  <div class="mhist">${(()=>{const[y,mm]=ym.split('-').map(Number);const out=[];for(let i=5;i>=0;i--){const d=new Date(y,mm-1-i,1),k=isoD(d).slice(0,7),v=vendasMes(k),mt=metaDoMes(k);if(k<corte().slice(0,7))continue;out.push([MES[d.getMonth()],v,mt])}const mx=Math.max(1,...out.map(o=>Math.max(o[1],o[2]||0)));return out.map(o=>`<div class="mh"><div class="mhb"><i style="height:${o[1]/mx*100}%;background:${o[2]&&o[1]>=o[2]?'#3DDC97':'#3D8BFF'}"></i>${o[2]?`<u style="bottom:${o[2]/mx*100}%"></u>`:''}</div><span>${o[0]}</span></div>`).join('')})()}</div>
+  <p class="note" style="margin:4px 0 0">${corte()?'Meses desde o início. Verde':'Últimos 6 meses. Verde'}: bateu a meta. Traço: a meta do mês.</p></div>`;
 }
 function dlgMeta(){
   const h=hoje(),ym=h.slice(0,7),[y,m]=ym.split('-').map(Number);
-  const ult=[1,2,3].map(i=>vendasMes(isoD(new Date(y,m-1-i,1)).slice(0,7))).filter(v=>v>0);
-  const sug=ult.length?Math.ceil(ult.reduce((s,v)=>s+v,0)/ult.length*1.1/500)*500:0,at=metaDoMes(ym);
+  const ult=[1,2,3].map(i=>isoD(new Date(y,m-1-i,1)).slice(0,7)).filter(k=>k>=corte().slice(0,7)).map(vendasMes).filter(v=>v>0);
+  const sug=ult.length?Math.ceil(ult.reduce((s,v)=>s+v,0)/ult.length*1.1/500)*500:0,at=metaDoMes(ym),mo=metaObj(),nm=v=>v?String(v).replace('.',','):'';
   abrirDlg(`${cab('Meta de vendas de '+MESL[m-1],'Quanto ele quer vender no mês')}<form class="in" id="fMeta">
   <label for="mVal">Meta do mês (R$)</label><input id="mVal" inputmode="decimal" required value="${at?String(at).replace('.',','):''}" placeholder="${sug?String(sug):'15000'}">
+  <div class="f2"><div><label for="mSem">Meta da semana (R$)</label><input id="mSem" inputmode="decimal" value="${nm(mo.semana)}"></div><div><label for="mDia">Meta do dia (R$)</label><input id="mDia" inputmode="decimal" value="${nm(mo.dia)}"></div>
+  <div><label for="mLb">Lucro bruto desejado no mês</label><input id="mLb" inputmode="decimal" value="${nm(mo.lucro_bruto)}"></div><div><label for="mDp">Despesas previstas da empresa</label><input id="mDp" inputmode="decimal" value="${nm(mo.despesas)}"></div>
+  <div><label for="mIv">Guardar para investir no mês</label><input id="mIv" inputmode="decimal" value="${nm(mo.investir)}"></div></div>
   ${sug?`<p class="note">Sugestão: <button type="button" class="lnk" id="mSug">${brl(sug)}</button>, que é a média dos últimos ${ult.length} meses (${ult.map(brl).join(', ')}) mais 10%.</p>`:'<p class="note">Ainda não há meses completos de vendas para sugerir um valor.</p>'}
-  <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:10px"><input type="checkbox" id="mPad" checked style="width:auto;min-height:0"> Usar esse valor também nos próximos meses</label>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:500;margin-top:10px"><input type="checkbox" id="mPad"${!mo.padrao||+mo.padrao===at?' checked':''} style="width:auto;min-height:0"> Usar esse valor também nos próximos meses</label>
   <div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Salvar meta</button></div></form>`);
   if($('mSug'))$('mSug').onclick=()=>{$('mVal').value=String(sug)};
   $('fMeta').onsubmit=async e=>{e.preventDefault();const v=numIn(val('mVal'));if(!v||v<=0){toast('Digite o valor da meta.');return}
     const o=JSON.parse(JSON.stringify(metaObj()));o.meses=o.meses||{};o.meses[ym]=v;if($('mPad').checked)o.padrao=v;
-    try{await salvar(`insert into config(id,data) values ('metas',${J(o)}) on conflict (id) do update set data=excluded.data`,['meta'],'Meta salva: '+brl(v));fechar()}catch(x){}};
+    [['semana','mSem'],['dia','mDia'],['lucro_bruto','mLb'],['despesas','mDp'],['investir','mIv']].forEach(([k,id])=>{o[k]=numIn(val(id))||0});
+    try{await salvar(`insert into config(id,data) values ('metas',${J(o)}) on conflict (id) do update set data=coalesce(config.data,'{}'::jsonb)||excluded.data`,['meta'],'Meta salva: '+brl(v));fechar()}catch(x){}};
 }
 
 function vPainel(){
@@ -298,15 +358,15 @@ function vPainel(){
   const dev={};rec.forEach(f=>{if(f.cliente_id&&vencido(f))dev[f.cliente_id]=1});
   const feed=[...S.vis.filter(v=>!v.prospect).slice(0,40).map(v=>({d:v.data+'T'+(v.hora||'00:00'),ic:v.resultado==='venda'?'o':v.resultado==='sem_venda'?'r':'',i:v.resultado==='venda'?'ti-shopping-bag':'ti-map-pin',t:(RES[v.resultado]||v.resultado)+' · '+nomeCli(v.cliente_id),s:'Visita no app Rota'+(v.valor?' · '+brl(v.valor):''),cli:v.cliente_id})),
     ...S.fin.filter(f=>f.pago_em&&f.tipo==='receber').slice(-40).map(f=>({d:f.pago_em+'T12:00',ic:'g',i:'ti-cash',t:'Recebido '+brl(f.valor_pago??f.valor),s:nomeCli(f.cliente_id)+(f.forma?' · '+f.forma:''),cli:f.cliente_id})),
-    ...S.ped.filter(p=>p.origem!=='rota').slice(0,30).map(p=>({d:(p.criado_em||p.data+'T09:00'),ic:'',i:'ti-receipt',t:'Pedido #'+p.numero+' · '+brl(p.total),s:nomePed(p),ped:p.id}))].sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,7);
+    ...S.ped.filter(p=>p.origem!=='rota').slice(0,30).map(p=>({d:(p.criado_em||p.data+'T09:00'),ic:'',i:'ti-receipt',t:'Pedido #'+p.numero+' · '+brl(p.total),s:nomePed(p),ped:p.id}))].filter(e=>String(e.d)>=corte()).sort((a,b)=>String(b.d).localeCompare(String(a.d))).slice(0,7);
   const tarH=S.tar.filter(t=>!t.feita&&t.vence_em&&t.vence_em<=h);
-  const PER=[['hoje','Hoje'],['7d','7 dias'],['mes','Este mês'],['mesant','Mês passado'],['ano','Este ano'],['custom','Escolher datas']];
+  const PER=[['hoje','Hoje'],['7d','7 dias'],['mes','Este mês'],['mesant','Mês passado'],['ano','Este ano'],['custom','Escolher datas']].filter(x=>x[0]!=='mesant'||temMesAnt());
   const kpi=(lb,v,d,ic,extra)=>`<div class="kc"><span class="lb"><i class="ti ${ic}" aria-hidden="true"></i> ${lb}</span><b>${v}</b>${d}${extra||''}</div>`;
   $('v-painel').innerHTML=`
   <div class="fbar"><div class="chips" id="pPer" role="group" aria-label="Período">${PER.map(([v,l])=>`<button class="chip" data-p="${v}" aria-pressed="${v===dP}">${l}</button>`).join('')}</div>
     <div class="row" id="pCus" style="gap:6px;align-items:center"${dP==='custom'?'':' hidden'}><input type="date" id="pA" value="${P.a}" aria-label="De" style="width:auto;min-height:38px"><span class="sub">até</span><input type="date" id="pB" value="${P.b}" aria-label="Até" style="width:auto;min-height:38px"></div>
     <button class="btn pri" id="pRel" style="margin-left:auto"><i class="ti ti-download" aria-hidden="true"></i> Baixar relatório</button></div>
-  <p class="sub" style="margin:-4px 0 12px">Mostrando <b style="color:var(--ink)">${esc(P.lb)}</b> · comparado com ${esc(P.pl)}</p>
+  <p class="sub" style="margin:-4px 0 12px">Mostrando <b style="color:var(--ink)">${esc(P.lb)}</b>${P.pl?' · comparado com '+esc(P.pl):''}</p>${avisoInicio()}
   <div class="dash topo">
     ${cardMeta()}
     <div class="kpis k6 k8">
@@ -336,6 +396,7 @@ function vPainel(){
       ${semItens&&iL.length?`<p class="note" style="margin-bottom:0">${semItens} venda(s) do período foram registradas só com o valor, sem os produtos.</p>`:''}</div>
     <div class="box"><h3>Atividade recente</h3>${feed.length?`<ul class="tl feed">${feed.map(e=>`<li><span class="ic ${e.ic}"><i class="ti ${e.i}" aria-hidden="true"></i></span><span>${e.cli?`<button class="lnk" data-cli="${esc(e.cli)}">${esc(e.t)}</button>`:e.ped?`<button class="lnk" data-ped="${esc(e.ped)}">${esc(e.t)}</button>`:esc(e.t)}<div class="sub">${esc(e.s)}</div></span><span class="sub">${fdc(e.d)}</span></li>`).join('')}</ul>`:'<div class="empty">As visitas do app Rota e os recebimentos aparecem aqui.</div>'}</div>
   </div>
+  ${boxLucroMeta()}
   <h3 class="sec">Dinheiro agora</h3>
   <div class="dash">
     <div class="kpis k2">
@@ -544,7 +605,7 @@ function caixaLucro(P,ctx){
   const linha=(t,v,p,cls,sub)=>`<tr class="${cls||''}"><td>${t}${sub?`<div class="sub">${sub}</div>`:''}</td><td class="n">${v}</td><td class="n sub">${p||''}</td></tr>`;
   const est=r.cmvEst>0.005?` · ${brl(r.cmvEst)} estimado pela margem média de ${r.mg}%`:'';
   const aviso=!r.ok?`<div class="warn" style="margin:10px 0">Para calcular o lucro, cadastre o <b>custo</b> de cada produto (aba Produtos) ou defina uma <b>margem média</b> para estimar enquanto isso. <span class="row" style="gap:6px;margin-top:8px"><button class="btn sm pri" data-mg="1">Definir margem média</button><button class="btn sm" data-irp="1">Cadastrar custos</button></span></div>`:'';
-  return`<div class="box dre"><div class="row sp"><h3 style="margin:0">Faturamento e lucro · ${esc(P.lb)}</h3>${ctx==='fin'?`<div class="chips" id="fnPer" style="margin:0">${[['mes','Este mês'],['mesant','Mês passado'],['ano','Este ano']].map(([v,l])=>`<button class="chip" data-p="${v}" aria-pressed="${v===dP}">${l}</button>`).join('')}</div>`:''}</div>${aviso}
+  return`<div class="box dre"><div class="row sp"><h3 style="margin:0">Faturamento e lucro · ${esc(P.lb)}</h3>${ctx==='fin'?`<div class="chips" id="fnPer" style="margin:0">${[['mes','Este mês'],['mesant','Mês passado'],['ano','Este ano']].filter(x=>x[0]!=='mesant'||temMesAnt()).map(([v,l])=>`<button class="chip" data-p="${v}" aria-pressed="${v===dP}">${l}</button>`).join('')}</div>`:''}</div>${aviso}
   <table class="dret"><tbody>
   ${linha('Faturamento',brl(r.fat),'100%','tot',r.pedidos+' venda(s) confirmadas ou entregues')}
   ${linha('(−) Custo da mercadoria vendida',r.ok?brl(r.cmv):'—',r.ok&&r.fat?pctTxt(r.cmv/r.fat):'','',r.ok?`${brl(r.cmvReal)} com custo real${est}`:'falta custo ou margem média')}
@@ -634,6 +695,8 @@ function desenhaVendas(){
   draw();if(roV)roV.disconnect();roV=new ResizeObserver(draw);roV.observe(svg);
 }
 function bindComuns(root){
+  root.querySelectorAll('[data-dez]').forEach(b=>b.onclick=()=>irPara('dez'));
+  root.querySelectorAll('[data-alvo]').forEach(b=>b.onclick=dlgMeta);
   root.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>dlgBaixa(S.fin.find(f=>f.id===b.dataset.pg)));
   root.querySelectorAll('button[data-pr]').forEach(b=>b.onclick=()=>dlgProd(S.prod.find(p=>p.id===b.dataset.pr)));
   root.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>salvar(`update crm_tarefas set feita=true, feita_em=now() where id=${L(b.dataset.tf)}`,['tar'],'Tarefa concluída'));
@@ -729,7 +792,7 @@ function dlgCliente(c){
     <label for="xNome">Nome do estabelecimento</label><input id="xNome" required value="${esc(c.nome)}">
     <div class="f2"><div><label for="xCnpj">CNPJ ou CPF</label><input id="xCnpj" value="${esc(c.cnpj)}"></div><div><label for="xCont">Pessoa de contato</label><input id="xCont" value="${esc(c.contato)}"></div><div><label for="xTel">WhatsApp</label><input id="xTel" inputmode="tel" value="${esc(c.tel)}"></div><div><label for="xMail">E-mail</label><input id="xMail" type="email" value="${esc(c.email)}"></div><div><label for="xIe">Inscrição estadual</label><input id="xIe" inputmode="numeric" value="${esc(c.ie)}"></div></div>
     <label for="xEnd">Endereço</label><input id="xEnd" value="${esc(c.end)}">
-    <div class="f2"><div><label for="xBai">Bairro</label><input id="xBai" value="${esc(c.bairro)}"></div><div><label for="xCid">Cidade</label><input id="xCid" value="${esc(c.cidade)}"></div><div><label for="xSeg">Tipo de comércio</label><input id="xSeg" list="dlSeg" value="${esc(c.segmento||c.obs)}"><datalist id="dlSeg"><option>Mercadinho</option><option>Mercearia</option><option>Supermercado</option><option>Bomboniere</option><option>Padaria</option><option>Lanchonete</option><option>Conveniência</option><option>Escola/cantina</option><option>Açougue</option></datalist></div><div><label for="xLim">Limite de crédito (R$)</label><input id="xLim" inputmode="decimal" value="${c.limite??''}"></div><div><label for="xPrazo">Prazo padrão (dias)</label><input id="xPrazo" inputmode="numeric" value="${c.prazo??''}"></div><div><label for="xSt">Situação</label><select id="xSt"><option value="ativo">Ativo</option><option value="inativo" ${c.status==='inativo'?'selected':''}>Inativo (fora da rota)</option></select></div></div>
+    <div class="f2"><div><label for="xBai">Bairro</label><input id="xBai" value="${esc(c.bairro)}"></div><div><label for="xCid">Cidade</label><input id="xCid" value="${esc(c.cidade)}"></div><div><label for="xSeg">Tipo de comércio</label><input id="xSeg" list="dlSeg" value="${esc(c.segmento||c.obs)}"><datalist id="dlSeg"><option>Mercadinho</option><option>Mercearia</option><option>Supermercado</option><option>Bomboniere</option><option>Padaria</option><option>Lanchonete</option><option>Restaurante</option><option>Bar</option><option>Hotel</option><option>Pousada</option><option>Conveniência</option><option>Escola/cantina</option><option>Açougue</option></datalist></div><div><label for="xLim">Limite de crédito (R$)</label><input id="xLim" inputmode="decimal" value="${c.limite??''}"></div><div><label for="xPrazo">Prazo padrão (dias)</label><input id="xPrazo" inputmode="numeric" value="${c.prazo??''}"></div><div><label for="xSt">Situação</label><select id="xSt"><option value="ativo">Ativo</option><option value="inativo" ${c.status==='inativo'?'selected':''}>Inativo (fora da rota)</option></select></div></div>
     <p class="note">Dias de visita, localização no mapa e rota continuam sendo ajustados no app Rota.</p>
     <div class="row sp" style="margin-top:14px"><span></span><div class="row"><button type="button" class="btn" data-x>Cancelar</button><button class="btn pri">Salvar</button></div></div>
   </form>`);
@@ -794,7 +857,7 @@ function dlgProspect(p){
   abrirDlg(`${cab(n?'Nova oportunidade':p.nome,n?'':esc(ETAPAS.find(e=>e[0]===etapa(p))[1]))}<form class="in" id="fP">
     ${n?'':`<div class="row" style="margin-bottom:6px">${wa(p.tel)?`<a class="btn dark sm" href="${wa(p.tel)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button type="button" class="btn sm" id="pInt">Registrar contato</button><button type="button" class="btn sm" id="pTar">Criar tarefa</button>${etapa(p)!=='cliente'?'<button type="button" class="btn pri sm" id="pCv">Virou cliente</button>':''}</div>`}
     <label for="pNome">Nome</label><input id="pNome" required value="${esc(p.nome)}">
-    <div class="f2"><div><label for="pTipo">Tipo</label><input id="pTipo" list="dlSeg2" value="${esc(p.tipo)}"><datalist id="dlSeg2"><option>Mercadinho</option><option>Mercearia</option><option>Supermercado</option><option>Bomboniere</option><option>Padaria</option><option>Lanchonete</option><option>Conveniência</option><option>Escola/cantina</option></datalist></div><div><label for="pTel">Telefone</label><input id="pTel" inputmode="tel" value="${esc(p.tel)}"></div><div><label for="pBai">Bairro</label><input id="pBai" value="${esc(p.bairro)}"></div><div><label for="pCid">Cidade</label><input id="pCid" value="${esc(p.cidade)}"></div></div>
+    <div class="f2"><div><label for="pTipo">Tipo</label><input id="pTipo" list="dlSeg2" value="${esc(p.tipo)}"><datalist id="dlSeg2"><option>Mercadinho</option><option>Mercearia</option><option>Supermercado</option><option>Bomboniere</option><option>Padaria</option><option>Lanchonete</option><option>Restaurante</option><option>Bar</option><option>Hotel</option><option>Pousada</option><option>Conveniência</option><option>Escola/cantina</option></datalist></div><div><label for="pTel">Telefone</label><input id="pTel" inputmode="tel" value="${esc(p.tel)}"></div><div><label for="pBai">Bairro</label><input id="pBai" value="${esc(p.bairro)}"></div><div><label for="pCid">Cidade</label><input id="pCid" value="${esc(p.cidade)}"></div></div>
     <label for="pEnd">Endereço</label><input id="pEnd" value="${esc(p.end)}">
     <div class="f2"><div><label for="pEt">Etapa</label><select id="pEt">${ETAPAS.filter(e=>e[0]!=='cliente'||etapa(p)==='cliente').map(([v,l])=>`<option value="${v}" ${v===etapa(p)?'selected':''}>${l}</option>`).join('')}</select></div><div><label for="pPot">Potencial de compra por mês (R$)</label><input id="pPot" inputmode="decimal" value="${p.potencial??''}"></div></div>
     <label for="pProx">Próximo passo</label><input id="pProx" value="${esc(p.prox)}" placeholder="Ex.: levar amostras na quinta">
@@ -877,7 +940,7 @@ const nfAntigas=()=>Object.entries((S.nfant&&!Array.isArray(S.nfant))?S.nfant:{}
 // ================= PEDIDOS =================
 let fPedM=hoje().slice(0,7),fPedS='todos';
 function vPedidos(){
-  const meses=[...new Set([hoje().slice(0,7),...S.ped.map(p=>String(p.data).slice(0,7))])].sort().reverse().slice(0,12);
+  const meses=[...new Set([hoje().slice(0,7),...S.ped.map(p=>String(p.data).slice(0,7))])].filter(m=>m>=corte().slice(0,7)).sort().reverse().slice(0,12);
   const l=S.ped.filter(p=>fPedS==='nfg'?!!p.nf_arquivo:(fPedS==='nf'||String(p.data).startsWith(fPedM))&&(fPedS==='todos'||(fPedS==='rota'?p.origem==='rota':fPedS==='nf'?(vendaOk(p)&&(p.nf_status==='pendente'||p.nf_status==='emitida')):p.status===fPedS)));
   const nfPend=S.ped.filter(p=>vendaOk(p)&&(p.nf_status==='pendente'||p.nf_status==='emitida')).length;
   const cobr=new Set(S.fin.filter(f=>f.pedido_id).map(f=>f.pedido_id));
@@ -1081,8 +1144,8 @@ const noPer=(d,P)=>!!d&&String(d).slice(0,10)>=P.a&&String(d).slice(0,10)<=P.b;
 function barPerFin(){
   const h=hoje(),datas=S.fin.flatMap(f=>[f.vencimento,f.pago_em]).filter(Boolean).map(String);
   const prox=[0,1,2,3,4,5,6].map(i=>{const[y,m]=h.split('-').map(Number);return isoD(new Date(y,m-1+i,1)).slice(0,7)});
-  const meses=[...new Set([...prox,...datas.map(d=>d.slice(0,7))])].sort().reverse().slice(0,30);
-  const anos=[...new Set([h.slice(0,4),String(+h.slice(0,4)+1),...datas.map(d=>d.slice(0,4))])].sort().reverse();
+  const meses=[...new Set([...prox,...datas.map(d=>d.slice(0,7))])].filter(m=>m>=corte().slice(0,7)).sort().reverse().slice(0,30);
+  const anos=[...new Set([h.slice(0,4),String(+h.slice(0,4)+1),...datas.map(d=>d.slice(0,4))])].filter(y=>y>=corte().slice(0,4)).sort().reverse();
   const ext=fP==='mes'?`<select id="fpM" style="width:auto;min-height:38px" aria-label="Mês">${meses.map(m=>`<option value="${m}" ${m===fPM?'selected':''}>${MESL[+m.slice(5)-1]} de ${m.slice(0,4)}</option>`).join('')}</select>`
     :fP==='ano'?`<select id="fpY" style="width:auto;min-height:38px" aria-label="Ano">${anos.map(y=>`<option ${y===fPY?'selected':''}>${y}</option>`).join('')}</select>`
     :fP==='dia'?`<input type="date" id="fpD" value="${esc(fPD)}" aria-label="Dia" style="width:auto;min-height:38px">`

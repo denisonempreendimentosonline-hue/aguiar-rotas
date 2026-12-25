@@ -70,3 +70,11 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Definidos pelo Denison: **almoço R$ 300** (categoria `Alimentação`), **gasolina R$ 800** (`Combustível`), **manutenção do carro R$ 500**. O pró-labore (despesas de casa) baixou de R$ 4.000 para **R$ 3.000**.
 - Ficam em `config.financeiro.limites` (`{categoria: valor}`) e `config.financeiro.prolabore`. Muda-se no CRM em "Alterar limites" (`dlgLimites`) e "Alterar limite".
 - É estimativa: avisa quando passa, não bloqueia. Só o que foi pago no mês conta; o CRM mostra à parte o que falta pagar. A Rota mostra as barras no quadro "Lançar saída de dinheiro" (`#limEmp` e `#retInfo`, função `retiradas()`), no mês do dia escolhido. O abastecimento do quadro do km conta na gasolina.
+
+## Metas novas e início do zero em janeiro (CRM v37 e Rota 44, 25/12)
+- **Metas do Denison:** mês R$ 30.000, semana R$ 7.000, dia R$ 1.500, lucro bruto R$ 10.000, guardar R$ 2.000 por mês para investir. Dezembro ficou com a meta antiga (R$ 10.000 em `meses`). Tudo se muda em "Alterar meta".
+- **Quadro "Lucro: onde queremos chegar"** (`boxLucroMeta`): meta cheia ao lado do mês até agora. Estimativa: bruto 10.000, despesas 1.750 (os limites do mês somam 1.600, mais celular e DAS), líquido 8.250, pró-labore 3.000 (lido de `config.financeiro`), investir 2.000, sobra 3.250. A margem real de 15 a 23/12 foi 33,7%.
+- **Janeiro do zero:** `config.metas.inicio` = `2027-01-01`. A partir desse dia `corte()` tira dezembro da Visão geral, do gráfico, das comparações, do histórico da meta e das listas de mês de Pedidos e Financeiro. **Nada é apagado.** Antes desse dia nada muda na tela, só um aviso.
+- **Aba Dezembro** (`vDez`): vendas, lucro, produtos, clientes, pedidos e dinheiro do mês anterior ao `inicio`. "Escolher datas" e "Baixar relatório" também aceitam dezembro.
+- **Continuam de propósito:** contas em aberto, saldo das contas, estoque, última compra de cada cliente e número dos pedidos.
+- **Limite do MEI:** R$ 81 mil em 2026, R$ 110 mil em 2027, R$ 140 mil a partir de 2028 (LC 238/2026). R$ 30 mil por mês dá R$ 360 mil no ano: passa do limite por volta de abril. Falar com o contador em janeiro; o imposto novo muda as despesas previstas.
