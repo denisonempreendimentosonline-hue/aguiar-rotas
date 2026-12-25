@@ -84,8 +84,5 @@ Detalhes do banco: `docs/banco.md`.
 ## Preços novos (25/12/2026)
 - Aprovados pelo Denison: Biscoito de goma 70g de 70 para **72**; Bananada Lisa, Pingo de Leite e Pingo de Beijo de 45 para **48**. Os outros não mudaram.
 
-## Pesquisa de mercado e fornecedores (25/12/2026)
-- Pedido do Denison: novos fornecedores de BA, AL e SE e o que falta em Sergipe. 22 gravados em `crm_distribuidores` (`situacao` oportunidade, `fonte` "Pesquisa de mercado BA/AL/SE, 25/12/2026"). **Ninguém foi contatado**; os de dado antigo dizem isso no `obs`.
-- Prioridade alta: Mais Caju (Itabaiana), Indústrias Camarão (Arapiraca), Multigranno (Campo do Brito) e Tropicália (Camaçari).
-- Ordem sugerida de produtos: amendoim salgado e castanha; pimenta, molho e vinagre; temperos para cozinha; bolachas e sequilhos; doces de caixa; pipoca e salgadinho; beiju, licuri e farinha; sachês e descartáveis.
-- Equipe de agentes de IA por setor: **só proposta**, esperando o Denison escolher. Ordem sugerida: pesquisa de mercado de Sergipe, compras, carteira e prospecção, financeiro, gerente geral.
+## Pesquisa de mercado e fornecedores
+- Mudou para `docs/pesquisa.md`.

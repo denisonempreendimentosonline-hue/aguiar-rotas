@@ -14,6 +14,7 @@ Aqui ficam só as regras e o essencial. O detalhe de cada parte está em `docs/`
 | WhatsApp: atendimento, robô, catálogo, modelos, avisos no celular | `docs/whatsapp-historico.md` e `docs/whatsapp.md` |
 | Instagram, LinkedIn, Facebook, marca | `docs/redes.md` e `tools/social/GUIA.md` |
 | Banco (Supabase), tabelas, gatilhos, funções | `docs/banco.md` |
+| Pesquisa de mercado, fornecedores novos, produto que falta | `docs/pesquisa.md` |
 | Preços e custos gravados, tarefas agendadas | `docs/geral.md` |
 
 **Ao terminar uma mudança, anote no arquivo de `docs/` do assunto, não aqui.** Este arquivo só muda quando muda uma regra, uma versão ou uma pendência. Meta: até 200 linhas.
@@ -77,6 +78,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 - Instagram é descontraído, com Titi, quiz e meme. LinkedIn é corporativo, sem nada disso. O Facebook repete o feed do Instagram.
 - **As filas que as tarefas agendadas publicam** (`tools/social/facebook-fila.json` e `linkedin-fila.json`) são lidas da branch `claude/fervent-goodall-r954e6`. As cópias da `main` podem estar atrasadas: não edite a fila em outra branch e **não apague aquela**.
 - A conversa em que as tarefas das redes foram criadas **não pode ser arquivada**.
+- **Pesquisa de mercado (25/12):** `aguiar-pesquisa`. Quando o Denison escrever "Pesquisa, …", use esse agente. Só pesquisa e sugere; a memória dele é `docs/pesquisa.md`.
 - Página visual: "Agenda das redes Aguiar" https://claude.ai/artifact/6E3Tq1r8R4kH2WJJZiZNz1 (retrato, não se atualiza sozinha).
 
 ## Regras que não podem ser quebradas
