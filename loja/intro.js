@@ -66,9 +66,10 @@
       const ng=ac.createGain(),gv=x=>x<.6?.35*x/.6:x<2.2?.35-.17*(x-.6)/1.6:.18*(1-(x-2.2)/.4);
       ng.gain.setValueAtTime(Math.max(0,gv(dt)),ag);if(dt<.6)ng.gain.linearRampToValueAtTime(.35,t0+.6);if(dt<2.2)ng.gain.linearRampToValueAtTime(.18,t0+2.2+mais);ng.gain.linearRampToValueAtTime(0,t0+2.6+mais);
       n.connect(f);f.connect(ng);ng.connect(mest);n.start(ag,dt);n.stop(t0+2.8+mais)}
-    // pio da águia, curtinho
-    if(voo&&ok(t0+.9)){const p=ac.createOscillator(),pg=ac.createGain();p.type='sine';p.frequency.setValueAtTime(2400,t0+.9);p.frequency.exponentialRampToValueAtTime(1500,t0+1.25);
-      pg.gain.setValueAtTime(0,t0+.9);pg.gain.linearRampToValueAtTime(.08,t0+.95);pg.gain.exponentialRampToValueAtTime(.001,t0+1.3);p.connect(pg);pg.connect(mest);p.start(t0+.9);p.stop(t0+1.35)}
+    // pio da águia, na hora em que ela se ergue de frente
+    const tp=t0+1.35+mais;
+    if(voo&&ok(tp)){const p=ac.createOscillator(),pg=ac.createGain();p.type='sine';p.frequency.setValueAtTime(2400,tp);p.frequency.exponentialRampToValueAtTime(1500,tp+.35);
+      pg.gain.setValueAtTime(0,tp);pg.gain.linearRampToValueAtTime(.08,tp+.05);pg.gain.exponentialRampToValueAtTime(.001,tp+.4);p.connect(pg);pg.connect(mest);p.start(tp);p.stop(tp+.45)}
     // "tum" grave na hora do clarão
     const tb=t0+2.5+mais;if(ok(tb)){const b=ac.createOscillator(),bg=ac.createGain();b.type='sine';b.frequency.setValueAtTime(120,tb);b.frequency.exponentialRampToValueAtTime(45,tb+.5);
       bg.gain.setValueAtTime(.9,tb);bg.gain.exponentialRampToValueAtTime(.001,tb+.9);b.connect(bg);bg.connect(mest);b.start(tb);b.stop(tb+1)}
@@ -84,7 +85,7 @@
   // ---------- águia ----------
   // O voo é gravado (loja/aguia-voo.js mostra as fotos do modelo 3D): não depende da placa de vídeo do cliente.
   // Se as fotos não chegarem (internet ruim), a abertura vai direto para o clarão e a logo, sem outra águia.
-  const VOO=3.7,MAIS=VOO-2.5,DIRETO=-2.3,parado=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const VOO=4.6,MAIS=VOO-2.5,DIRETO=-2.3,parado=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const carrega=()=>!parado&&window.aguiaVoo?aguiaVoo.carrega():Promise.resolve(false);
   const espera=ms=>Promise.race([carrega(),new Promise(r=>setTimeout(r,ms,false))]);
   // Começa o voo e devolve quantos segundos a mais (ou a menos) a abertura dura.
@@ -117,7 +118,7 @@
     // e dispara a animação com música, como a Netflix faz no navegador. Se o som já está liberado
     // (toque anterior na mesma visita, ou computador que permite), a abertura roda direto com som.
     let tm=null;const tempo=matchMedia('(prefers-reduced-motion:reduce)').matches?2600:6400;
-    const comeca=()=>{if(fim||!el.isConnected)return;const mais=decola(el);el.classList.remove('aguarda');clearTimeout(tm);tm=setTimeout(fecha,tempo+(parado?0:mais*1000))};
+    const comeca=()=>{if(fim||!el.isConnected)return;const mais=decola(el);el.classList.remove('aguarda');clearTimeout(tm);tm=setTimeout(fecha,tempo+(parado?0:mais*1000-(mais>0?600:0)))};
     let fim=false;carrega();
     const libera=()=>{if(!ctx())return;try{navigator.audioSession&&(navigator.audioSession.type='playback')}catch(e){}
       try{const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0)}catch(e){}
@@ -125,7 +126,7 @@
     if(ctx()&&ac.state==='running'){el.classList.add('aguarda');espera(3000).then(comeca)}
     else{el.classList.add('aguarda');
       const porta=document.createElement('button');porta.type='button';porta.className='porta';porta.setAttribute('aria-label','Toque para entrar no site com som');
-      porta.innerHTML=`<span class="anel"><img src="voo/porta.webp?v=1" alt=""></span><b>Toque para entrar</b><small>🔊 Aguiar Representações</small>`;el.appendChild(porta);
+      porta.innerHTML=`<span class="anel"><img src="voo/porta.webp?v=2" alt=""></span><b>Toque para entrar</b><small>🔊 Aguiar Representações</small>`;el.appendChild(porta);
       porta.addEventListener('click',e=>{e.stopPropagation();libera();if(porta.disabled)return;porta.disabled=true;
         setTimeout(()=>{const b=porta.querySelector('b');if(b)b.textContent='Abrindo…'},250);
         const vai=()=>espera(3000).then(()=>{if(el.isConnected&&el.classList.contains('aguarda')){porta.remove();comeca()}});if(ac&&ac.state==='running')vai();else{ac&&ac.resume().then(vai).catch(vai);setTimeout(vai,350)}});}

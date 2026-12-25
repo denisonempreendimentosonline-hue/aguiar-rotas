@@ -19,9 +19,9 @@ for n in range(0,len(fs),por):
         fo.paste(im,(px,py))
         # folha, x, y, largura, altura, e o canto do recorte medido a partir do meio da tela
         q.append([len(folhas),px,py,im.width,im.height,round(bx[0]-ALT/2),round(bx[1]-ALT/2)])
-    nome=f'voo/aguia-{len(folhas)+1}.webp';fo.save(f'{loja}/{nome}',quality=72,alpha_quality=80,method=6);folhas.append(nome)
+    nome=f'voo/aguia-{len(folhas)+1}.webp';fo.save(f'{loja}/{nome}',quality=58,alpha_quality=65,method=6);folhas.append(nome)
     if n+por>=len(fs):  # águia de asas abertas para a tela "Toque para entrar"
-        im=max((i for i,_ in itens),key=lambda i:i.height);im.save(f'{loja}/voo/porta.webp',quality=82,method=6)
+        im=itens[-1][0];im.save(f'{loja}/voo/porta.webp',quality=82,method=6)
 for a,f in zip(q,fs):
     cx,cy=json.load(open(f[:-3]+'json'));a+=[round(cx*ALT/2,1),round(-cy*ALT/2,1)]   # meio do corpo (x, y), para alargar a volta no computador e soltar os brilhos
 print('const Q='+json.dumps(q,separators=(',',':'))+';',file=open(ent+'/dados.js','w'))

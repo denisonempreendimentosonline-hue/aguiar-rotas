@@ -1,6 +1,6 @@
 // Fotografa o voo: node quadros.js <pasta com index.html, aguia3d.min.js e aguia.glb> <pasta de saída> <parte> <partes>
 const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');
-const [,,web,out,parte,partes]=process.argv,N=112; // 3,7 s a 30 quadros por segundo
+const [,,web,out,parte,partes]=process.argv,N=138; // 4,6 s a 30 quadros por segundo
 (async()=>{
   const srv=http.createServer((q,r)=>{const f=path.join(web,path.basename(q.url));fs.existsSync(f)?r.end(fs.readFileSync(f)):(r.statusCode=404,r.end())}).listen(0);
   const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage();
