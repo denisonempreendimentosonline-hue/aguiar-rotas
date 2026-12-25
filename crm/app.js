@@ -902,7 +902,7 @@ function pesqHtml(){
   if(pesq.erro)return'<div class="empty">Não consegui abrir a pesquisa agora. Confira a internet e abra esta aba de novo pelo site aguiardistribuicao.com.br/crm.</div>';
   const lk=(u,t)=>/^https?:\/\//.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:inherit">${esc(t)}</a>`:esc(t);
   const li=(t,v)=>v?`<p style="margin:6px 0"><b>${t}</b> ${esc(v)}</p>`:'';
-  const item=x=>{const d=PDEC[x.decisao]||PDEC.observar;return`<div class="cob"><div class="cob-h"><b style="font-size:16px">${esc(x.produto)}</b><span class="tag ${d[0]}">${d[1]}</span></div>
+  const item=x=>{const d=PDEC[x.decisao]||PDEC.observar;return`<div class="cob"><div class="cob-h"><b style="font-size:16px">${esc(x.produto)}</b><span class="tag ${d[0]}" style="flex:none">${d[1]}</span></div>
     ${li('Onde já vende:',x.fora)}${li('Em Sergipe:',x.sergipe)}${li('Para quem:',x.quem)}${li('Por que trazer:',x.porque)}${li('Preço:',x.preco)}
     ${(x.onde||[]).length?`<p style="margin:10px 0 2px"><b>Onde comprar</b></p>${x.onde.map(f=>{const n=dg(f.tel);return`<div style="margin:6px 0 10px"><span>${esc([f.nome,f.local].filter(Boolean).join(' · '))}</span>${f.obs?`<div class="sub">${esc(f.obs)}</div>`:''}<div class="row" style="gap:6px;margin-top:4px">${n.length===11?`<a class="btn sm" href="https://wa.me/55${n}" target="_blank" rel="noopener">WhatsApp ${esc(f.tel)}</a>`:f.tel?`<span class="tag">${esc(f.tel)}</span>`:''}${/^https?:\/\//.test(f.site||'')?`<a class="btn sm" href="${esc(f.site)}" target="_blank" rel="noopener">Site</a>`:''}</div></div>`}).join('')}`:''}
     ${li('Cuidado:',x.risco)}${li('Próximo passo:',x.passo)}
@@ -936,7 +936,7 @@ function vDist(){
     <div class="row" style="gap:6px;margin-top:6px">${d.telefone?`<span class="tag">${esc(d.telefone)}</span>`:''}${d.email?`<span class="tag">${esc(d.email)}</span>`:''}${ig?`<a class="btn sm" href="${ig}" target="_blank" rel="noopener">Instagram ${esc(d.instagram)}</a>`:''}${/^https:\/\//.test(d.site||'')?`<a class="btn sm" href="${esc(d.site)}" target="_blank" rel="noopener">Site</a>`:''}<button class="btn sm" data-dsit="${esc(d.id)}" data-v="contato">Já contatei</button><button class="btn sm" data-dsit="${esc(d.id)}" data-v="descartado">Descartar</button></div></div>`}).join('')}</div>`)
   :`<div class="empty">${fDist==='parceiro'?'Cadastre os distribuidores de quem a Aguiar pega o material, com a comissão de cada um. Assim o painel mostra quanto você tem a receber de comissão.':'Nenhum registro aqui.'}</div>`}
   ${fDist==='prospeccao'?'<p class="note">Indústrias para representar: marcas que a Aguiar pode passar a vender como representante. Fornecedores na região: distribuidoras e atacados de onde dá para comprar mercadoria com frete curto. Tudo vem de pesquisa na internet: confirme por telefone a área de atuação e as condições.</p>':''}`;
-  onChips('dF',v=>{fDist=v;if(v==='pesquisa')lerPesq();vDist()});onChips('dT',v=>{fDistT=v;vDist()});
+  onChips('dF',v=>{fDist=v;if(v==="pesquisa")lerPesq();vDist();if(v==="pesquisa")$("dF").scrollLeft=9999});onChips('dT',v=>{fDistT=v;vDist()});
   $('dNovo').onclick=()=>dlgDist(null,fDist==='parceiro'?'parceiro':'oportunidade');
   $('v-dist').querySelectorAll('tr[data-di],button[data-di]').forEach(el=>el.onclick=()=>dlgDist(distPor(el.dataset.di)));
   $('v-dist').querySelectorAll('[data-dsit]').forEach(b=>b.onclick=()=>salvar(upd('crm_distribuidores',b.dataset.dsit,{situacao:b.dataset.v}),['dist'],b.dataset.v==='contato'?'Marcado como em contato':'Descartado').catch(()=>{}));

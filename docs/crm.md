@@ -79,7 +79,7 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - **Continuam de propósito:** contas em aberto, saldo das contas, estoque, última compra de cada cliente e número dos pedidos.
 - **Limite do MEI:** R$ 81 mil em 2026, R$ 110 mil em 2027, R$ 140 mil a partir de 2028 (LC 238/2026). A meta passa do limite: falar com o contador em janeiro.
 
-## Pesquisa de mercado (CRM v38, 25/12/2026)
+## Pesquisa de mercado (CRM v39, 25/12/2026)
 - Aba em **Distribuidores → Pesquisa de mercado** (`fDist='pesquisa'`, funções `lerPesq` e `pesqHtml`). Só leitura.
 - Dados em `crm/pesquisa.json`. O Heitor grava na branch `claude/heitor-pesquisa`; a tela lê a branch pelo raw.githubusercontent e a cópia do site, e mostra a de `atualizado` mais novo. Assim ele não mexe na `main`. **Se o repositório virar privado, a leitura da branch para** e será preciso outro caminho.
 - No artifact do claude.ai a leitura pode ser bloqueada: use o CRM do site.
