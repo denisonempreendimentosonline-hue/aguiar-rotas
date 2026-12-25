@@ -35,3 +35,11 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
   - Caras: `oi`, `ideia`, `festa`, `triste`, `susto`, `desconfiado`, `amor` (não existe mais `sono`). Recortes em `midia/titi3d/recorte/`.
   - Reel da rota (28/12) e "nossa visita" (04/01) diziam "Chama no direct": agora mandam para o site.
   - Falta o Denison: fixar o post de estreia no topo e trocar a capa do destaque (`midia/perfil/capa-destaque-titi.jpg`).
+
+## Rota nova nas redes (25/12)
+- Regra: a Aguiar passa em cada bairro **de 15 em 15 dias** (Lagarto e Estância de 30 em 30). Nunca escrever "toda semana" nem os dias antigos.
+- Artes em `midia/insta/auto/rota-2027-01/`, roteiro `tools/social/roteiros/rota-2027-01.json`.
+- Aviso: carrossel de 6 lâminas em 28/12 (Instagram 12h, no lugar do Reels da rota antiga; Facebook 12h05) e versão corporativa no LinkedIn em 29/12. A dica do caixa do Facebook passou para 15/02.
+- Corrigidos nas duas redes: 31/12 (Facebook 01/01), 04/01, 11/01 (última lâmina), 20/01 (Reels POV), 29/01 e 13/02 (conta agora com 15 dias). LinkedIn: texto de 14/01.
+- Não reaproveitar `reel-rota.mp4` nem as versões antigas dessas peças. `S.rota` em `tools/reels_animados.html` ainda tem os dias antigos.
+- Falta o Denison: editar ou apagar o post de abertura do Facebook, que mostra os dias antigos.

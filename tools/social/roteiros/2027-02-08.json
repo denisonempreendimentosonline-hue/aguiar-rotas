@@ -25,8 +25,8 @@
  "cenas":[
   {"seg":3,"selo":"DICA PARA COMERCIANTE","titulo":"Faltou doce ou *sobrou* doce?","texto":"Esta conta resolve 👇","titi":"ideia"},
   {"seg":4,"tema":"noite","titulo":"Quantos você vende *por dia?*","texto":"Exemplo: 4 pacotes de biscoito de goma.","grande":"4","fotos":["rio-real-70g"]},
-  {"seg":4,"tema":"noite","titulo":"Quantos dias até a *próxima visita?*","texto":"A Aguiar passa toda semana: são 7 dias.","grande":"4×7 = 28","titi":"oi"},
-  {"seg":4,"tema":"noite","titulo":"Coloca uma *folga*","texto":"Mais 6, para um dia de movimento forte.","grande":"28+6 = 34","titi":"ideia"},
-  {"seg":4.4,"titulo":"Pronto: *34 pacotes*","lista":[{"i":"v","t":"Não falta na semana"},{"i":"v","t":"Não encalha na prateleira"}],"titi":"festa"},
+  {"seg":4,"tema":"noite","titulo":"Quantos dias até a *próxima visita?*","texto":"A Aguiar passa de 15 em 15 dias.","grande":"4×15 = 60","titi":"oi"},
+  {"seg":4,"tema":"noite","titulo":"Coloca uma *folga*","texto":"Mais 6, para um dia de movimento forte.","grande":"60+6 = 66","titi":"ideia"},
+  {"seg":4.4,"titulo":"Pronto: *66 pacotes*","lista":[{"i":"v","t":"Não falta até a próxima visita"},{"i":"v","t":"Não encalha na prateleira"}],"titi":"festa"},
   {"seg":3,"tema":"noite","titulo":"*Salva* para o próximo pedido 📌","texto":"E manda para quem tem comércio.","titi":"oi","rodape":"SALVA ESTA DICA 📌"}]}
 ]}

@@ -37,7 +37,7 @@
    "tipo": "imagem",
    "quando": "2026-12-31T10:00",
    "metricool": "465313256",
-   "legenda": "Feliz 2027! 🎉🦅\nQue o ano novo voe alto: mais visitas, mais parcerias e muito sucesso para o seu comércio. Conte com a Aguiar toda semana!\n#FelizAnoNovo #2027 #AguiarRepresentacoes #Aracaju #Sergipe",
+   "legenda": "Feliz 2027! 🎉🦅\nQue o ano novo voe alto: mais visitas, mais parcerias e muito sucesso para o seu comércio. Conte com a Aguiar!\n#FelizAnoNovo #2027 #AguiarRepresentacoes #Aracaju #Sergipe",
    "laminas": [
     {
      "pronta": "midia/titi3d/ano-novo.jpg",
@@ -78,7 +78,7 @@
    "quando": "2027-01-04T12:00",
    "story": "2027-01-04T18:30",
    "metricool": "465313446",
-   "legenda": "Tem mercadinho, padaria, lanchonete ou comércio em Aracaju ou no interior de Sergipe? 🏪\nA gente passa aí toda semana, com atendimento de perto e mercadoria na hora.\nConheça os produtos e faça o pedido pelo site: o link está na bio. 🛒\n#Aracaju #Sergipe #Mercadinho #Padaria #ComercioLocal #AguiarRepresentacoes",
+   "legenda": "Tem mercadinho, padaria, lanchonete ou comércio em Aracaju ou no interior de Sergipe? 🏪\nA nossa rota nova começa hoje, pela Zona Sul: cada bairro tem o seu dia certo, com atendimento de perto e mercadoria na hora.\nConheça os produtos e faça o pedido pelo site: o link está na bio. 🛒\n#Aracaju #Sergipe #Mercadinho #Padaria #ComercioLocal #AguiarRepresentacoes",
    "laminas": [
     {
      "tema": "noite",
@@ -252,7 +252,7 @@
     },
     {
      "titulo": "Salva este post e *manda* para quem tem comércio! 📌",
-     "texto": "A Aguiar passa no seu bairro toda semana.",
+     "texto": "A Aguiar tem dia certo para passar no seu bairro.",
      "titi": "festa",
      "rodape": "AGUIARDISTRIBUICAO.COM.BR"
     }
@@ -442,18 +442,18 @@
    "quando": "2027-01-29T12:00",
    "story": "2027-01-29T18:30",
    "metricool": "466971360",
-   "legenda": "Todo comerciante já passou por isso 😅\nO biscoito de goma acaba na segunda… e a Aguiar passa no seu bairro na terça 😎\nMarca aquele amigo que precisa conhecer a gente 👇\n#Humor #Mercadinho #Padaria #Aracaju #ComercioLocal",
+   "legenda": "Todo comerciante já passou por isso 😅\nO biscoito de goma acaba… e no dia da rota a Aguiar chega com mais 😎\nMarca aquele amigo que precisa conhecer a gente 👇\n#Humor #Mercadinho #Padaria #Aracaju #ComercioLocal",
    "laminas": [
     {
      "selo": "TODO COMERCIANTE",
-     "titulo": "A semana de quem vende *biscoito de goma*",
+     "titulo": "A vida de quem vende *biscoito de goma*",
      "meme": [
       {
-       "t": "Segunda: o biscoito de goma *acabou*…",
+       "t": "Véspera da rota: o biscoito de goma *acabou*…",
        "titi": "triste"
       },
       {
-       "t": "Terça: a *Aguiar* passa no seu bairro 😎",
+       "t": "Dia da rota: a *Aguiar* chegou no seu bairro 😎",
        "titi": "festa"
       }
      ],

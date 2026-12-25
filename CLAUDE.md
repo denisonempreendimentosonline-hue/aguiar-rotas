@@ -110,5 +110,5 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - lembrete no fim do dia;
    - alertas do extrato do Inter.
 6. **WhatsApp Business no CRM (19/12): API oficial, banco e função ativados** (avisos no celular desde 20/12). Falta a conta da Meta (chip novo fora do app WhatsApp) e colar o token no CRM. Custo zero: mensagens pagas desligadas. Ver `docs/whatsapp.md`.
-7. **Roteiro por zona (começa em 04/01/2027):** falta aplicar no banco `supabase/migrations/20261225_roteiro_zonas.sql` e publicar a função `whatsapp`, com o OK do Denison, antes de 28/12. Ver `docs/rota.md`.
+7. **Roteiro por zona: NO AR (25/12)** na Rota, no CRM, na loja e no robô; vale a partir de 04/01/2027. Ver `docs/rota.md`. Nas redes, nunca escrever que a Aguiar passa "toda semana": é de 15 em 15 dias.
 8. **Sugestão ainda aberta:** consultar um contador sobre as atividades do CNPJ, antes da NF-e.

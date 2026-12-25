@@ -151,8 +151,8 @@
      "seg": 4,
      "tema": "noite",
      "titulo": "Quantos dias até a *próxima visita?*",
-     "texto": "A Aguiar passa toda semana: são 7 dias.",
-     "grande": "4×7 = 28",
+     "texto": "A Aguiar passa de 15 em 15 dias.",
+     "grande": "4×15 = 60",
      "titi": "oi"
     },
     {
@@ -160,16 +160,16 @@
      "tema": "noite",
      "titulo": "Coloca uma *folga*",
      "texto": "Mais 6, para um dia de movimento forte.",
-     "grande": "28+6 = 34",
+     "grande": "60+6 = 66",
      "titi": "ideia"
     },
     {
      "seg": 4.4,
-     "titulo": "Pronto: *34 pacotes*",
+     "titulo": "Pronto: *66 pacotes*",
      "lista": [
       {
        "i": "v",
-       "t": "Não falta na semana"
+       "t": "Não falta até a próxima visita"
       },
       {
        "i": "v",

@@ -89,3 +89,7 @@ Regra do negócio que continua valendo: **pedido é pelo site**. A resposta pron
 - Aviso automático de entrega no dia da rota (modelo `aguiar_entrega`) e lembrete de vencimento (`aguiar_cobranca`).
 - Mensagem automática fora do horário ("Respondemos de seg a sex, 8h às 18h").
 - Aviso no celular quando chega mensagem (notificação do PWA).
+
+## Rota nova no robô (25/12, função v10)
+- "Dia da entrega" usa `config geral.roteiro` e `loja_entrega`: responde a data certa e de quantos em quantos dias.
+- A versão publicada tinha a correção `docCatalogo()` de 23/12 que faltava no projeto; as duas foram juntadas. Antes de publicar, comparar sempre com a versão no ar.

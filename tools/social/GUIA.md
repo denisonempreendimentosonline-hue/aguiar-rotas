@@ -94,6 +94,7 @@ Conta nova: não aumentar a quantidade. Data comemorativa fora desses dias **sub
 **Banco de ideias:** como organizar o freezer e a prateleira seca · cartaz de preço que o cliente lê · como receber mercadoria e conferir validade · fiado sem dor de cabeça · o que pôr na frente da loja · história do pé de moça, da goma, do doce de banana · palavras de Sergipe · "tipos de cliente" (humor) · "o que o dono de mercadinho escuta todo dia" (humor) · caça ao erro na prateleira · verdadeiro ou falso · café da tarde nordestino · dia da rota em cada bairro · como comprar pelo site em 3 passos.
 
 **Já usados até 13/02/2027:** nomes dos doces, 5 dicas de prateleira, mandioca ao biscoito, curiosidades de Sergipe, mitos do amendoim, rota da semana, quiz da farinha, POV do biscoito, caju, campeões, 3 erros, kit café da tarde, qual paçoca é você, palavras em tupi, qual doce combina com o balcão, depois do Carnaval, isso ou aquilo (paçoca × pé de moça), conta do pedido. Nos seguintes, vale o histórico do Metricool.
+- **Rota (desde 04/01/2027):** cada bairro é visitado de 15 em 15 dias; Lagarto e Estância, de 30 em 30. Nunca escrever "toda semana". Dias de cada bairro em `docs/roteiro.json`.
 
 ## Design: o que a oficina aceita
 
