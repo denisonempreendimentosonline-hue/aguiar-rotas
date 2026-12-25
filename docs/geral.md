@@ -80,3 +80,6 @@ Detalhes do banco: `docs/banco.md`.
 - Banco: `preco_atacado` e `atacado_min` vazios em `crm_produtos`. Valores antigos em `config` id `backup-atacado-2026-12-25`. As colunas, a view `loja_produtos` e a função `loja_criar_pedido` não mudaram: com os campos vazios, o servidor cobra sempre o varejo.
 - Saiu da loja, do quiz, da abertura, da Rota, do CRM (cadastro, lista e catálogo por mensagem), do robô, do feed da Meta e do catálogo em PDF.
 - O desconto dado à mão pelo Vlamir na Rota ("Houve desconto ou acréscimo?") continua.
+
+## Preços novos (25/12/2026)
+- Aprovados pelo Denison: Biscoito de goma 70g de 70 para **72**; Bananada Lisa, Pingo de Leite e Pingo de Beijo de 45 para **48**. Os outros não mudaram.
