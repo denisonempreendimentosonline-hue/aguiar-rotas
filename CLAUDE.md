@@ -78,7 +78,8 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 - Instagram é descontraído, com Titi, quiz e meme. LinkedIn é corporativo, sem nada disso. O Facebook repete o feed do Instagram.
 - **As filas que as tarefas agendadas publicam** (`tools/social/facebook-fila.json` e `linkedin-fila.json`) são lidas da branch `claude/fervent-goodall-r954e6`. As cópias da `main` podem estar atrasadas: não edite a fila em outra branch e **não apague aquela**.
 - A conversa em que as tarefas das redes foram criadas **não pode ser arquivada**.
-- **Pesquisa de mercado (25/12):** `aguiar-pesquisa`. Quando o Denison escrever "Pesquisa, …", use esse agente. Só pesquisa e sugere; a memória dele é `docs/pesquisa.md`.
+- **Heitor, pesquisa de mercado (25/12):** agente `aguiar-pesquisa` e skill `pesquisa-rota`. Quando o Denison escrever "Heitor, …" ou "Pesquisa, …", use-o. Só pesquisa e sugere. Conhecimento em `tools/pesquisa/GUIA.md`, caderno em `docs/pesquisa.md`. Tarefa automática nos dias 1, 11 e 21, que grava na branch `claude/heitor-pesquisa` (não apagar).
+- **Este repositório é público:** não escrever aqui venda, margem, lucro, meta em reais nem nome de cliente.
 - Página visual: "Agenda das redes Aguiar" https://claude.ai/artifact/6E3Tq1r8R4kH2WJJZiZNz1 (retrato, não se atualiza sozinha).
 
 ## Regras que não podem ser quebradas
@@ -112,5 +113,5 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - alertas do extrato do Inter.
 6. **WhatsApp Business no CRM (19/12): API oficial, banco e função ativados** (avisos no celular desde 20/12). Falta a conta da Meta (chip novo fora do app WhatsApp) e colar o token no CRM. Custo zero: mensagens pagas desligadas. Ver `docs/whatsapp.md`.
 7. **Roteiro por zona: NO AR (25/12)** na Rota, no CRM, na loja e no robô; vale a partir de 28/12/2026 (os posts dizem 04/01, por decisão do Denison). Ver `docs/rota.md`. Nas redes, nunca escrever que a Aguiar passa "toda semana": é de 15 em 15 dias.
-8. **Contador em janeiro (importante):** a meta de R$ 30 mil por mês passa do limite do MEI (R$ 110 mil em 2027); ver também as atividades do CNPJ antes da NF-e.
+8. **Contador em janeiro (importante):** a meta nova passa do limite do MEI (R$ 110 mil em 2027); ver também as atividades do CNPJ antes da NF-e.
 9. **Sistema vale do zero em 01/01/2027:** dezembro fica guardado na aba Dezembro, nada é apagado. Ver `docs/crm.md`.
