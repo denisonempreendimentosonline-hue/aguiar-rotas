@@ -7,7 +7,7 @@ Montado em 19/12/2026 com a **API oficial da Meta** (escolha do Denison: a mais 
 - Uso principal: **receptivo** (o cliente chama, a Aguiar responde). Responder em até 24 h é grátis até 1.000 respostas por mês.
 - **Trava no servidor:** o CRM para de responder em 990 no mês (folga antes da 1.001ª, que seria paga). Volta no dia 1º.
 - **Mensagens pagas (modelos) vêm desligadas.** Para chamar um cliente que não escreveu nas últimas 24 h, o CRM mostra **"Convidar pelo meu WhatsApp"**: abre o WhatsApp pessoal de quem está usando, com um convite pronto e o link do número da Aguiar. O cliente chama, e a conversa segue grátis pelo CRM.
-- Se um dia quiser mandar aviso de entrega ou cobrança fora das 24 h: Atendimento, quadro "Ligar o WhatsApp", marcar **"Permitir mensagens pagas"** e pôr um limite por mês (R$ 0,035 o aviso, R$ 0,32 a promoção). O servidor confere o limite. Fica em `config` id `whatsapp` → `pagos {ligado, limite}`.
+- Se um dia quiser mandar aviso de entrega ou cobrança fora das 24 h: Atendimento, engrenagem, aba "Custo", marcar **"Permitir mensagens pagas"** e pôr um limite por mês (R$ 0,035 o aviso, R$ 0,32 a promoção). O servidor confere o limite. Fica em `config` id `whatsapp` → `pagos {ligado, limite}`.
 - O contador "Custo deste mês" mostra respostas usadas (de 1.000) e mensagens pagas.
 
 ## ⚠️ O chip novo
@@ -61,7 +61,7 @@ Regra do negócio que continua valendo: **pedido é pelo site**. A resposta pron
 ## Passo a passo para ligar (quando tiver os itens acima)
 
 1. ~~Aplicar a estrutura e publicar a função~~ **feito em 19/12** (`supabase/migrations/20261219_whatsapp.sql`, função `whatsapp` com verify_jwt desligado; testado: recusa quem não tem login e aviso sem assinatura da Meta).
-2. No CRM (app próprio, aguiardistribuicao.com.br/crm), aba **Atendimento**, quadro **Ligar o WhatsApp**: colar token, ID do número, ID da conta, App Secret e tocar em **Gerar** na senha do webhook. **Salvar no cofre**. Depois **Testar conexão** (mostra o nome e o número).
+2. No CRM (app próprio, aguiardistribuicao.com.br/crm), aba **Atendimento**, engrenagem, **Conexão**: colar token, ID do número, ID da conta, App Secret e tocar em **Gerar** na senha do webhook. **Salvar no cofre**. Depois **Testar conexão** (mostra o nome e o número).
 3. No app da Meta, WhatsApp, **Configuração**, Webhook:
    - URL de retorno: `https://rnkbibcxpojvisygxqnp.supabase.co/functions/v1/whatsapp` (botão Copiar no CRM);
    - Token de verificação: a mesma senha gerada no CRM;

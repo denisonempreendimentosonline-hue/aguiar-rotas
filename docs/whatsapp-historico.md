@@ -39,7 +39,7 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - **Web Push sem serviço pago** (sem Firebase/OneSignal): `supabase/functions/whatsapp/push.ts` faz a criptografia (RFC 8291) e o VAPID (RFC 8292) só com WebCrypto. A chave privada VAPID é gerada pela própria função na primeira vez (ação `push_chave`) e vai para o cofre (`whatsapp_vapid_priv`, via `whatsapp_salvar_vapid`); a pública fica em `config whatsapp.vapid_pub`.
 - Tabela `wa_push` (migração `20261220_whatsapp_push.sql`, aplicada): uma linha por aparelho (endpoint, p256dh, auth, email, `modo` `todas` ou `atendente`). Inscrição velha (404/410) é apagada sozinha.
 - No webhook, depois do robô: `avisar()` manda para `todas` sempre e para `atendente` só quando o robô não resolveu (pediu atendente, bairro não achado, conversa com a equipe). Título "💬 Nome" ou "🙋 Nome pediu atendente", texto da mensagem e `n` = pendentes (mesma regra do filtro Pendentes).
-- CRM: quadro `#waPushBox` embaixo das conversas, logo acima de "Ligar o WhatsApp" (21/12, pedido do Denison: no topo atrapalhava; cache `aguiar-crm-v24`) ("Ligar avisos", escolha Toda mensagem nova / Só quando pedir atendente, "Mandar aviso de teste" = ação `push_teste`, "Desligar"). `crm/sw.js` mostra o aviso (ícone `icon-192.png`, selo branco `badge-96.png`) e põe o número no ícone (`setAppBadge`); tocar no aviso abre a conversa (`?conv=<id>#atend` ou `postMessage`). O CRM também atualiza o número no ícone ao carregar as conversas (`pushBadge()`).
+- (Desde o CRM 48 fica em Configurações, "Avisos no celular".) CRM: quadro `#waPushBox` embaixo das conversas, logo acima de "Ligar o WhatsApp" (21/12, pedido do Denison: no topo atrapalhava; cache `aguiar-crm-v24`) ("Ligar avisos", escolha Toda mensagem nova / Só quando pedir atendente, "Mandar aviso de teste" = ação `push_teste`, "Desligar"). `crm/sw.js` mostra o aviso (ícone `icon-192.png`, selo branco `badge-96.png`) e põe o número no ícone (`setAppBadge`); tocar no aviso abre a conversa (`?conv=<id>#atend` ou `postMessage`). O CRM também atualiza o número no ícone ao carregar as conversas (`pushBadge()`).
 - **iPhone:** só funciona com o CRM instalado na tela de início (iOS 16.4+). Android: Chrome.
 
 ## Só varejo (25/12)
@@ -92,3 +92,11 @@ Pedido do Denison em 26/12 ("vamos avançar logo para segunda etapa e depois far
 - **Correção no pagamento:** o link da InfinitePay vence em 3 dias e a função devolvia sempre o mesmo. Agora `pag_ref` guarda `link:<quando>|<url>` e, com mais de 2 dias e meio, cria outro.
 - **Correção no servidor:** a mesma pessoa com e sem o nono dígito cai na mesma conversa.
 - **Ativada em 26/12** (OK do Denison): migração `20261228_whatsapp_vendas.sql`, funções `whatsapp` v15, `whatsapp-modelos` v4 e `loja-pagamento` v5 (todas com verify_jwt desligado), CRM 47 e loja. **Falta:** os testes com mensagem de verdade e o botão "Não quero promoção" nos modelos da Meta, que o Denison aperta no CRM quando quiser.
+
+## Configurações em tela própria (CRM 48, 26/12)
+
+Pedido do Denison, com vídeo: embaixo das conversas ficava "muita informação de configuração" e atrapalhava quem está atendendo. **Na tela do Atendimento ficam só as conversas; não voltar a pôr configuração embaixo delas.**
+
+- Engrenagem `#waCfgBt` ao lado de "Quadro do funil" abre `#waPag2` (`waCfgTela`), com abas (`WA_CFA`, `waCfgMostra`): Avisos no celular, Robô, Mensagens prontas, Custo, Catálogo e Conexão. Cada parte leva `data-cs="<aba>"`.
+- "Voltar às conversas", tocar em Atendimento no menu ou abrir uma conversa sai da tela.
+- A explicação "O quadro anda sozinho" aparece só no Quadro do funil.

@@ -187,7 +187,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
 }
 const TIT={atend:'Atendimento',painel:'Visão geral',clientes:'Carteira de clientes',funil:'Novos cadastros',dist:'Distribuidores',pedidos:'Pedidos',produtos:'Produtos',compras:'Notas de entrada',fin:'Financeiro',cobr:'Cobranças',tarefas:'Agenda',dez:'Dezembro'};
 const DESC={dez:'O que foi lançado antes de o sistema começar para valer. Fica guardado para consulta.',atend:'Conversas do WhatsApp da Aguiar: responda os clientes direto daqui. Pedidos continuam pelo site.',compras:'Mercadoria que chegou dos fornecedores: estoque, custo e impostos de cada nota.',painel:'Como estão as vendas, a meta do mês e o dinheiro. Escolha o período e baixe o relatório.',clientes:'Comércios que já compram da Aguiar. Mesma lista do app Rota.',funil:'Comércios que ainda não compram: oportunidades de novos clientes.',dist:'Fornecedores de quem a Aguiar compra, e novas marcas para representar.',pedidos:'Todas as vendas: as registradas no app Rota, as digitadas aqui e, depois, as do site.',produtos:'Catálogo da Aguiar. É daqui que o site vai puxar os produtos.',fin:'Onde está o dinheiro, o que entra e sai nas próximas semanas, despesas.',cobr:'Clientes que estão devendo: quem cobrar, quanto e há quanto tempo.',tarefas:'Lembretes do Aguiar: visitas, ligações, amostras, retornos.'};
-function irPara(v){view=v;try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}render();window.scrollTo(0,0)}
+function irPara(v){view=v;WA.cfgOn=false;try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}render();window.scrollTo(0,0)}
 function render(){
   $('pgTit').textContent=TIT[view]||'';$('pgDesc').textContent=DESC[view]||'';
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===view)));
@@ -1545,7 +1545,7 @@ function waRender(){const g=$('waAgs');if(g){const n=WA.ag.filter(a=>a.status!==
   const ch=$('waChs');if(ch){ch.hidden=!WA.vend;if(WA.vend){const l=waChLista(),n=l.pedido.length+l.repor.length+l.rota.length;ch.innerHTML=`<i class="ti ti-phone-outgoing" aria-hidden="true"></i>Para chamar${n?` (${n})`:''}`;ch.style.borderColor=l.pedido.length?'var(--gold,#E8AF3D)':''}}
   const t=$('waTopo');if(t){t.innerHTML=waResumo();t.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(b.dataset.f==='quadro'){waModo('quadro');return}WA.filtro=b.dataset.f;waModo('lista')})}
   const ql=$('waModoL');if(ql)ql.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===WA.modo)));
-  const w=$('v-atend')&&$('v-atend').querySelector('.wa'),qd=$('waQuadro');if(w)w.hidden=WA.modo!=='lista';if(qd)qd.hidden=WA.modo!=='quadro';
+  const w=$('v-atend')&&$('v-atend').querySelector('.wa'),qd=$('waQuadro');if(w)w.hidden=WA.modo!=='lista';if(qd)qd.hidden=WA.modo!=='quadro';const dc=$('v-atend')&&$('v-atend').querySelector('.wa-dica');if(dc)dc.hidden=WA.modo!=='quadro';
   if(WA.modo==='quadro')waQuadro();else{waFilChips();waLista()}}
 function waModo(m){WA.modo=m;try{localStorage.setItem('aguiar-wamodo',m)}catch(e){}waRender()}
 // Três listas, sem repetir: Em atendimento (já respondemos), Pendentes (cliente esperando ou não lida), Concluídos.
@@ -1555,14 +1555,20 @@ const waPend=c=>waLemb(c)||(c.status!=='resolvida'&&(waEspera(c)||c.nao_lidas>0)
 function waFilOk(c,f){return f==='conc'?c.status==='resolvida'&&!waPend(c):f==='pend'?waPend(c):c.status!=='resolvida'&&!waPend(c)}
 function waFilChips(){const el=$('waFil');if(!el)return;el.outerHTML=`<div class="chips" id="waFil">${WA_FIL.map(([v,l])=>{const n=WA.conv.filter(c=>waFilOk(c,v)).length;return`<button class="chip" data-v="${v}" aria-pressed="${v===WA.filtro}">${l}${n?` <b class="cn${v==='pend'?' hot':''}">${n}</b>`:''}</button>`}).join('')}</div>`;
   onChips('waFil',v=>{WA.filtro=v;waFilChips();waLista()})}
+// Configurações em tela própria (26/12, pedido do Denison): embaixo das conversas atrapalhava. Cada assunto em uma aba.
+const WA_CFA=[['avisos','Avisos no celular','ti-bell'],['robo','Robô','ti-robot'],['prontas','Mensagens prontas','ti-message-2'],['custo','Custo','ti-coin'],['catalogo','Catálogo','ti-building-store'],['conexao','Conexão','ti-plug-connected']];
+function waCfgTela(on,aba){WA.cfgOn=on;if(aba)WA.cfgAba=aba;if(!$('waPag2'))return;$('waPag1').hidden=on;$('waPag2').hidden=!on;waCfgMostra();if(!on)waRender();scrollTo(0,0)}
+function waCfgMostra(){const t=$('waPag2');if(!t)return;if(!WA.cfgAba||!t.querySelector(`#waCfgAbas [data-v="${WA.cfgAba}"]`))WA.cfgAba=APP||DEMO?'avisos':'robo';
+  t.querySelectorAll('[data-cs]').forEach(d=>d.hidden=d.dataset.cs!==WA.cfgAba);$('waCfgBox').hidden=['avisos','prontas'].includes(WA.cfgAba);
+  t.querySelectorAll('#waCfgAbas .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===WA.cfgAba)))}
 async function vAtend(){
   const el=$('v-atend');
   if(WA.ok===null){el.innerHTML='<p class="sub">Carregando conversas…</p>';try{await waCarregar()}catch(e){el.innerHTML=`<div class="warn">${esc(errMsg(e))}</div>`;return}if(view!=='atend')return}
   const ligado=WA.st&&WA.st.token&&WA.st.phone_id;
   el.innerHTML=`${WA.ok===false?`<div class="warn"><b>Falta ativar no banco.</b> A estrutura do atendimento (conversas e mensagens) ainda não foi criada no Supabase. Peça ao Claude para aplicar o arquivo <code>supabase/migrations/20261219_whatsapp.sql</code>. Para ver como fica, use "Ver com dados de exemplo" na tela de entrada.</div>`:''}
-  ${WA.ok&&!ligado&&!DEMO?`<div class="warn"><b>WhatsApp ainda não ligado.</b> As conversas aparecem aqui assim que a conta da Meta for conectada. Veja o passo a passo em "Ligar o WhatsApp", no fim desta página.</div>`:''}
-  <div id="waTopo"></div>
-  <div class="row wa-bar">${chips('waModoL',[['lista','💬 Conversas'],['quadro','▦ Quadro do funil']],WA.modo)}<input id="waBusca" placeholder="Buscar nome ou número" value="${esc(WA.busca)}" style="flex:1;min-width:160px"><button class="btn sm pri" id="waNova" title="Começar conversa com um cliente"><i class="ti ti-plus" aria-hidden="true"></i>Nova conversa</button><button class="btn sm" id="waChs" hidden></button><button class="btn sm" id="waAgs" hidden></button></div>
+  ${WA.ok&&!ligado&&!DEMO?`<div class="warn"><b>WhatsApp ainda não ligado.</b> As conversas aparecem aqui assim que a conta da Meta for conectada. Toque em Configurações e depois em "Conexão".</div>`:''}
+  <div id="waPag1"${WA.cfgOn?' hidden':''}><div id="waTopo"></div>
+  <div class="row wa-bar">${chips('waModoL',[['lista','💬 Conversas'],['quadro','▦ Quadro do funil']],WA.modo)}<button class="btn sm" id="waCfgBt" aria-label="Configurações do atendimento" title="Avisos no celular, robô, mensagens prontas, custo, catálogo e conexão"><i class="ti ti-settings" aria-hidden="true"></i><span class="lb">Configurações</span></button><input id="waBusca" placeholder="Buscar nome ou número" value="${esc(WA.busca)}" style="flex:1;min-width:160px"><button class="btn sm pri" id="waNova" title="Começar conversa com um cliente"><i class="ti ti-plus" aria-hidden="true"></i>Nova conversa</button><button class="btn sm" id="waChs" hidden></button><button class="btn sm" id="waAgs" hidden></button></div>
   <div class="wa ${WA.mob==='chat'&&WA.sel?'chat':''}">
     <div class="wa-l">
       <div class="chips" id="waFil"></div>
@@ -1571,9 +1577,11 @@ async function vAtend(){
     <div class="wa-c" id="waChat"></div>
   </div>
   <div id="waQuadro" class="kb" hidden></div>
-  <p class="note wa-dica" style="margin-top:8px"><i class="ti ti-bolt" aria-hidden="true"></i> O quadro anda sozinho: toda conversa em andamento fica em <b>Em atendimento</b> (as que esperam resposta com a etiqueta amarela <b>pendente</b>), e o pedido do cliente (site, Rota ou CRM) leva para <b>Fez o pedido</b>, <b>Pagou</b>, <b>Na rota</b> e <b>Concluídos</b>. Dá para arrastar (ou usar "Mover…") quando precisar ajustar à mão.</p>
-  ${APP||DEMO?'<div id="waPushBox" style="margin-top:16px"></div>':''}
-  <div class="grid2" style="margin-top:12px"><div class="box" id="waCfgBox"></div><div class="box" id="waRespBox"></div></div>`;
+  <p class="note wa-dica" style="margin-top:8px"><i class="ti ti-bolt" aria-hidden="true"></i> O quadro anda sozinho: toda conversa em andamento fica em <b>Em atendimento</b> (as que esperam resposta com a etiqueta amarela <b>pendente</b>), e o pedido do cliente (site, Rota ou CRM) leva para <b>Fez o pedido</b>, <b>Pagou</b>, <b>Na rota</b> e <b>Concluídos</b>. Dá para arrastar (ou usar "Mover…") quando precisar ajustar à mão.</p></div>
+  <div id="waPag2"${WA.cfgOn?'':' hidden'}><div class="wa-cfh"><button class="btn sm" id="waCfgVolta" type="button"><i class="ti ti-arrow-left" aria-hidden="true"></i>Voltar às conversas</button><h2>Configurações do atendimento</h2></div>
+    <div class="chips wa-cfa" id="waCfgAbas">${WA_CFA.filter(a=>a[0]!=='avisos'||APP||DEMO).map(([v,l,i])=>`<button class="chip" data-v="${v}" type="button"><i class="ti ${i}" aria-hidden="true"></i> ${l}</button>`).join('')}</div>
+    ${APP||DEMO?'<div id="waPushBox" data-cs="avisos"></div>':''}<div class="box" id="waRespBox" data-cs="prontas"></div><div class="box" id="waCfgBox"></div></div>`;
+  $('waCfgBt').onclick=()=>waCfgTela(true);$('waCfgVolta').onclick=()=>waCfgTela(false);onChips('waCfgAbas',v=>{WA.cfgAba=v;waCfgMostra()});
   $('waBusca').oninput=e=>{WA.busca=e.target.value;WA.modo==='quadro'?waQuadro():waLista()};
   onChips('waModoL',waModo);
   $('waNova').onclick=waNova;$('waAgs').onclick=waAgLista;$('waChs').onclick=()=>waChamar();
@@ -1633,7 +1641,7 @@ async function waBoxPush(){const b=$('waPushBox');if(!b)return;
 function pushAbre(id){if(!id)return;irPara('atend');const t=setInterval(()=>{if(WA.ok!==null&&$('waLista')){clearInterval(t);if(WA.conv.some(c=>c.id===id))waAbrir(id)}},300);setTimeout(()=>clearInterval(t),15000)}
 if(APP&&'serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.conv!==undefined)pushAbre(e.data.conv)});
 function waRolaChat(){if(innerWidth>900)return;const w=$('v-atend')&&$('v-atend').querySelector('.wa');if(!w)return;const t=document.querySelector('.top');const h=t&&getComputedStyle(t).position==='sticky'?t.getBoundingClientRect().height:0;scrollTo({top:Math.max(0,scrollY+w.getBoundingClientRect().top-h-6)})}
-async function waAbrir(id){WA.sel=id;WA.mob='chat';WA.msgs=[];$('v-atend').querySelector('.wa').classList.add('chat');waLista();waChat();waRolaChat();
+async function waAbrir(id){if(WA.cfgOn)waCfgTela(false);WA.sel=id;WA.mob='chat';WA.msgs=[];$('v-atend').querySelector('.wa').classList.add('chat');waLista();waChat();waRolaChat();
   try{await waCarregar();waRender();waChatAtual();waMsgs()}catch(e){toast(errMsg(e))}
   const c=WA.conv.find(x=>x.id===id);
   if(c&&c.nao_lidas>0){c.nao_lidas=0;waRender();if(DEMO)return;
@@ -1922,7 +1930,7 @@ async function waModelo(c,telefone,nome,ag,pre){
   const nomeC=c?waNome(c):(nome||'');
   if(!WA.mods||WA.mods.some(m=>m.status==='PENDING')){try{await waMods()}catch(e){toast(e.message||String(e),7000);return}}
   const M=WA.mods.filter(m=>m.status==='APPROVED'&&m.texto);
-  if(!M.length){toast(WA.mods.some(m=>m.status==='PENDING')?'As mensagens ainda estão em análise na Meta. Tente de novo mais tarde.':'Nenhuma mensagem aprovada. Crie no quadro "Avisos e promoções", mais abaixo.',7000);return}
+  if(!M.length){toast(WA.mods.some(m=>m.status==='PENDING')?'As mensagens ainda estão em análise na Meta. Tente de novo mais tarde.':'Nenhuma mensagem aprovada. Crie em Configurações, "Mensagens prontas".',7000);return}
   const quem=c?esc(nomeC)+' · '+esc(waTel(c.telefone)):(nomeC?esc(nomeC)+' · ':'')+esc(waTel(telefone));
   const nv=t=>Math.max(0,...[...String(t).matchAll(/\{\{(\d+)\}\}/g)].map(x=>+x[1]));
   const auto=m=>pre&&pre.nome===m.nome?pre.vars:[nomeC,...waModAuto(m.nome,c)];
@@ -2052,27 +2060,12 @@ function waNova(){
 // O cliente chama o número da Aguiar e a janela de 24 h abre sem custo.
 function waConvite(telefone,nome){const n=tel(waCfg().numero);const pn=String(nome||'').split(' ')[0];
   const txt=`Olá${pn?', '+pn:''}! Aqui é da Aguiar Representações. Agora temos um WhatsApp só para atendimento${n?': https://wa.me/'+(n.startsWith('55')?n:'55'+n):''}. Salve o número e mande um "oi" por lá para falar com a gente. Os pedidos continuam pelo site: https://aguiardistribuicao.com.br`;
-  if(!n)toast('Dica: toque em "Testar conexão" no quadro Ligar o WhatsApp para o convite levar o número da Aguiar.',6000);
+  if(!n)toast('Dica: toque em "Testar conexão" em Configurações, "Conexão", para o convite levar o número da Aguiar.',6000);
   window.open(wa(telefone)+'?text='+encodeURIComponent(txt),'_blank')}
 function waBoxCfg(){const b=$('waCfgBox');if(!b)return;const st=WA.st||{};const url=(window.AGUIAR_CONFIG&&window.AGUIAR_CONFIG.supabaseUrl||'https://'+PID+'.supabase.co')+'/functions/v1/whatsapp';
   const it=(k,l)=>`<li><span>${l}</span>${st[k]?'<span class="tag ok">salvo</span>':'<span class="tag bad">falta</span>'}</li>`;
-  b.innerHTML=`<h3>Ligar o WhatsApp</h3>${DEMO?'<p class="sub">Modo de exemplo.</p>':''}
+  b.innerHTML=`<div data-cs="conexao"><h3>Ligar o WhatsApp</h3>${DEMO?'<p class="sub">Modo de exemplo.</p>':''}
     <ul class="mlist">${it('token','Token permanente da Meta')}${it('phone_id','ID do número de telefone')}${it('waba_id','ID da conta do WhatsApp Business')}${it('app_secret','Chave secreta do app')}${it('verify_token','Senha do webhook')}</ul>
-    <h3 style="margin-top:14px">Custo deste mês</h3>
-    <ul class="mlist"><li><span>Respostas (grátis até 1.000)</span><b>${(WA.uso&&WA.uso.servico)||0} de 1.000</b></li><li><span>Mensagens pagas (avisos e promoções)</span><b>${(WA.uso&&WA.uso.modelo)||0}${waCfg().pagos.ligado?' de '+(+waCfg().pagos.limite||0):''} · cerca de ${brl(waGasto())}</b></li></ul>
-    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="waPag" style="width:auto;min-height:0" ${waCfg().pagos.ligado?'checked':''}> Permitir mensagens pagas (puxar conversa fora das 24 h)</label>
-    <div id="waPagL" ${waCfg().pagos.ligado?'':'hidden'}><label for="waPagN">Limite por mês</label><input id="waPagN" inputmode="numeric" value="${esc(waCfg().pagos.limite||30)}" style="max-width:120px"><p class="note">Cada aviso (entrega, cobrança) custa R$ 0,035 e cada promoção R$ 0,32. Com 30 por mês, o máximo é R$ 9,65. Passou do limite, o CRM não deixa enviar.</p></div>
-    <div class="row" style="margin-top:8px"><button class="btn sm" id="waPagOk" type="button">Salvar</button></div>
-    <p class="note">Desligado = custo zero: o CRM responde quem chamou e, para chamar alguém, usa o convite pelo seu WhatsApp.</p>
-    <h3 style="margin-top:14px">Pré-atendimento automático (robô)</h3>
-    <p class="note">Quando alguém manda mensagem, o WhatsApp da Aguiar responde sozinho, a qualquer hora: boas-vindas, o <a href="https://aguiardistribuicao.com.br/loja/catalogo-aguiar.pdf" target="_blank" rel="noopener">catálogo em PDF</a> (sem preços, com o link do site) e os botões <b>Comprar no site</b>, <b>Dia da entrega</b> e <b>Falar com atendente</b>. Uma vez por dia por cliente. Ele para quando o cliente pede atendente ou quando você responde por aqui. Sem custo.</p>
-    <p class="note"><i class="ti ti-printer" aria-hidden="true"></i> Para imprimir e mostrar ao cliente: <a href="https://aguiardistribuicao.com.br/loja/catalogo-aguiar-impressao.pdf" target="_blank" rel="noopener">catálogo para impressão (PDF)</a>, com um QR Code em cada produto.</p>
-    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="waRobo" style="width:auto;min-height:0" ${waCfg().robo.ligado===false?'':'checked'}> Robô ligado</label>
-    <div class="row" style="margin-top:8px"><button class="btn sm" id="waRoboOk" type="button">Salvar</button></div>
-    ${sb||DEMO?`<h3 style="margin-top:14px">Catálogo no WhatsApp (vitrine)</h3>
-    <p class="note">Mostra os produtos do Gerenciador de Comércio no perfil da Aguiar, com o carrinho desligado (a compra é no site).</p>
-    <div id="waCatSt" class="sub" style="margin-bottom:6px;white-space:normal;overflow-wrap:anywhere"></div>
-    <div class="row" style="gap:8px"><button class="btn sm pri" id="waCatOn" type="button"${st.token||DEMO?'':' disabled'}><i class="ti ti-building-store" aria-hidden="true"></i>Mostrar o catálogo no WhatsApp</button><button class="btn sm" id="waCatVer" type="button"${st.token||DEMO?'':' disabled'}>Conferir</button></div>`:''}
     <p class="note">Endereço do webhook (colar no app da Meta, em WhatsApp, Configuração):<br><code style="word-break:break-all">${esc(url)}</code> <button class="btn sm" id="waCopia" type="button">Copiar</button></p>
     ${sb?`<details${st.token?'':' open'}><summary class="lnk" style="margin:6px 0">${st.token?'Trocar os dados de acesso':'Salvar os dados de acesso'}</summary>
       <p class="note">Tudo vai direto para o cofre do banco e não aparece mais aqui. Deixe em branco o que não quer trocar.</p>
@@ -2081,7 +2074,22 @@ function waBoxCfg(){const b=$('waCfgBox');if(!b)return;const st=WA.st||{};const 
       <label for="waKSec">Chave secreta do app (App Secret)</label><input id="waKSec" type="password" autocomplete="new-password" spellcheck="false">
       <label for="waKVer">Senha do webhook (Verify token)</label><div class="row" style="gap:6px"><input id="waKVer" autocomplete="off" style="flex:1"><button class="btn sm" id="waKGer" type="button">Gerar</button></div>
       <div class="row" style="margin-top:12px;gap:8px"><button class="btn pri" id="waKOk" type="button">Salvar no cofre</button><button class="btn" id="waKTes" type="button"${st.token?'':' disabled'}>Testar conexão</button></div></details>`
-    :`<p class="note">Para salvar o token da Meta, abra o CRM pelo app próprio (aguiardistribuicao.com.br/crm). Por aqui ele passaria pelo chat.</p>`}`;
+    :`<p class="note">Para salvar o token da Meta, abra o CRM pelo app próprio (aguiardistribuicao.com.br/crm). Por aqui ele passaria pelo chat.</p>`}</div>
+    <div data-cs="custo"><h3>Custo deste mês</h3>
+    <ul class="mlist"><li><span>Respostas (grátis até 1.000)</span><b>${(WA.uso&&WA.uso.servico)||0} de 1.000</b></li><li><span>Mensagens pagas (avisos e promoções)</span><b>${(WA.uso&&WA.uso.modelo)||0}${waCfg().pagos.ligado?' de '+(+waCfg().pagos.limite||0):''} · cerca de ${brl(waGasto())}</b></li></ul>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="waPag" style="width:auto;min-height:0" ${waCfg().pagos.ligado?'checked':''}> Permitir mensagens pagas (puxar conversa fora das 24 h)</label>
+    <div id="waPagL" ${waCfg().pagos.ligado?'':'hidden'}><label for="waPagN">Limite por mês</label><input id="waPagN" inputmode="numeric" value="${esc(waCfg().pagos.limite||30)}" style="max-width:120px"><p class="note">Cada aviso (entrega, cobrança) custa R$ 0,035 e cada promoção R$ 0,32. Com 30 por mês, o máximo é R$ 9,65. Passou do limite, o CRM não deixa enviar.</p></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="waPagOk" type="button">Salvar</button></div>
+    <p class="note">Desligado = custo zero: o CRM responde quem chamou e, para chamar alguém, usa o convite pelo seu WhatsApp.</p></div>
+    <div data-cs="robo"><h3>Pré-atendimento automático (robô)</h3>
+    <p class="note">Quando alguém manda mensagem, o WhatsApp da Aguiar responde sozinho, a qualquer hora: boas-vindas, o <a href="https://aguiardistribuicao.com.br/loja/catalogo-aguiar.pdf" target="_blank" rel="noopener">catálogo em PDF</a> (sem preços, com o link do site) e os botões <b>Comprar no site</b>, <b>Dia da entrega</b> e <b>Falar com atendente</b>. Uma vez por dia por cliente. Ele para quando o cliente pede atendente ou quando você responde por aqui. Sem custo.</p>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="waRobo" style="width:auto;min-height:0" ${waCfg().robo.ligado===false?'':'checked'}> Robô ligado</label>
+    <div class="row" style="margin-top:8px"><button class="btn sm" id="waRoboOk" type="button">Salvar</button></div></div>
+    <div data-cs="catalogo">${sb||DEMO?`<h3>Catálogo no WhatsApp (vitrine)</h3>
+    <p class="note">Mostra os produtos do Gerenciador de Comércio no perfil da Aguiar, com o carrinho desligado (a compra é no site).</p>
+    <div id="waCatSt" class="sub" style="margin-bottom:6px;white-space:normal;overflow-wrap:anywhere"></div>
+    <div class="row" style="gap:8px"><button class="btn sm pri" id="waCatOn" type="button"${st.token||DEMO?'':' disabled'}><i class="ti ti-building-store" aria-hidden="true"></i>Mostrar o catálogo no WhatsApp</button><button class="btn sm" id="waCatVer" type="button"${st.token||DEMO?'':' disabled'}>Conferir</button></div>`:''}
+    <p class="note"><i class="ti ti-printer" aria-hidden="true"></i> Para imprimir e mostrar ao cliente: <a href="https://aguiardistribuicao.com.br/loja/catalogo-aguiar-impressao.pdf" target="_blank" rel="noopener">catálogo para impressão (PDF)</a>, com um QR Code em cada produto.</p></div>`;waCfgMostra();
   $('waPag').onchange=()=>{$('waPagL').hidden=!$('waPag').checked};
   const catSt=async ligar=>{const el=$('waCatSt');if(!el)return;
     if(DEMO){el.innerHTML='Modo de exemplo: <span class="tag ok">catálogo visível</span><span class="tag">carrinho desligado</span><div style="margin-top:8px"><b>15 produtos no catálogo:</b> <span class="tag ok">1 aprovado</span><span class="tag" style="color:var(--warn)">14 em análise pela Meta</span></div>';return}
