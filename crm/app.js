@@ -1840,25 +1840,47 @@ async function waAgGrava(c,o,id){try{
     else await sql(`insert into wa_agendadas(conversa_id,quando,tipo,texto,modelo,cancela_se_responder,criado_por) values(${L(c.id)},${L(o.quando)},${L(o.tipo)},${L(o.texto)},${o.modelo?J(o.modelo):'null'},${L(!!o.cancela_se_responder)},${L(await waEu())}) returning id`);
     await waCarregar();waRender();waMsgs();toast((DEMO?'Modo de exemplo: ':'')+'Agendada para '+waQuando(o.quando)+'. Sai sozinha, mesmo com o CRM fechado.',5000);return true}
   catch(e){toast(errMsg(e),6000);return false}}
-function waAgendar(c,a){const limite=waLivreAte(c),pago=waCfg().pagos.ligado,mod=a&&a.tipo==='modelo',t0=$('waTxt')&&!a?$('waTxt').value.trim():'';
+// Áudio, PDF e foto agendados: tipo 'texto' com modelo {arq,nome,mime,midia,legenda}. O arquivo é uma cópia só desta mensagem (pasta agendadas/), apagada quando sai.
+const waAgArq=a=>!!(a&&a.tipo==='texto'&&a.modelo&&a.modelo.arq);
+function waAgendar(c,a){const limite=waLivreAte(c),pago=waCfg().pagos.ligado,mod=a&&a.tipo==='modelo',t0=$('waTxt')&&!a?$('waTxt').value.trim():'',tem0=waAgArq(a);
+  const d={tipo:tem0?a.modelo.midia:'',x:a?(tem0?a.modelo.legenda||'':a.texto):t0,q:a&&a.status==='agendada'?a.quando:'',canc:!!(a&&a.cancela_se_responder),file:null};
+  const guarda=()=>{d.q=waLerQ();if($('waGX'))d.x=$('waGX').value;d.canc=$('waGC').checked};
+  const pinta=()=>{const k=d.tipo,velho=tem0&&a.modelo.midia===k&&!d.file,tem=!!d.file||velho,u=d.file&&k!=='pdf'?URL.createObjectURL(d.file):'',pr=k?waProntas().filter(p=>p.tipo===k):[];
   abrirDlg(`${cab(a?'Mudar mensagem agendada':'Agendar mensagem',esc(waNome(c)))}<div class="in">
-    <label>Quando vai sair</label>${waCampoQ(a&&a.status==='agendada'?a.quando:'')}
+    ${mod||!(sb||DEMO)?'':`<div class="chips" style="margin:0 0 6px;flex-wrap:wrap;overflow:visible">${Object.entries(WA_PT).map(([t,[n,i]])=>`<button type="button" class="chip" data-gt="${t}" aria-pressed="${t===k}"><i class="ti ${i}" aria-hidden="true"></i> ${n}</button>`).join('')}</div>`}
+    ${k?`<div class="wz-pa">${tem?(u?(k==='audio'?`<audio controls src="${u}"></audio>`:`<img class="wa-prev" src="${u}" alt="Foto escolhida">`):`<div class="wa-pdf"><i class="ti ${WA_PT[k][1]}" aria-hidden="true"></i>${k==='pdf'?esc(d.file?d.file.name:a.modelo.nome):k==='audio'?'Áudio guardado':'Foto guardada'}${velho&&k!=='pdf'?`<button type="button" class="btn sm" id="waGV">${k==='audio'?'Ouvir':'Ver'}</button>`:''}</div>`):''}
+      ${pr.length?`<select id="waGP" aria-label="Usar uma mensagem pronta"><option value="">Usar uma das prontas…</option>${pr.map(p=>`<option value="${esc(p.id)}">${esc(p.t||p.nome)}</option>`).join('')}</select>`:''}
+      <div class="row" style="gap:8px">${k==='audio'?`<button type="button" class="btn" id="waGG"><i class="ti ti-microphone" aria-hidden="true"></i>${tem?'Gravar outro':'Gravar agora'}</button>`:''}<button type="button" class="btn" id="waGE"><i class="ti ti-upload" aria-hidden="true"></i>Escolher ${k==='pdf'?'o PDF':k==='audio'?'um arquivo':'a foto'}</button></div><input type="file" id="waGF" hidden accept="${WA_ACE[k]}"></div>`:''}
+    <label>Quando vai sair</label>${waCampoQ(d.q)}
     <div id="waGI" style="margin-top:10px"></div>
-    <div id="waGT">${mod?`<label>Mensagem pronta</label><div class="wm-b">${esc(a.texto).replace(/\n/g,'<br>')}</div>`:`<label for="waGX">Mensagem</label><textarea id="waGX" rows="5" maxlength="4096" placeholder="Escreva a mensagem">${esc(a?a.texto:t0)}</textarea>`}</div>
-    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:500"><input type="checkbox" id="waGC" style="width:auto;min-height:0" ${a&&a.cancela_se_responder?'checked':''}> Não mandar se o cliente escrever antes</label>
+    <div id="waGT">${mod?`<label>Mensagem pronta</label><div class="wm-b">${esc(a.texto).replace(/\n/g,'<br>')}</div>`:k==='audio'?'':`<label for="waGX">${k?'Legenda (se quiser)':'Mensagem'}</label><textarea id="waGX" rows="${k?3:5}" maxlength="${k?1024:4096}" placeholder="${k?'':'Escreva a mensagem'}">${esc(d.x)}</textarea>`}</div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:500"><input type="checkbox" id="waGC" style="width:auto;min-height:0" ${d.canc?'checked':''}> Não mandar se o cliente escrever antes</label>
     <div class="row" style="margin-top:14px"><button class="btn pri" id="waGO" type="button"></button></div></div>`);
+  if(u)$('dlg').addEventListener('close',()=>URL.revokeObjectURL(u),{once:true});
+  $('dlg').querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{if(b.dataset.gt===d.tipo)return;guarda();d.tipo=b.dataset.gt;d.file=null;pinta()});
+  const pega=async f=>{try{d.file=await f();if($('waGO')&&$('dlg').open)pinta()}catch(x){toast(x.message||String(x),7000)}};
+  if($('waGE')){$('waGE').onclick=()=>$('waGF').click();$('waGF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){guarda();pega(()=>waPega(k,f))}}}
+  if($('waGP'))$('waGP').onchange=e=>{const p=pr.find(x=>x.id===e.target.value);if(!p)return;guarda();if(p.x&&!d.x.trim())d.x=p.x;e.target.disabled=true;pega(()=>waProBaixa(p)).finally(()=>{e.target.disabled=false})};
+  if($('waGG'))$('waGG').onclick=()=>{guarda();waAudio(c,f=>{if(f)d.file=f;pinta()})};
+  if($('waGV'))$('waGV').onclick=async()=>{const b=$('waGV');b.disabled=true;try{const f=await waProBaixa(a.modelo);if($('waGV')!==b)return;const v=URL.createObjectURL(f);$('dlg').addEventListener('close',()=>URL.revokeObjectURL(v),{once:true});b.parentNode.outerHTML=k==='audio'?`<audio controls src="${v}"></audio>`:`<img class="wa-prev" src="${v}" alt="Foto guardada">`}catch(x){toast(x.message||String(x),6000);b.disabled=false}};
   const livre=()=>{const q=waLerQ();return!q||Date.parse(q)<=limite};
-  const muda=()=>{const q=waLerQ(),lv=livre(),b=$('waGO');$('waGT').hidden=!mod&&!lv;b.disabled=!mod&&!lv&&!pago;
+  const muda=()=>{const q=waLerQ(),lv=livre(),b=$('waGO');$('waGT').hidden=!mod&&!k&&!lv;b.disabled=!mod&&!lv&&(!pago||!!k);
     $('waGI').innerHTML=mod?`<p class="note">${waCat(a.modelo)==='UTILITY'?'Aviso':'Promoção'}: custa <b>${waCent(waCat(a.modelo))}</b>, só se o cliente receber.</p>`
-      :!q?(limite>Date.now()?`<p class="note">Texto livre e grátis até <b>${esc(waQuando(limite))}</b> (24 h da última mensagem do cliente). Depois disso, só aviso ou promoção.</p>`:'<p class="note">Este cliente não escreve há mais de 24 h: só dá para agendar aviso ou promoção.</p>')
+      :!q?(limite>Date.now()?`<p class="note">${k?WA_PT[k][0]:'Texto livre'}: grátis até <b>${esc(waQuando(limite))}</b> (24 h da última mensagem do cliente). Depois disso, só aviso ou promoção.</p>`:'<p class="note">Este cliente não escreve há mais de 24 h: só dá para agendar aviso ou promoção.</p>')
       :lv?`<p class="note"><i class="ti ti-circle-check" style="color:var(--ok)" aria-hidden="true"></i> Sai <b>${esc(waQuando(q))}</b>, <b>de graça</b>.</p>`
-      :`<div class="warn" style="margin:0">Em <b>${esc(waQuando(q))}</b> já terão passado as 24 h da última mensagem do cliente. ${pago?'Nesse horário só sai <b>aviso</b> (3 centavos e meio) ou <b>promoção</b> (32 centavos).':'Só sairia mensagem paga, e ela está desligada.'} ${limite>Date.now()+6e5?`Para sair de graça, escolha até <b>${esc(waQuando(limite))}</b>.`:'Outra opção é pôr um <b>lembrete</b>.'}</div>`;
-    b.innerHTML=mod||lv?`<i class="ti ti-calendar-clock" aria-hidden="true"></i>${a?'Salvar':'Agendar'}`:'Escolher aviso ou promoção'};
+      :`<div class="warn" style="margin:0">Em <b>${esc(waQuando(q))}</b> já terão passado as 24 h da última mensagem do cliente. ${k?`${WA_PT[k][0]} não pode sair nesse horário (regra da Meta).`:pago?'Nesse horário só sai <b>aviso</b> (3 centavos e meio) ou <b>promoção</b> (32 centavos).':'Só sairia mensagem paga, e ela está desligada.'} ${limite>Date.now()+6e5?`Para sair de graça, escolha até <b>${esc(waQuando(limite))}</b>.`:'Outra opção é pôr um <b>lembrete</b>.'}</div>`;
+    b.innerHTML=mod||lv||k?`<i class="ti ti-calendar-clock" aria-hidden="true"></i>${a?'Salvar':'Agendar'}`:'Escolher aviso ou promoção'};
   waLigaQ(['hora','tarde','amanha','segunda','semana'],muda);muda();
-  $('waGO').onclick=async()=>{const q=waLerQ();if(!waQOk(q))return;const cancela=$('waGC').checked;
-    if(!mod&&!livre()){waModelo(c,null,null,{quando:q,cancela,id:a&&a.id});return}
-    const texto=mod?a.texto:val('waGX');if(!texto){toast('Escreva a mensagem.');$('waGX').focus();return}
-    $('waGO').disabled=true;if(await waAgGrava(c,{quando:q,tipo:mod?'modelo':'texto',texto,modelo:mod?a.modelo:null,cancela_se_responder:cancela},a&&a.id)){if(!a&&$('waTxt')&&$('waTxt').value.trim()===t0)$('waTxt').value='';fechar()}else if($('waGO'))$('waGO').disabled=false}}
+  $('waGO').onclick=async()=>{const q=waLerQ();if(!waQOk(q))return;guarda();const cancela=d.canc,b=$('waGO');
+    if(!mod&&!k&&!livre()){waModelo(c,null,null,{quando:q,cancela,id:a&&a.id});return}
+    const leg=d.x.trim();if(k&&!tem){toast(k==='audio'?'Grave ou escolha o áudio.':k==='pdf'?'Escolha o PDF.':'Escolha a foto.');return}
+    if(!mod&&!k&&!leg){toast('Escreva a mensagem.');$('waGX').focus();return}
+    b.disabled=true;let sobe='',modelo=mod?a.modelo:null,texto=mod?a.texto:leg;
+    if(k){const legenda=k==='audio'?'':leg;try{if(d.file)sobe=await waSobe('agendadas',d.file)}catch(x){toast(errMsg(x),6000);b.disabled=false;return}
+      modelo={...(d.file?{arq:sobe,nome:d.file.name,mime:d.file.type}:{arq:a.modelo.arq,nome:a.modelo.nome,mime:a.modelo.mime}),midia:k,legenda};
+      texto=k==='audio'?'🎤 Áudio':(k==='pdf'?'📄 '+modelo.nome:'📷 Foto')+(legenda?'\n'+legenda:'')}
+    if(await waAgGrava(c,{quando:q,tipo:mod?'modelo':'texto',texto,modelo,cancela_se_responder:cancela},a&&a.id)){if(tem0&&a.modelo.arq!==(modelo||{}).arq)waProTira(a.modelo.arq);if(!a&&!k&&$('waTxt')&&$('waTxt').value.trim()===t0)$('waTxt').value='';fechar()}else{if(sobe)waProTira(sobe);b.disabled=false}}};
+  pinta()}
 function waAgHtml(a,quem){const st=a.status,mod=a.tipo==='modelo';quem=typeof quem==='string'?quem:'';
   return`<div class="wa-ag${st==='falhou'?' ruim':st==='cancelada'?' fora':''}">${quem?`<b>${esc(quem)}</b>`:''}<small><i class="ti ti-${st==='falhou'?'alert-triangle':st==='cancelada'?'x':'calendar-clock'}" aria-hidden="true"></i> ${st==='falhou'?'<b style="color:var(--bad)">Não saiu</b> · era para ':st==='cancelada'?'Cancelada · era para ':st==='enviando'?'Saindo agora · ':'Vai sair '}${esc(waQuando(a.quando))} · ${mod?(waCat(a.modelo||{})==='UTILITY'?'aviso, ':'promoção, ')+waCent(waCat(a.modelo||{})):'grátis'}</small>
     <div>${esc(a.texto).replace(/\n/g,'<br>')}</div>${a.erro?`<small>${esc(a.erro)}</small>`:''}${a.cancela_se_responder&&st==='agendada'?'<small>Não sai se o cliente escrever antes.</small>':''}
@@ -1866,7 +1888,7 @@ function waAgHtml(a,quem){const st=a.status,mod=a.tipo==='modelo';quem=typeof qu
 function waAgLiga(el,depois){const ach=id=>WA.ag.find(a=>a.id===id);
   el.querySelectorAll('[data-ge]').forEach(b=>b.onclick=()=>{const a=ach(b.dataset.ge),c=a&&WA.conv.find(x=>x.id===a.conversa_id);if(c)waAgendar(c,a);else toast('Conversa não encontrada na lista.')});
   el.querySelectorAll('[data-gx]').forEach(b=>b.onclick=async()=>{const a=ach(b.dataset.gx);if(!a||(a.status==='agendada'&&!confirm('Cancelar esta mensagem agendada?')))return;b.disabled=true;
-    try{if(DEMO)waDemoDados.ag=waDemoDados.ag.filter(x=>x.id!==a.id);else{const r=await sql(`update wa_agendadas set status='cancelada',erro=null,processada_em=now() where id=${L(a.id)} and status in ('agendada','falhou') returning id`);if(!r.length)toast('Essa mensagem já tinha saído.')}
+    try{if(DEMO)waDemoDados.ag=waDemoDados.ag.filter(x=>x.id!==a.id);else{const r=await sql(`update wa_agendadas set status='cancelada',erro=null,processada_em=now() where id=${L(a.id)} and status in ('agendada','falhou') returning id`);if(!r.length)toast('Essa mensagem já tinha saído.');else if(waAgArq(a))waProTira(a.modelo.arq)}
       await waCarregar();waRender();waMsgs();if(depois)depois()}catch(e){toast(errMsg(e),6000);b.disabled=false}})}
 function waAgLista(){const l=WA.ag.filter(a=>a.status!=='cancelada').sort((a,b)=>(b.status==='falhou')-(a.status==='falhou')||Date.parse(a.quando)-Date.parse(b.quando));
   abrirDlg(`${cab('Mensagens agendadas','Saem sozinhas na hora marcada, mesmo com o CRM fechado.')}<div class="in wa-agl">${l.map(a=>{const c=WA.conv.find(x=>x.id===a.conversa_id);return waAgHtml(a,c?waNome(c):'Conversa antiga')}).join('')||'<p class="sub">Nenhuma mensagem agendada. Abra uma conversa, toque no <b>+</b> ao lado da caixa de resposta e escolha <b>Agendar</b>.</p>'}</div>`);
@@ -1932,6 +1954,12 @@ async function waSomArq(f){if(f.size>16*1048576)throw new Error('Áudio grande d
   if(e==='m4a'||['audio/mp4','audio/x-m4a','audio/m4a'].includes(t))return faz(f,'audio/mp4','m4a');
   if(e==='aac'||t==='audio/aac')return faz(f,'audio/aac','aac');
   throw new Error('Este tipo de áudio não é aceito pelo WhatsApp. Use MP3, M4A ou o áudio do próprio WhatsApp, ou grave na hora.')}
+// Arquivo escolhido no aparelho, conferido e pronto para guardar
+async function waPega(tipo,f){if(tipo==='foto')return waReduz(f);if(tipo==='audio')return waSomArq(f);
+  if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name))throw new Error('Escolha um arquivo PDF.');if(f.size>16*1048576)throw new Error('PDF grande demais: o limite é 16 MB.');return new File([f],f.name,{type:'application/pdf'})}
+const WA_ACE={pdf:'application/pdf',foto:'image/*',audio:'audio/*,.ogg,.opus,.m4a,.mp3,.aac'};
+async function waSobe(pasta,f){const n=pasta+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+({'application/pdf':'pdf','image/jpeg':'jpg','audio/ogg':'ogg','audio/mpeg':'mp3','audio/mp4':'m4a','audio/aac':'aac'})[f.type];
+  if(DEMO)(WA.demoArq=WA.demoArq||{})[n]=f;else{const{error}=await sb.storage.from('notas').upload(n,f,{contentType:f.type});if(error)throw error}return n}
 // Criar ou mudar uma mensagem pronta
 function waProEd(p){const novo=!p||!p.id,d={tipo:'',t:'',x:'',...(p||{})},arqOk=!!sb||DEMO;
   const guarda=()=>{if($('waPT'))d.t=val('waPT');if($('waPX'))d.x=val('waPX')};
@@ -1941,7 +1969,7 @@ function waProEd(p){const novo=!p||!p.id,d={tipo:'',t:'',x:'',...(p||{})},arqOk=
       ${arqOk?`<div class="chips" style="margin:0 0 4px;flex-wrap:wrap;overflow:visible">${Object.entries(WA_PT).map(([k,[n,i]])=>`<button type="button" class="chip" data-pt="${k}" aria-pressed="${k===a}"><i class="ti ${i}" aria-hidden="true"></i> ${n}</button>`).join('')}</div>`:''}
       ${a?`<div class="wz-pa">${tem?(a==='pdf'?`<div class="wa-pdf"><i class="ti ti-file-type-pdf" aria-hidden="true"></i>${esc(d.file?d.file.name:d.nome)}</div>`:u?(a==='audio'?`<audio controls src="${u}"></audio>`:`<img class="wa-prev" src="${u}" alt="Foto escolhida">`):`<div class="wa-pdf"><i class="ti ${WA_PT[a][1]}" aria-hidden="true"></i>${a==='audio'?'Áudio guardado':'Foto guardada'}<button type="button" class="btn sm" id="waPV">${a==='audio'?'Ouvir':'Ver'}</button></div>`):''}
         <div class="row" style="gap:8px">${a==='audio'?`<button type="button" class="btn" id="waPG"><i class="ti ti-microphone" aria-hidden="true"></i>${tem?'Gravar outro':'Gravar agora'}</button>`:''}<button type="button" class="btn" id="waPE"><i class="ti ti-upload" aria-hidden="true"></i>${tem&&a!=='audio'?'Trocar':'Escolher'} ${a==='pdf'?'o PDF':a==='audio'?'um arquivo':'a foto'}</button></div>
-        <input type="file" id="waPF" hidden accept="${a==='pdf'?'application/pdf':a==='foto'?'image/*':'audio/*,.ogg,.opus,.m4a,.mp3,.aac'}"></div>`:''}
+        <input type="file" id="waPF" hidden accept="${WA_ACE[a]}"></div>`:''}
       <label for="waPT">Nome para achar rápido${a?'':' (se quiser)'}</label><input id="waPT" maxlength="60" autocomplete="off" placeholder="${a==='pdf'?'Ex.: Tabela de janeiro':a==='audio'?'Ex.: Áudio de boas-vindas':a==='foto'?'Ex.: Foto da bolachinha':'Ex.: Horário de entrega'}" value="${esc(d.t||'')}">
       ${a==='audio'?'':`<label for="waPX">${a?'Legenda (se quiser)':'Mensagem'}</label><textarea id="waPX" rows="${a?3:6}" maxlength="${a?1024:4096}" lang="pt-BR" spellcheck="true">${esc(d.x||'')}</textarea>`}
       <div class="row" style="margin-top:12px;gap:8px"><button class="btn pri" id="waPS" type="button">Salvar</button>${novo?'':'<button class="btn" id="waPD" type="button"><i class="ti ti-trash" aria-hidden="true"></i>Apagar</button>'}</div></div>`);
@@ -1949,7 +1977,7 @@ function waProEd(p){const novo=!p||!p.id,d={tipo:'',t:'',x:'',...(p||{})},arqOk=
     $('dlg').querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{if(b.dataset.pt===d.tipo)return;guarda();d.tipo=b.dataset.pt;d.file=null;pinta()});
     if($('waPE'))$('waPE').onclick=()=>$('waPF').click();
     if($('waPF'))$('waPF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;guarda();
-      try{if(a==='pdf'){if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name))throw new Error('Escolha um arquivo PDF.');if(f.size>16*1048576)throw new Error('PDF grande demais: o limite é 16 MB.');d.file=new File([f],f.name,{type:'application/pdf'})}else d.file=a==='foto'?await waReduz(f):await waSomArq(f);pinta()}catch(x){toast(x.message||String(x),7000)}};
+      try{d.file=await waPega(a,f);pinta()}catch(x){toast(x.message||String(x),7000)}};
     if($('waPG'))$('waPG').onclick=()=>{guarda();waAudio(null,f=>{if(f)d.file=f;pinta()})};
     if($('waPV'))$('waPV').onclick=async()=>{const b=$('waPV');b.disabled=true;guarda();try{const f=await waProBaixa(d);if($('waPV')!==b)return;const v=URL.createObjectURL(f);$('dlg').addEventListener('close',()=>URL.revokeObjectURL(v),{once:true});b.parentNode.outerHTML=a==='audio'?`<audio controls src="${v}"></audio>`:`<img class="wa-prev" src="${v}" alt="Foto guardada">`}catch(x){toast(x.message||String(x),6000);b.disabled=false}};
     if($('waPD'))$('waPD').onclick=async()=>{if(!confirm('Apagar esta mensagem pronta? As que já foram enviadas continuam nas conversas.'))return;$('waPD').disabled=true;try{await waProGrava(l=>l.filter(x=>x.id!==d.id));waProTira(d.arq);fechar();toast('Apagada.')}catch(x){toast(errMsg(x),6000);$('waPD').disabled=false}};
@@ -1957,8 +1985,7 @@ function waProEd(p){const novo=!p||!p.id,d={tipo:'',t:'',x:'',...(p||{})},arqOk=
       if(!a&&!d.x){toast('Escreva a mensagem.');return}if(a&&!tem){toast(a==='audio'?'Grave ou escolha o áudio.':a==='pdf'?'Escolha o PDF.':'Escolha a foto.');return}if(a&&!d.t){toast('Dê um nome para achar depois.');$('waPT').focus();return}
       const b=$('waPS');b.disabled=true;b.textContent='Salvando…';let sobe='';const id=d.id||'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
       try{const n={id};if(d.t)n.t=d.t;if(d.x&&a!=='audio')n.x=d.x;
-        if(a){n.tipo=a;if(d.file){sobe='mensagens-prontas/'+id+'-'+Date.now()+'.'+({'application/pdf':'pdf','image/jpeg':'jpg','audio/ogg':'ogg','audio/mpeg':'mp3','audio/mp4':'m4a','audio/aac':'aac'})[d.file.type];
-            if(DEMO)(WA.demoArq=WA.demoArq||{})[sobe]=d.file;else{const{error}=await sb.storage.from('notas').upload(sobe,d.file,{contentType:d.file.type});if(error)throw error}
+        if(a){n.tipo=a;if(d.file){sobe=await waSobe('mensagens-prontas',d.file);
             Object.assign(n,{arq:sobe,nome:d.file.name,mime:d.file.type})}else Object.assign(n,{arq:d.arq,nome:d.nome,mime:d.mime})}
         await waProGrava(l=>{const i=l.findIndex(x=>x.id===id);if(i<0)return[...l,n];l[i]=n;return l});
         if(d.arq&&d.arq!==n.arq)waProTira(d.arq);fechar();toast(DEMO?'Modo de exemplo: some quando você sair.':'Salvo.')}

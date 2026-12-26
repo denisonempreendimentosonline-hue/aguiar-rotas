@@ -131,3 +131,12 @@ Pedido do Denison: cadastrar as mensagens que ele quiser e mandar PDF e áudio j
 - **Onde fica:** lista em `config` id `whatsapp`, chave `prontas` (`{id,t,x,tipo,arq,nome,mime}`); `waProGrava` relê antes de gravar. Enquanto ninguém mexe, valem as antigas (`WA_RESP`). Arquivos no bucket privado `notas`, pasta `mensagens-prontas/` (sem mudança no banco). **Não apagar essa pasta** ao limpar notas.
 - **Áudio aceito:** OGG do próprio WhatsApp, MP3, M4A e AAC, até 16 MB. WAV e outros são recusados com aviso. Gravado na hora sai como mensagem de voz; MP3 sai como arquivo de áudio.
 - **Falta:** teste real com o celular.
+
+## Agendar áudio, PDF e foto (CRM 51, função `whatsapp` v16, 26/12)
+
+Pedido do Denison. Em "Agendar" agora se escolhe Mensagem, PDF, Áudio ou Foto. O áudio pode ser gravado na hora, vir das mensagens prontas ou de um arquivo.
+
+- Regra igual à do texto: só sai de graça dentro das 24 h da última mensagem do cliente. Depois disso o CRM não deixa agendar arquivo (a Meta não aceita).
+- **Sem mudança no banco:** `wa_agendadas` com `tipo='texto'` e `modelo={arq,nome,mime,midia,legenda}`; `texto` guarda só o rótulo ("🎤 Áudio"). `agenda()` baixa o arquivo e manda por `mandar({acao:'arquivo'})`.
+- O arquivo é uma cópia só daquela mensagem, no bucket `notas`, pasta `agendadas/`. É apagado quando sai ou quando alguém cancela no CRM. Se a mensagem for cancelada porque o cliente respondeu antes, a cópia fica guardada (pode limpar).
+- **Falta:** teste real com o celular.

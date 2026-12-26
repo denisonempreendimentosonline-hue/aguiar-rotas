@@ -723,9 +723,17 @@ async function agenda() {
     try {
       if (agora - Date.parse(a.quando) > 3 * 3600e3) { await falhou(a, "Passou mais de 3 h do horário e não foi enviada."); continue; }
       const { data: conv } = await sb.from("wa_conversas").select("*").eq("id", a.conversa_id).single();
-      const r = await mandar(conv, a.tipo === "modelo" ? { acao: "modelo", ...a.modelo, previa: a.texto } : { acao: "enviar", texto: a.texto }, a.criado_por || "agendada", true);
+      // Áudio, PDF ou foto agendados: tipo "texto" com modelo {arq, nome, mime, legenda}; o arquivo está no bucket privado "notas".
+      const arq = a.tipo === "texto" ? String(a.modelo?.arq || "") : "";
+      let corpo: Record<string, unknown> = a.tipo === "modelo" ? { acao: "modelo", ...a.modelo, previa: a.texto } : { acao: "enviar", texto: a.texto };
+      if (arq) {
+        const { data: b } = arq.startsWith("agendadas/") ? await sb.storage.from("notas").download(arq) : { data: null };
+        if (!b) { await falhou(a, "Não achei o arquivo guardado. Agende de novo."); continue; }
+        corpo = { acao: "arquivo", legenda: a.modelo.legenda || "", arquivo: new File([b], a.modelo.nome || "arquivo", { type: a.modelo.mime }) };
+      }
+      const r = await mandar(conv, corpo, a.criado_por || "agendada", true);
       if (r.erro) await falhou(a, r.erro);
-      else { await sb.from("wa_agendadas").update({ status: "enviada", processada_em: iso(Date.now()) }).eq("id", id); enviadas++; }
+      else { await sb.from("wa_agendadas").update({ status: "enviada", processada_em: iso(Date.now()) }).eq("id", id); enviadas++; if (arq) await sb.storage.from("notas").remove([arq]).catch(() => {}); }
     } catch (e) { console.error("agenda", e); await falhou(a, "Falha no servidor. Confira a conversa antes de mandar de novo."); }
   }
 
