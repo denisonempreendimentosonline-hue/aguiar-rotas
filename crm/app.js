@@ -1403,7 +1403,7 @@ let fTar='abertas';
 // Regra do negócio: o WhatsApp é para dúvidas; pedidos são feitos no site (resposta pronta "Pedido pelo site").
 const WA_RESP=['Olá! Aqui é da Aguiar Representações. Como posso ajudar?','Os pedidos são feitos pelo nosso site: https://aguiardistribuicao.com.br . Lá você vê os preços, o estoque e o dia de entrega do seu bairro.','O pedido mínimo no site é de R$ 100,00.','Vou verificar e já te retorno.','Obrigado pela preferência! Qualquer dúvida é só chamar.'];
 // Modelos (mensagens pagas, depois das 24 h): os textos ficam na Meta; aqui só o nome amigável e o que vai em cada espaço.
-const WA_MODT={aguiar_retorno:['Retomar o atendimento',['Nome','Assunto (ex.: a entrega do seu pedido)']],aguiar_entrega:['Aviso de entrega',['Nome','Número do pedido','Quando (ex.: quinta-feira, 15/01)']],aguiar_entrega_remarcada:['Entrega remarcada',['Nome','Número do pedido','Novo dia']],aguiar_cobranca:['Lembrete de vencimento',['Nome','Valor','Vencimento']],aguiar_conta_vencida:['Conta vencida',['Nome','Valor','Venceu em']],aguiar_pagamento_recebido:['Pagamento recebido',['Nome','Valor','Data']],aguiar_reposicao:['Hora de repor o estoque',['Nome']],aguiar_rota_no_bairro:['A rota vai passar no bairro',['Nome','Bairro','Quando (ex.: segunda-feira, 12/01)']],aguiar_novidade:['Produto novo',['Nome','Produto']],aguiar_pedido_confirmado:['Pedido confirmado',['Nome','Número do pedido','Valor','Entrega (ex.: quinta-feira, 15/01)']],aguiar_aguardando_pagamento:['Pedido aguardando pagamento',['Nome','Número do pedido','Valor']],aguiar_entrega_nao_feita:['Passamos e não deu para entregar',['Nome','Número do pedido']],aguiar_item_em_falta:['Item do pedido em falta',['Nome','Número do pedido','Produto em falta']],aguiar_nota_fiscal:['Nota fiscal emitida',['Nome','Número do pedido']],aguiar_boas_vindas:['Boas-vindas com catálogo',['Nome']],aguiar_biscoito_goma:['Biscoito de goma Rio Real',['Nome']],aguiar_pacocas:['Paçocas',['Nome']],aguiar_voltou_estoque:['Produto voltou ao estoque',['Nome','Produto']],aguiar_saudade:['Cliente sumido',['Nome']]};
+const WA_MODT={aguiar_retorno:['Retomar o atendimento',['Nome','Assunto (ex.: a entrega do seu pedido)']],aguiar_entrega:['Aviso de entrega',['Nome','Produto do pedido','Quando (ex.: quinta-feira, 15/01)']],aguiar_entrega_remarcada:['Entrega remarcada',['Nome','Produto do pedido','Novo dia']],aguiar_cobranca:['Lembrete de vencimento',['Nome','Valor','Vencimento']],aguiar_conta_vencida:['Conta vencida',['Nome','Valor','Venceu em']],aguiar_pagamento_recebido:['Pagamento recebido',['Nome','Valor','Data']],aguiar_reposicao:['Hora de repor o estoque',['Nome']],aguiar_rota_no_bairro:['A rota vai passar no bairro',['Nome','Bairro','Quando (ex.: segunda-feira, 12/01)']],aguiar_novidade:['Produto novo',['Nome','Produto']],aguiar_pedido_confirmado:['Pedido confirmado',['Nome','Produto do pedido','Valor','Entrega (ex.: quinta-feira, 15/01)']],aguiar_aguardando_pagamento:['Pedido aguardando pagamento',['Nome','Produto do pedido','Valor']],aguiar_entrega_nao_feita:['Passamos e não deu para entregar',['Nome','Produto do pedido']],aguiar_item_em_falta:['Item do pedido em falta',['Nome','Produto do pedido','Produto em falta']],aguiar_nota_fiscal:['Nota fiscal emitida',['Nome','Produto do pedido']],aguiar_boas_vindas:['Boas-vindas com catálogo',['Nome']],aguiar_biscoito_goma:['Biscoito de goma Rio Real',['Nome']],aguiar_pacocas:['Paçocas',['Nome']],aguiar_voltou_estoque:['Produto voltou ao estoque',['Nome','Produto']],aguiar_saudade:['Cliente sumido',['Nome']]};
 // Preço da Meta no Brasil por mensagem entregue (tabela em reais, out/2026).
 const WA_PRECO={MARKETING:0.3217,UTILITY:0.035};
 // Preço por extenso: "R$ 0,035" parecia 35 centavos (pedido do Denison, 26/12).
@@ -1417,7 +1417,14 @@ function waSecoes(l,k){const g=l.filter(m=>waCat(m)===k),ja=new Set();
   r.push(['Outros',g.filter(m=>!ja.has(m))]);return r.filter(x=>x[1].length)}
 // Mensagem montada: o que já se sabe em negrito; o que falta aparece como etiqueta amarela com o nome do campo.
 const waModRot=(m,i)=>((WA_MODT[m.nome]||[])[1]||[])[i]||'Espaço '+(i+1);
-const waModHtml=(m,vs)=>esc(m.texto).replace(/\{\{(\d+)\}\}/g,(_,k)=>{const v=(vs||[])[k-1];return v?`<b>${esc(v)}</b>`:`<em class="wm-f">${esc(waModRot(m,k-1).replace(/ \(.*/,''))}</em>`}).replace(/\n/g,'<br>');
+// Pedido do Denison (27/12): falar o produto, não o número do pedido. O texto aprovado diz "o seu pedido {{2}} da Aguiar",
+// então o espaço vai preenchido com "de <produto>" e não precisa de nova aprovação da Meta. Só número vai sem o "de".
+const waModPed=(m,i)=>waModRot(m,i)==='Produto do pedido';
+const waModVal=(m,i,v)=>v&&waModPed(m,i)&&!/^(de |#?\d+$)/i.test(v)?'de '+v:v;
+const waJunta=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' e '+l[l.length-1];
+const waProdNome=n=>String(n).replace(/\s*\(\d+ ?un\.?\)\s*$/i,'').replace(/\s+/g,' ').trim();
+const waPedProd=p=>{const n=[...new Set((S.itens||[]).filter(i=>i.p===p.id&&i.d).map(i=>waProdNome(i.d)))];return n.length>3?n.slice(0,2).join(', ')+' e mais '+(n.length-2)+' produtos':waJunta(n)};
+const waModHtml=(m,vs)=>esc(m.texto).replace(/\{\{(\d+)\}\}/g,(_,k)=>{const v=waModVal(m,k-1,(vs||[])[k-1]);return v?`<b>${esc(v)}</b>`:`${waModPed(m,k-1)?'de ':''}<em class="wm-f">${esc(waModRot(m,k-1).replace(/ \(.*/,''))}</em>`}).replace(/\n/g,'<br>');
 const waModBal=(m,vs)=>`<div class="wm-b">${waModHtml(m,vs)}${(m.botoes||[]).map(b=>`<span class="wm-bt"><i class="ti ti-external-link" aria-hidden="true"></i>${esc(b)}</span>`).join('')}</div>`;
 const waAbas=(l,k)=>`<div class="wm-abas" role="group" aria-label="Tipo de mensagem">${Object.entries(WA_GRP).map(([c,g])=>`<button type="button" class="wm-aba${c==='UTILITY'?'':' wm-pr'}" data-wk="${c}" aria-pressed="${c===k}"><span><i class="ti ${g.i}" aria-hidden="true"></i>${g.t} <small>(${l.filter(m=>waCat(m)===c).length})</small></span><b>${waCent(c)}</b><small>por mensagem</small></button>`).join('')}</div><p class="note wm-d">${WA_GRP[k].d}</p>`;
 const waModNome=n=>(WA_MODT[n]||[n])[0];
@@ -1731,7 +1738,7 @@ async function waMods(criar){
 const waModSt=m=>m.status==='APPROVED'?'<span class="tag ok">aprovado</span>':m.status==='REJECTED'?'<span class="tag bad">reprovado</span>':['PENDING','IN_APPEAL'].includes(m.status)?'<span class="tag" style="color:var(--warn)">em análise</span>':`<span class="tag bad">${m.status==='PAUSED'?'pausado pela Meta':'indisponível'}</span>`;
 // O que já dá para preencher sozinho: nome, pedido, conta em aberto e bairro do cliente.
 function waModAuto(nome,c){const cli=c&&c.cliente_id&&cliPor(c.cliente_id),p=c&&waPedido(c);
-  const ped=p&&p.numero?String(p.numero):'',ent=p&&p.entrega_prevista?fd(p.entrega_prevista):'';
+  const ped=p?waPedProd(p):'',ent=p&&p.entrega_prevista?fd(p.entrega_prevista):'';
   const ab=cli?S.fin.filter(f=>f.tipo==='receber'&&f.cliente_id===cli.id&&aberto(f)&&f.vencimento).sort((a,b)=>a.vencimento.localeCompare(b.vencimento)):[];
   const x=nome==='aguiar_conta_vencida'?ab.find(f=>f.vencimento<hoje()):ab.find(f=>f.vencimento>=hoje());
   const vp=p&&+p.total?brl(p.total):'';
@@ -1759,18 +1766,22 @@ async function waModelo(c,telefone,nome){const nomeC=c?waNome(c):(nome||'');
     $('dlg').querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{k=b.dataset.wk;lista();const n=$('dlg').querySelector(`[data-wk="${k}"]`);if(n)n.focus()});
     $('dlg').querySelectorAll('[data-wm]').forEach(b=>b.onclick=()=>montar(M[+b.dataset.wm]))};
   // Passo 2: preencher o que falta, conferir e enviar
+  const prods=S.prod.filter(p=>p.ativo).map(p=>waProdNome(p.nome)).sort((a,b)=>a.localeCompare(b)).map(x=>`<option>${esc(x)}</option>`).join('');
   const montar=m=>{const n=nv(m.texto),au=auto(m),vs=()=>Array.from({length:n},(_,i)=>val('waV'+i));
     abrirDlg(`${cab(waModNome(m.nome),quem)}<div class="in"><button class="btn sm" id="waMVol" type="button"><i class="ti ti-arrow-left" aria-hidden="true"></i>Escolher outra</button>
-      ${Array.from({length:n},(_,i)=>`<label for="waV${i}">${esc(waModRot(m,i))}</label><input id="waV${i}" value="${esc(au[i]||'')}" autocomplete="off">`).join('')}
+      ${Array.from({length:n},(_,i)=>`<label for="waV${i}">${esc(waModRot(m,i))}</label><input id="waV${i}" value="${esc(au[i]||'')}" autocomplete="off">${/^Produto/.test(waModRot(m,i))?`<select class="wm-ps" data-ps="${i}" aria-label="Escolher da lista: ${esc(waModRot(m,i))}"><option value="">${waModPed(m,i)?'+ Pôr um produto da lista':'Escolher da lista'}</option>${prods}</select>`:''}`).join('')}
       <label>O cliente vai receber assim</label><div id="waMP"></div>
       <p class="note" id="waMC">${waCat(m)==='UTILITY'?'Aviso':'Promoção'}: custa <b>${waCent(waCat(m))}</b>, só se o cliente receber.</p>
       <div class="row" style="margin-top:12px"><button class="btn pri" id="waMOk" type="button"><i class="ti ti-send" aria-hidden="true"></i>Enviar por ${waCent(waCat(m))}</button></div></div>`);
     $('dlg').scrollTop=0;
     const prev=()=>{$('waMP').innerHTML=waModBal(m,vs())};prev();
+    // Na lista: em "Produto do pedido" vai somando; nos outros, troca
+    $('dlg').querySelectorAll('[data-ps]').forEach(x=>{const i=+x.dataset.ps,c1=$('waV'+i);let l=c1.value?[c1.value]:[];
+      x.onchange=()=>{const v=x.value;x.value='';if(!v)return;if(c1.value.trim()!==waJunta(l))l=c1.value.trim()?[c1.value.trim()]:[];l=waModPed(m,i)?(l.includes(v)?l:[...l,v]):[v];c1.value=waJunta(l);prev()}});
     for(let i=0;i<n;i++)$('waV'+i).oninput=prev;
     const vazio=au.slice(0,n).findIndex(x=>!x),iv=vazio>=0?vazio:(au.length<n?au.length:-1);if(iv>=0)$('waV'+iv).focus();
     $('waMVol').onclick=lista;
-    $('waMOk').onclick=async()=>{const vars=vs(),f=vars.findIndex(v=>!v);if(f>=0){toast('Preencha: '+waModRot(m,f).replace(/ \(.*/,'')+'.');$('waV'+f).focus();return}
+    $('waMOk').onclick=async()=>{const vars=vs().map((v,i)=>waModVal(m,i,v)),f=vars.findIndex(v=>!v);if(f>=0){toast('Preencha: '+waModRot(m,f).replace(/ \(.*/,'')+'.');$('waV'+f).focus();return}
       $('waMOk').disabled=true;
       try{await waFn({acao:'modelo',...(c?{conversa_id:c.id}:{telefone}),nome:m.nome,idioma:m.idioma||'pt_BR',categoria:m.categoria,variaveis:vars,previa:m.texto.replace(/\{\{(\d+)\}\}/g,(_,x)=>vars[x-1])});fechar();toast('Mensagem enviada. Quando o cliente responder, a conversa abre de novo.');await waCarregar();if(!c){const x=WA.conv.find(y=>y.telefone===tel(telefone));if(x)WA.sel=x.id}vAtend()}
       catch(e){toast(e.message||String(e),7000);if($('waMOk'))$('waMOk').disabled=false}}};

@@ -56,3 +56,8 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Botão **Aviso ou promoção** no chat (era "Modelo"; com a janela aberta fica só o ícone). `waModelo()` tem dois passos: escolher (abas Avisos/Promoções, por assunto, com a mensagem inteira já com os dados do cliente e o que falta em amarelo) e preencher, conferir e enviar.
 - Os grupos e assuntos ficam em `WA_GRP`; modelo novo fora da lista cai em "Outros". A aba segue a categoria que a Meta deu, não a que pedimos.
 - O quadro de baixo (`waBoxResp`) usa as mesmas abas. Classes `.wm-*`; não usar `.av` (é a bolinha de iniciais).
+
+## Avisos falam o produto, não o número do pedido (27/12, cache `aguiar-crm-v45`)
+- Pedido do Denison. Os textos aprovados pela Meta **não mudaram**: no espaço do pedido vai "de <produto>" ("o seu pedido de Paçoca Molecão da Aguiar…"). O "de" é posto por `waModVal()`; se alguém digitar só um número, vai sem ele.
+- `waPedProd()` preenche com os itens do pedido mais recente do cliente: até 3 nomes; com mais, 2 nomes "e mais N produtos". O "(50 un.)" sai do nome.
+- Os campos de produto têm uma lista dos produtos ativos: em "Produto do pedido" vai somando, nos outros troca.
