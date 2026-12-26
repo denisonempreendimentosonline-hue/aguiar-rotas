@@ -50,3 +50,9 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - O Denison não conseguia responder pelo CRM enquanto o cliente falava com o robô. Não era bloqueio da Meta: `waAbrir()` desenhava o chat com os dados antigos e, ao chegar mensagem, a tela só atualizava os balões. A caixa ficava em "Passou de 24 h" até sair e entrar na conversa.
 - Agora `waChatAtual()` roda ao abrir a conversa e a cada 8 s: se a janela de 24 h, a situação ou o vínculo mudou, redesenha o chat e guarda o que já estava digitado. Durante um envio (`WA.enviando`) não redesenha.
 - Regra: o cliente escreveu, até para o robô, a resposta fica livre por 24 h.
+
+## Avisos e promoções separados e com a mensagem à vista (26/12, cache `aguiar-crm-v44`)
+- Pedido do Denison: estava misturado, era preciso clicar para ler a frase, e "R$ 0,035" parecia 35 centavos. **Na tela, escrever o preço por extenso** (`waCent`): "3 centavos e meio" e "32 centavos".
+- Botão **Aviso ou promoção** no chat (era "Modelo"; com a janela aberta fica só o ícone). `waModelo()` tem dois passos: escolher (abas Avisos/Promoções, por assunto, com a mensagem inteira já com os dados do cliente e o que falta em amarelo) e preencher, conferir e enviar.
+- Os grupos e assuntos ficam em `WA_GRP`; modelo novo fora da lista cai em "Outros". A aba segue a categoria que a Meta deu, não a que pedimos.
+- O quadro de baixo (`waBoxResp`) usa as mesmas abas. Classes `.wm-*`; não usar `.av` (é a bolinha de iniciais).

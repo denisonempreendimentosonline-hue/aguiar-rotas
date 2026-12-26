@@ -84,6 +84,16 @@ select option{background:var(--bg2)}textarea{min-height:90px}label{display:block
 dialog{border:1px solid var(--line);padding:0;width:min(760px,96vw);max-height:92vh;background:var(--bg2);color:var(--ink);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 dialog::backdrop{background:rgba(2,6,18,.7)}
 dialog .in{padding:18px 20px}
+.wm-abas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.wm-aba{--c:#7FB2FF;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--mute);border-radius:12px;padding:10px 12px;cursor:pointer;font:500 13px Inter}
+.wm-aba.wm-pr{--c:#E8AF3D}.wm-aba span{font-weight:700;font-size:15px;color:var(--ink)}.wm-aba span i{color:var(--c);margin-right:6px}.wm-aba span small{font-weight:500;color:var(--mute)}.wm-aba b{color:var(--c);font-size:14px}.wm-aba small{font-size:12px}
+.wm-aba[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}.wm-aba:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
+.wm-d{margin:10px 0 0}.wm-s{margin:18px 0 8px;font-size:15px}.wm-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px}
+.wm-c{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px}.wm-c .btn{align-self:flex-start;margin-top:auto}.wm-t{font-size:15px}
+.wm-b{background:#143B34;color:#E6F5EF;border-radius:4px 12px 12px 12px;padding:9px 12px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}.wm-b b{color:#fff}
+.wm-f{font-style:normal;font-weight:600;background:#F5C451;color:#2A1D00;border-radius:5px;padding:0 6px}
+.wm-bt{display:block;margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.14);text-align:center;color:#8FD0FF;font-weight:600;font-size:13px}.wm-bt i{margin-right:5px}
+.wm-q{border-top:1px solid var(--line);padding:4px 0}.wm-q summary{cursor:pointer;padding:9px 0}.wm-q summary small{color:var(--mute)}.wm-qi{padding:4px 0 12px}.wm-qi .wm-b{margin-top:6px}
 .dh{display:flex;justify-content:space-between;align-items:start;gap:10px;position:sticky;top:0;background:var(--bg2);padding:16px 20px 12px;border-bottom:1px solid var(--line);z-index:1}
 .tl{list-style:none;padding:0;margin:0}.tl li{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:center}.tl li:last-child{border-bottom:0}
 .scroll{overflow-x:auto}
