@@ -78,9 +78,15 @@ async function mesmaChave(a: string, b: string) { // compara os resumos, sem rev
 
 const digitos = (t: string) => String(t || "").replace(/\D/g, "");
 
+// O WhatsApp às vezes identifica o celular sem o nono dígito (55 79 9XXX-XXXX). As duas formas são a mesma pessoa.
+const variantes = (t: string) => {
+  const m = t.match(/^55(\d\d)(9?)([6-9]\d{7})$/);
+  return m ? [t, "55" + m[1] + (m[2] ? "" : "9") + m[3]] : [t];
+};
 async function conversaPor(telefone: string, nome?: string) {
   telefone = digitos(telefone);
-  const { data: c } = await sb.from("wa_conversas").select("*").eq("telefone", telefone).maybeSingle();
+  const { data: cs } = await sb.from("wa_conversas").select("*").in("telefone", variantes(telefone));
+  const c = cs?.find((x: any) => x.telefone === telefone) || cs?.[0];
   if (c) {
     if (nome && !c.nome) await sb.from("wa_conversas").update({ nome }).eq("id", c.id);
     return c;
@@ -132,7 +138,7 @@ async function webhook(body: any) {
       // Pré-atendimento: só para mensagem nova (a Meta às vezes repete o aviso) e recente.
       if (nova?.length && Date.now() - +m.timestamp * 1000 < 15 * 60e3) {
         let robou = false;
-        try { robou = await robo(conv, m, x); } catch (e) { console.error("robo", e); }
+        try { robou = (await promocoes(conv, x)) || (await robo(conv, m, x)); } catch (e) { console.error("robo", e); }
         // Aviso no celular da equipe ("todas" sempre; "atendente" só quando o robô não resolveu sozinho)
         try { await avisar(conv, x, !robou); } catch (e) { console.error("push", e); }
       }
@@ -147,6 +153,11 @@ async function webhook(body: any) {
       const { data: atual } = await sb.from("wa_mensagens").select("status").eq("wa_id", s.id).maybeSingle();
       if (atual && st !== "falhou" && ordem.indexOf(atual.status) > ordem.indexOf(st)) continue;
       await sb.from("wa_mensagens").update(upd).eq("wa_id", s.id);
+      // 131050: o cliente desligou as promoções da Aguiar no próprio WhatsApp.
+      if (s.errors?.some((e: any) => +e.code === 131050)) {
+        const { data: msg } = await sb.from("wa_mensagens").select("conversa_id").eq("wa_id", s.id).maybeSingle();
+        if (msg) await sb.from("wa_conversas").update({ sem_promo_em: new Date().toISOString() }).eq("id", msg.conversa_id);
+      }
     }
   }
 }
@@ -274,6 +285,42 @@ function intencao(m: any, x: { tipo: string; texto: string | null }) {
   return "";
 }
 
+// "Não quero promoção" (28/12): pelo botão da mensagem ou escrevendo. Só vale quando fala de promoção ou de receber
+// mensagem; "não quero esse produto" não conta. Aviso de pedido, entrega e conta continua saindo.
+export function pedePromo(texto: string): "parar" | "voltar" | "" {
+  const t = semAcento(texto);
+  if (t.length > 160) return "";
+  const alvo = "(promoc\\w*|propagandas?|anuncios?|mensage(m|ns)|ofertas)";
+  if (/^(sair|parar|pare|stop|descadastrar)$/.test(t)) return "parar";
+  if (new RegExp("\\bnao (quero|desejo|preciso|gostaria de)( mais)?( de)?( receber)?( mais)?( (as|essas|estas|suas|nenhuma|essa|sua|de|tantas?|esse tipo de))* " + alvo + "\\b").test(t)) return "parar";
+  if (new RegExp("\\b(((pare|parem|parar|chega)( de)?)|para de)( me)?( (mandar|enviar|receber))?( mais)?( (as|essas|estas|suas|essa|com|de|tantas?|esse tipo de))* " + alvo + "\\b").test(t)) return "parar";
+  if (new RegExp("\\bnao (me )?(mande|manda|mandem|envie|enviem)( mais)?( (as|essas|suas|nenhuma|essa))* " + alvo + "\\b").test(t)) return "parar";
+  if (/\b(me )?(tira|tire|remove|remova|exclua)( o)?( meu)?( numero| contato)? (da|dessa) lista\b/.test(t)) return "parar";
+  if (/^(sim )?(eu )?quero (voltar a )?(receber )?(as )?promoc\w*$/.test(t)) return "voltar";
+  return "";
+}
+async function promocoes(conv: any, x: { tipo: string; texto: string | null }): Promise<boolean> {
+  if (!["text", "button", "interactive"].includes(x.tipo)) return false;
+  const p = pedePromo(x.texto || "");
+  if (!p || (p === "voltar" && !conv.sem_promo_em)) return false;
+  if (p === "parar" && !conv.sem_promo_em) await sb.from("wa_conversas").update({ sem_promo_em: new Date().toISOString() }).eq("id", conv.id);
+  if (p === "voltar") await sb.from("wa_conversas").update({ sem_promo_em: null }).eq("id", conv.id);
+  const c = await config();
+  if (!c.token || !c.phone_id || (await gratisUsadas()) >= 980) return true; // já ficou anotado; só não confirma
+  const t = p === "parar"
+    ? "Pronto! Você não vai mais receber promoções da Aguiar Representações. 👍\n\nOs avisos dos seus pedidos e entregas continuam. Se mudar de ideia, é só escrever *quero promoções*."
+    : "Combinado! Você volta a receber as promoções da Aguiar Representações. 😊";
+  await mandaRobo(conv, c, { type: "text", text: { preview_url: false, body: t } }, "text", t);
+  return true;
+}
+async function gratisUsadas() { // respostas grátis já usadas no mês (horário de Brasília)
+  const agora = new Date(Date.now() - 3 * 3600e3);
+  const iniMes = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1, 3)).toISOString();
+  const { count } = await sb.from("wa_mensagens").select("id", { count: "exact", head: true })
+    .eq("direcao", "out").neq("status", "falhou").neq("tipo", "template").gte("em", iniMes);
+  return count || 0;
+}
+
 async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }): Promise<boolean> {
   const { data: w } = await sb.from("config").select("data").eq("id", "whatsapp").maybeSingle();
   const cfgR = (w?.data?.robo || {}) as { ligado?: boolean };
@@ -281,11 +328,7 @@ async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }
   const c = await config();
   if (!c.token || !c.phone_id) return false;
   // mesma trava de custo das respostas do CRM (grátis até 1.000 por mês)
-  const agora = new Date(Date.now() - 3 * 3600e3);
-  const iniMes = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1, 3)).toISOString();
-  const { count } = await sb.from("wa_mensagens").select("id", { count: "exact", head: true })
-    .eq("direcao", "out").neq("status", "falhou").neq("tipo", "template").gte("em", iniMes);
-  if ((count || 0) >= 980) return false;
+  if ((await gratisUsadas()) >= 980) return false;
 
   // Alguém já atendeu pelo CRM nas últimas 3 h: o robô fica quieto (conversa em andamento com a equipe).
   const desde = new Date(Date.now() - 3 * 3600e3).toISOString();
@@ -624,6 +667,10 @@ async function mandar(conv: any, body: any, email: string, agendada = false): Pr
       } };
     }
   } else if (body.acao === "modelo") {
+    // "Retomar o atendimento" pode sair mesmo quando a Meta cobra como promoção: é continuação de uma conversa.
+    if (conv.sem_promo_em && body.categoria !== "UTILITY" && body.nome !== "aguiar_retorno") {
+      return { erro: "Este cliente pediu para não receber promoções. Avisos de pedido, entrega e conta continuam podendo sair." };
+    }
     if (!pagos.ligado) return { erro: "Mensagem paga desligada (sem custo). Peça para o cliente chamar no WhatsApp, ou ligue \"Permitir mensagens pagas\" no CRM.", custo: true };
     if ((await conta("template")) >= (+(pagos.limite ?? 0) || 0)) return { erro: "Chegou no limite de mensagens pagas deste mês, definido no CRM.", custo: true };
     const vars: string[] = (body.variaveis || []).map((v: unknown) => String(v ?? ""));

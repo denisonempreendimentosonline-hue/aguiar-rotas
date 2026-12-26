@@ -75,3 +75,20 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - **Lembrete:** colunas `lembrar_*` em `wa_conversas`. Na hora, a conversa vai para o topo de Pendentes e chega aviso no celular. Some quando o cliente escreve (se marcado), quando alguém responde depois da hora ou ao concluir.
 - **Anotação:** `wa_notas`, em amarelo na conversa. Nunca vai para a Meta.
 - **Foto, PDF e áudio:** só com a janela aberta. O CRM manda em multipart e a função sobe em `/{phone_id}/media`. Foto vira JPG de até 1600 px. O Chrome grava áudio em WebM e a Meta só aceita voz em OGG: `waOgg()` reembala o mesmo som no navegador; no Safari vai como áudio comum (`audio/mp4`).
+
+## Etapa 2: "Para chamar" e "não quero promoção" (CRM 47, 28/12): PRONTA NA BRANCH, FALTA ATIVAR
+
+Pedido do Denison em 26/12 ("vamos avançar logo para segunda etapa e depois faremos os testes"). **Nada sai sozinho**: cada mensagem é confirmada com o preço na tela.
+
+- **Botão "Para chamar"** no Atendimento, com três listas (`waChLista` em `crm/app.js`):
+  - **Pedido parado:** pedido do site sem pagamento, de 2 horas a 15 dias. Sai o aviso `aguiar_aguardando_pagamento`. Não conta se a pessoa fechou ou pagou outro pedido depois. Volta à lista após 3 dias.
+  - **Rota no bairro:** a rota passa nos próximos 3 dias (`waProxRota`, mesma conta de `rota_proxima` no banco, pulando feriado). Promoção `aguiar_rota_no_bairro`. Volta após 12 dias.
+  - **Hora de repor:** passou do intervalo em que o cliente compra (o meio dos intervalos, com 3 compras ou mais; sem histórico, 30 dias). Mais de 90 dias: `aguiar_saudade`. Volta após 20 dias.
+- Em cada linha: escrever de graça (janela de 24 h aberta), mandar a mensagem paga, ou **Pelo meu WhatsApp** (wa.me, grátis). "Tirar" esconde pelo mesmo prazo. Fica em `wa_chamadas`.
+- Quem não tem celular no cadastro não aparece; a tela diz quantos são. `waCel` arruma número sem o nono dígito ou com dois números no campo.
+- **"Não quero promoção":** o cliente escreve ou toca no botão, o servidor anota em `wa_conversas.sem_promo_em` e confirma (`pedePromo` e `promocoes`). "Quero promoções" desfaz. Também dá para marcar à mão no menu **+**. O servidor recusa promoção para ele e um gatilho cancela as já agendadas; aviso de pedido, entrega, conta e "retomar o atendimento" continuam. O código 131050 da Meta (desligou no próprio WhatsApp) também marca.
+- **Botão nas promoções:** `whatsapp-modelos` com `{botao_promo:true}` põe "Não quero promoção" nas já aprovadas. A Meta analisa de novo, e até aprovar elas não saem. No CRM, quadro "Avisos e promoções".
+- **Link de pagar:** `loja/?pagar=<codigo>` abre direto o pagamento do pedido, em qualquer aparelho.
+- **Correção no pagamento:** o link da InfinitePay vence em 3 dias e a função devolvia sempre o mesmo. Agora `pag_ref` guarda `link:<quando>|<url>` e, com mais de 2 dias e meio, cria outro.
+- **Correção no servidor:** a mesma pessoa com e sem o nono dígito cai na mesma conversa.
+- **Para ativar, nesta ordem:** migração `20261228_whatsapp_vendas.sql`; funções `whatsapp`, `whatsapp-modelos` e `loja-pagamento` (todas com verify_jwt desligado); CRM 47 e loja na `main`; por fim o botão nas promoções.

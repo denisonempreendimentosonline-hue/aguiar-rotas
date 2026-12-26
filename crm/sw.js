@@ -1,4 +1,4 @@
-const C='aguiar-crm-v46';const ARQ=['./','index.html','app.js','manifest.webmanifest','logo.jpg','icon-192.png','icon-64.png','icon-180.png','icon-512.png','aguia.png','fundo-aguia.png','badge-96.png','pesquisa.json'];
+const C='aguiar-crm-v47';const ARQ=['./','index.html','app.js','manifest.webmanifest','logo.jpg','icon-192.png','icon-64.png','icon-180.png','icon-512.png','aguia.png','fundo-aguia.png','badge-96.png','pesquisa.json'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ARQ)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('aguiar-crm-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;

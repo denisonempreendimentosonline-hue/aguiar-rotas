@@ -56,3 +56,7 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 ## Só varejo (25/12)
 - O cartão do produto mostra um preço só ("Preço"), sem o quadro de atacado. O kit Paçoqueiro deixou de anunciar economia.
 - Catálogo em PDF: esgotado sai do catálogo. Para manter um que só espera reposição: `MANTER=9e930524 python3 tools/catalogo_pdf.py` (usado em 25/12 para a bolachinha 35g).
+
+## Link para pagar um pedido parado (28/12, falta ativar)
+
+`loja/?pagar=<codigo do pedido>` abre direto a tela de pagamento, sem a abertura da águia. É mandado pelo Atendimento do CRM. Ver "Etapa 2" em `docs/whatsapp-historico.md`.

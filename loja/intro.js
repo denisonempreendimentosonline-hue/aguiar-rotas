@@ -8,8 +8,8 @@
   const q=new URLSearchParams(location.search);
   const forcar=q.get('intro')==='1';
   // Aparece em toda entrada no site (pedido do Denison, 20/12), com carrinho cheio ou não.
-  // Só não aparece na volta do pagamento (?pg=), para não cobrir a tela de pagamento aprovado.
-  const pulaAuto=q.get('pg')||q.get('transaction_nsu');
+  // Só não aparece na volta do pagamento (?pg=) nem no link de pagar (?pagar=), para não cobrir a tela de pagamento aprovado.
+  const pulaAuto=q.get('pg')||q.get('pagar')||q.get('transaction_nsu');
 
   const css=`
 #intro{position:fixed;inset:0;z-index:100;background:radial-gradient(90% 80% at 50% 45%,#13348F 0%,#0A1F5E 45%,#030B26 100%);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;opacity:1;transition:opacity .7s ease}

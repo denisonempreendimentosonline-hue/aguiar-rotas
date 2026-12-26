@@ -1,8 +1,8 @@
-// Lista e cadastra na Meta os modelos (templates) do WhatsApp da Aguiar. Chamada pelo CRM: {criar?: true}.
+// Lista e cadastra na Meta os modelos (templates) do WhatsApp da Aguiar. Chamada pelo CRM: {criar?: true, botao_promo?: true}.
 // Separada da função whatsapp para mudar textos sem mexer no robô e no recebimento de mensagens.
 // Publicar com verify_jwt DESLIGADO: o login é conferido aqui dentro (Supabase Auth + tabela usuarios).
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { corpoModelo, MODELOS } from "./modelos.ts";
+import { corpoModelo, MODELOS, SAIR } from "./modelos.ts";
 
 const GRAPH = "https://graph.facebook.com/" + (Deno.env.get("WHATSAPP_GRAPH_VERSION") || "v23.0");
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -41,14 +41,14 @@ Deno.serve(async (req) => {
     const { data: seg } = await sb.rpc("whatsapp_segredos");
     const token = Deno.env.get("WHATSAPP_TOKEN") || seg?.token, waba = Deno.env.get("WHATSAPP_WABA_ID") || seg?.waba_id;
     if (!token || !waba) return json({ erro: "Falta salvar o token ou o ID da conta do WhatsApp Business (WABA)." }, 400);
-    const graph = async (q: string, b?: unknown) => {
-      const r = await fetch(`${GRAPH}/${waba}/message_templates${q}`, {
+    const graph = async (q: string, b?: unknown, id?: string) => {
+      const r = await fetch(id ? `${GRAPH}/${id}` : `${GRAPH}/${waba}/message_templates${q}`, {
         method: b ? "POST" : "GET", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
         body: b ? JSON.stringify(b) : undefined,
       });
       return { ok: r.ok, j: await r.json().catch(() => ({})) };
     };
-    const lista = () => graph("?fields=name,status,category,language,components,rejected_reason&limit=200");
+    const lista = () => graph("?fields=id,name,status,category,language,components,rejected_reason&limit=200");
     let l = await lista();
     if (!l.ok) return json({ erro: erroMeta(l.j) }, 400);
     const nomes = () => new Set((l.j.data || []).filter((t: any) => t.language === "pt_BR").map((t: any) => t.name));
@@ -65,9 +65,22 @@ Deno.serve(async (req) => {
       if (nova.ok) l = nova;
     }
     const parte = (t: any, tipo: string) => (t.components || []).find((x: any) => x.type === tipo);
+    // Põe o botão "Não quero promoção" nas promoções já aprovadas. O texto não muda; a Meta analisa de novo.
+    const semBotao = () => (l.j.data || []).filter((t: any) => t.language === "pt_BR" && t.status === "APPROVED"
+      && MODELOS.some((m) => m.nome === t.name && m.cat === "MARKETING")
+      && !(parte(t, "BUTTONS")?.buttons || []).some((b: any) => b.text === SAIR.text));
+    if (body.botao_promo) {
+      for (const t of semBotao()) {
+        const { components } = corpoModelo(MODELOS.find((m) => m.nome === t.name)!);
+        const k = await graph("", { components }, t.id);
+        if (!k.ok) erros.push({ nome: t.name, erro: erroMeta(k.j) });
+      }
+      const nova = await lista();
+      if (nova.ok) l = nova;
+    }
     const tem = nomes();
     return json({
-      ok: true, erros, faltam: MODELOS.filter((m) => !tem.has(m.nome)).map((m) => m.nome),
+      ok: true, erros, sem_botao: semBotao().length, faltam: MODELOS.filter((m) => !tem.has(m.nome)).map((m) => m.nome),
       modelos: (l.j.data || []).map((t: any) => ({
         nome: t.name, idioma: t.language, status: t.status, categoria: t.category, motivo: t.rejected_reason || "",
         texto: parte(t, "BODY")?.text || "", botoes: (parte(t, "BUTTONS")?.buttons || []).map((b: any) => b.text),

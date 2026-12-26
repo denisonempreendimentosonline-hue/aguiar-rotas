@@ -28,7 +28,7 @@ const hdr = () => ({ "Content-Type": "application/json", ...(KEY ? { "X-Api-Key"
 async function pedidoPor(codigo: string) {
   if (!codigo || codigo.length < 16) return null;
   const { data } = await sb.from("crm_pedidos")
-    .select("id,codigo,numero,total,pag_status,pag_metodo,pag_ref,contato,obs,crm_pedido_itens(descricao,qtd,preco)")
+    .select("id,codigo,numero,total,pag_status,pag_metodo,pag_ref,criado_em,contato,obs,crm_pedido_itens(descricao,qtd,preco)")
     .eq("codigo", codigo).eq("origem", "site").maybeSingle();
   return data;
 }
@@ -43,8 +43,11 @@ function valores(total: number) {
 
 async function criarLink(p: any) {
   const v = valores(+p.total);
-  if (p.pag_ref && String(p.pag_ref).startsWith("link:")) {
-    return { url: String(p.pag_ref).slice(5), total: v.t / 100, total_cartao: v.cartao / 100 };
+  // O link vence em 3 dias. Guardado como "link:<quando>|<url>" (sem data nos antigos: vale a data do pedido).
+  // Com mais de 2 dias e meio, cria outro: quem volta depois não cai em link vencido (28/12).
+  const g = String(p.pag_ref || "").match(/^link:(?:(\d+)\|)?(.+)$/);
+  if (g && Date.now() - (+g[1] || Date.parse(p.criado_em)) < 2.5 * 864e5) {
+    return { url: g[2], total: v.t / 100, total_cartao: v.cartao / 100 };
   }
   const items = (p.crm_pedido_itens || []).map((i: any) => ({
     description: String(i.descricao || "Produto").slice(0, 120),
@@ -72,7 +75,7 @@ async function criarLink(p: any) {
   const r = await fetch(API + "/links", { method: "POST", headers: hdr(), body: JSON.stringify(body) });
   const j = await r.json().catch(() => null);
   if (!r.ok || !j?.url) { console.error("links", r.status, JSON.stringify(j)); throw new Error("link"); }
-  await sb.from("crm_pedidos").update({ pag_ref: "link:" + j.url }).eq("id", p.id).neq("pag_status", "pago");
+  await sb.from("crm_pedidos").update({ pag_ref: `link:${Date.now()}|${j.url}` }).eq("id", p.id).neq("pag_status", "pago");
   return { url: j.url, total: v.t / 100, total_cartao: v.cartao / 100 };
 }
 

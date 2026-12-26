@@ -2,7 +2,8 @@
 // UTILITY: assunto que o cliente já tem com a Aguiar (pedido, entrega, conta). MARKETING: convite para comprar.
 // A Meta confere a categoria e pode trocar UTILITY por MARKETING (mais caro): o CRM mostra a que valeu.
 // Regras da Meta: o texto não pode começar nem terminar com variável, e toda variável precisa de exemplo.
-// Modelo já criado na Meta não muda por aqui: para trocar o texto, crie outro nome.
+// Modelo já criado na Meta não muda sozinho: para trocar o texto, crie outro nome. Exceção (28/12): o botão
+// "Não quero promoção" entra nas promoções já criadas pela ação {botao_promo: true}, e a Meta analisa de novo.
 export type Modelo = { nome: string; cat: "UTILITY" | "MARKETING"; texto: string; ex: string[]; link?: "site" | "catalogo" };
 const LINKS = {
   site: { type: "URL", text: "Ver o site", url: "https://aguiardistribuicao.com.br/loja/" },
@@ -29,10 +30,11 @@ export const MODELOS: Modelo[] = [
   { nome: "aguiar_voltou_estoque", cat: "MARKETING", link: "site", ex: ["Maria", "Bolachinha de goma Rio Real 35g"], texto: "Olá, {{1}}! O produto {{2}} voltou ao estoque da Aguiar Representações. Garanta o seu no nosso site, ou responda esta mensagem se tiver alguma dúvida." },
   { nome: "aguiar_saudade", cat: "MARKETING", link: "site", ex: ["Maria"], texto: "Olá, {{1}}! Aqui é da Aguiar Representações. Faz um tempinho que você não compra com a gente e queremos continuar atendendo o seu comércio. Tem algo que podemos melhorar? Responda esta mensagem, ou veja as opções no nosso site." },
 ];
+export const SAIR = { type: "QUICK_REPLY", text: "Não quero promoção" };
 export const corpoModelo = (m: Modelo) => ({
   name: m.nome, language: "pt_BR", category: m.cat,
   components: [
     { type: "BODY", text: m.texto, example: { body_text: [m.ex] } },
-    ...(m.link ? [{ type: "BUTTONS", buttons: [LINKS[m.link]] }] : []),
+    ...(m.link ? [{ type: "BUTTONS", buttons: [LINKS[m.link], ...(m.cat === "MARKETING" ? [SAIR] : [])] }] : []),
   ],
 });
