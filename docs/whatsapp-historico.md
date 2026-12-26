@@ -100,3 +100,14 @@ Pedido do Denison, com vídeo: embaixo das conversas ficava "muita informação 
 - Engrenagem `#waCfgBt` ao lado de "Quadro do funil" abre `#waPag2` (`waCfgTela`), com abas (`WA_CFA`, `waCfgMostra`): Avisos no celular, Robô, Mensagens prontas, Custo, Catálogo e Conexão. Cada parte leva `data-cs="<aba>"`.
 - "Voltar às conversas", tocar em Atendimento no menu ou abrir uma conversa sai da tela.
 - A explicação "O quadro anda sozinho" aparece só no Quadro do funil.
+
+## Estrutura igual à do WhatsApp (26/12): EM TESTE, só na branch `claude/great-davinci-c5blx6`
+
+Pedido do Denison: quem usa o WhatsApp tem que se identificar com a tela, principalmente no celular, e achar fácil as nossas ferramentas. Foram mandados três modelos; **falta ele escolher para publicar** (aí sim subir o cache do `sw.js` e a versão no CLAUDE.md).
+
+- O Atendimento ocupa a tela toda (`body.wz-on`). No celular o menu do CRM vira o ☰.
+- **Barra de ferramentas** `#waNav`: Conversas, Para chamar, Agendadas, Funil e Ajustes, com contadores. Embaixo no celular, na lateral no computador.
+- **Lista:** filtro novo "Tudo" (o inicial) antes de Pendentes, Em atendimento e Concluídos; a pesquisa procura em todas.
+- **Conversa:** tocar no nome abre "Dados do contato" (`waDados`); ✓ conclui; ⋮ tem o resto; **+** abre o clipe (`waClipe`); ⚡ ou "/" abre as respostas prontas; microfone vira enviar ao digitar. Foto aparece dentro da conversa, áudio toca ali. *negrito* e _itálico_ aparecem formatados.
+- O botão voltar do celular volta para a lista. `waAltura` desconta o teclado.
+- Cores só nas variáveis `--w*` do `crm/index.html`: padrão (WhatsApp escuro), `body.wz-claro` e `body.wz-aguiar`. Apagar as que ele não escolher.

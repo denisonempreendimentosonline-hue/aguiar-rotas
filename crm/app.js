@@ -189,6 +189,7 @@ const TIT={atend:'Atendimento',painel:'Visão geral',clientes:'Carteira de clien
 const DESC={dez:'O que foi lançado antes de o sistema começar para valer. Fica guardado para consulta.',atend:'Conversas do WhatsApp da Aguiar: responda os clientes direto daqui. Pedidos continuam pelo site.',compras:'Mercadoria que chegou dos fornecedores: estoque, custo e impostos de cada nota.',painel:'Como estão as vendas, a meta do mês e o dinheiro. Escolha o período e baixe o relatório.',clientes:'Comércios que já compram da Aguiar. Mesma lista do app Rota.',funil:'Comércios que ainda não compram: oportunidades de novos clientes.',dist:'Fornecedores de quem a Aguiar compra, e novas marcas para representar.',pedidos:'Todas as vendas: as registradas no app Rota, as digitadas aqui e, depois, as do site.',produtos:'Catálogo da Aguiar. É daqui que o site vai puxar os produtos.',fin:'Onde está o dinheiro, o que entra e sai nas próximas semanas, despesas.',cobr:'Clientes que estão devendo: quem cobrar, quanto e há quanto tempo.',tarefas:'Lembretes do Aguiar: visitas, ligações, amostras, retornos.'};
 function irPara(v){view=v;WA.cfgOn=false;try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}render();window.scrollTo(0,0)}
 function render(){
+  document.body.classList.toggle('wz-on',view==='atend');waAltura();
   $('pgTit').textContent=TIT[view]||'';$('pgDesc').textContent=DESC[view]||'';
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===view)));
   VIEWS.forEach(v=>$('v-'+v).hidden=v!==view);
@@ -1429,7 +1430,7 @@ const waModBal=(m,vs)=>`<div class="wm-b">${waModHtml(m,vs)}${(m.botoes||[]).map
 const waAbas=(l,k)=>`<div class="wm-abas" role="group" aria-label="Tipo de mensagem">${Object.entries(WA_GRP).map(([c,g])=>`<button type="button" class="wm-aba${c==='UTILITY'?'':' wm-pr'}" data-wk="${c}" aria-pressed="${c===k}"><span><i class="ti ${g.i}" aria-hidden="true"></i>${g.t} <small>(${l.filter(m=>waCat(m)===c).length})</small></span><b>${waCent(c)}</b><small>por mensagem</small></button>`).join('')}</div><p class="note wm-d">${WA_GRP[k].d}</p>`;
 const waModNome=n=>(WA_MODT[n]||[n])[0];
 const waGasto=()=>{const u=WA.uso||{},t=u.modelo||0,ut=u.util||0;return ut*WA_PRECO.UTILITY+(t-ut)*WA_PRECO.MARKETING};
-let WA={ok:null,conv:[],msgs:[],ag:[],notas:[],mais:null,vend:null,cham:[],chAba:'',sel:null,filtro:'atend',busca:'',st:null,cfg:{},carregando:false,mob:'lista',modo:(()=>{try{return localStorage.getItem('aguiar-wamodo')||'lista'}catch(e){return'lista'}})()},waTimer=null;
+let WA={ok:null,conv:[],msgs:[],ag:[],notas:[],mais:null,vend:null,cham:[],chAba:'',sel:null,filtro:'tudo',busca:'',st:null,cfg:{},carregando:false,mob:'lista',modo:(()=>{try{return localStorage.getItem('aguiar-wamodo')||'lista'}catch(e){return'lista'}})()},waTimer=null;
 const waCfg=()=>({pagos:WA.cfg.pagos||{},robo:WA.cfg.robo||{},numero:WA.cfg.numero||'',respostas:(WA.cfg.respostas&&WA.cfg.respostas.length)?WA.cfg.respostas:WA_RESP});
 const waTel=t=>{const d=tel(t);if(d.length>=12&&d.startsWith('55')){const n=d.slice(4);return'('+d.slice(2,4)+') '+(n.length===9?n.slice(0,5)+'-'+n.slice(5):n.slice(0,4)+'-'+n.slice(4))}return d};
 const waJanela=c=>c&&c.ultima_entrada_em?(Date.now()-Date.parse(c.ultima_entrada_em))<864e5:false;
@@ -1440,7 +1441,7 @@ function waDemo(){const m=n=>new Date(Date.now()-n*6e4).toISOString();const c3=S
   const conv=[{id:'w1',telefone:'5579999100003',nome:'Zé do Mercadinho',cliente_id:c3.id,status:'aberta',ultima_msg:'Tem bolachinha Rio Real 35g pra amanhã?',ultima_em:m(4),ultima_entrada_em:m(4),nao_lidas:2},
    {id:'w2',telefone:'5579988776655',nome:'Padaria Nova Esperança',status:'aberta',ultima_msg:'Vocês entregam no Santa Maria?',ultima_em:m(52),ultima_entrada_em:m(52),nao_lidas:1},
    {id:'w3',telefone:'5579999100007',nome:'Dona Cida',cliente_id:c7.id,status:'resolvida',ultima_msg:'Obrigado pela preferência! Qualquer dúvida é só chamar.',ultima_em:m(60*30),ultima_entrada_em:m(60*31),nao_lidas:0},
-   {id:'w4',telefone:'5579988112233',nome:'Mercearia São José',status:'aberta',ultima_msg:'Fiz o pedido no site agora, chega quinta?',ultima_em:m(130),ultima_entrada_em:m(140),nao_lidas:0,etiquetas:['kb:pedido:'+m(125)]},
+   {id:'w4',telefone:'5579988112233',nome:'Mercearia São José',status:'aberta',ultima_msg:'Fiz o pedido no site agora, chega quinta?',ultima_em:m(130),ultima_entrada_em:m(130),nao_lidas:0,etiquetas:['kb:pedido:'+m(125)]},
    {id:'w5',telefone:'5579977445566',nome:'Bar do Tonho',status:'aberta',ultima_msg:'Pix feito ✅',ultima_em:m(60*5),ultima_entrada_em:m(60*5),nao_lidas:1,etiquetas:['kb:pago:'+m(60*4)]},
    {id:'w6',telefone:'5579991234567',nome:'Mercadinho Bom Jesus',status:'aberta',ultima_msg:'Robô: chamou atendente',ultima_em:m(2),ultima_entrada_em:m(3),nao_lidas:2,etiquetas:['robo:atendente:'+m(2)]}];
   const msgs={w1:[{id:'a1',direcao:'in',texto:'Bom dia! Aqui é o Zé',em:m(9),status:'recebida'},{id:'a2',direcao:'out',texto:'Olá! Aqui é da Aguiar Representações. Como posso ajudar?',em:m(8),status:'lida',enviado_por:'vlamir'},{id:'a3',direcao:'in',texto:'Tem bolachinha Rio Real 35g pra amanhã?',em:m(4),status:'recebida'},{id:'a4',direcao:'in',tipo:'image',texto:'foto da prateleira',midia:{id:'x'},em:m(4),status:'recebida'}],
@@ -1516,14 +1517,37 @@ async function waMover(c,e){const iso=new Date().toISOString(),tag='kb:'+e+':'+i
   try{await sql(`update wa_conversas set etiquetas=${L('{'+et.map(x=>'"'+x.replace(/"/g,'')+'"').join(',')+'}')}::text[], status=${L(st)} where id=${L(c.id)}`);toast('Movido para "'+waKbN(e)[1]+'".')}catch(e2){toast(errMsg(e2),6000)}}
 function waCor(n){let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))%360;return`hsl(${h} 55% 42%)`}
 const waAv=(n,cls)=>`<span class="av ${cls||''}" style="background:${waCor(n)}">${esc(String(n).replace(/[^\p{L}\p{N} ]/gu,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'?')}</span>`;
-function waResumo(){const ab=WA.conv.filter(c=>c.status!=='resolvida');const n=k=>WA.conv.filter(c=>waEtapa(c).e===k).length;
-  const it=(i,v,l,cor,f)=>`<button class="wa-k" data-f="${f}" style="--c:${cor}"><i class="ti ${i}" aria-hidden="true"></i><b>${v}</b><span>${l}</span></button>`;
-  return`<div class="wa-top"><img src="aguia.png" alt="" class="wa-top-ag" onerror="this.remove()"><div class="wa-top-t"><b>Atendimento Aguiar</b><span>WhatsApp oficial · ${esc(waTel(waCfg().numero)||'número da Aguiar')}</span></div>
-    <div class="wa-ks">${it('ti-messages',WA.conv.filter(c=>waFilOk(c,'atend')).length,'em atendimento','#3D8BFF','atend')}${it('ti-bell-ringing',WA.conv.filter(waPend).length,'pendentes','#F5C451','pend')}${it('ti-circle-check',WA.conv.filter(c=>waFilOk(c,'conc')).length,'concluídos','#3DDC97','conc')}${it('ti-receipt',n('pedido')+n('pago')+n('rota'),'com pedido','#B98CFF','quadro')}</div></div>`}
+// ===== Estrutura igual à do WhatsApp (26/12): tela cheia, barra de ferramentas (embaixo no celular, na lateral no computador),
+// lista, conversa com clipe, ⚡ respostas prontas e microfone. Tudo que é ferramenta nossa fica na barra, no clipe ou nos ⋮. =====
+const waTira=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const waCelu=()=>innerWidth<=900;
+// Altura da tela descontando o teclado do celular
+function waAltura(){const v=window.visualViewport,r=document.documentElement;if(!v||v.scale>1.05)return;r.style.setProperty('--wh',v.height+'px');if(view==='atend'&&waCelu()&&scrollY)scrollTo(0,0)}
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{const m=$('waMsgs'),fim=m&&m.scrollHeight-m.scrollTop-m.clientHeight<120;waAltura();if(fim)m.scrollTop=m.scrollHeight});
+function waNav(){const nv=$('waNav');if(!nv)return;const ag=WA.ag.filter(a=>a.status!=='cancelada').length,fa=WA.ag.some(a=>a.status==='falhou'),pe=WA.conv.filter(waPend).length;
+  let ch=0;if(WA.vend){const l=waChLista();ch=l.pedido.length+l.repor.length+l.rota.length}
+  const at=WA.cfgOn?'cfg':WA.modo==='quadro'?'quadro':'lista',it=[['lista','ti-message-circle','Conversas',pe,'v'],...(WA.vend?[['chamar','ti-phone-outgoing','Para chamar',ch,'']]:[]),...(WA.mais?[['agenda','ti-calendar-clock','Agendadas',ag,fa?'r':'']]:[]),['quadro','ti-layout-kanban','Funil',0,''],['cfg','ti-settings','Ajustes',0,'']];
+  const foco=nv.contains(document.activeElement)&&document.activeElement.dataset.n;
+  nv.innerHTML=it.map(([k,i,t,n,c])=>`<button type="button" data-n="${k}"${k===at?' aria-current="page"':''}><span class="wz-ni"><i class="ti ${i}" aria-hidden="true"></i>${n?`<em class="${c}">${n>99?'99+':n}</em>`:''}</span>${t}</button>`).join('');
+  nv.querySelectorAll('button').forEach(b=>b.onclick=()=>({lista:()=>{if(WA.cfgOn)waCfgTela(false);waModo('lista')},chamar:()=>waChamar(),agenda:waAgLista,quadro:()=>{if(WA.cfgOn)waCfgTela(false);waModo('quadro')},cfg:()=>waCfgTela(true)})[b.dataset.n]());
+  if(foco){const b=nv.querySelector(`[data-n="${foco}"]`);if(b)b.focus()}}
+// Menu ⋮ : itens [ícone, texto, função]; null vira uma linha
+function waMenu(bt,itens){const velho=document.querySelector('.wz-menu');if(velho){velho.fecha();if(velho.bt===bt)return}
+  const m=document.createElement('div'),l=itens.filter((x,i)=>x||itens[i-1]);m.className='wz-menu';m.setAttribute('role','menu');m.bt=bt;
+  m.innerHTML=l.map((x,i)=>x?`<button type="button" role="menuitem" data-i="${i}"><i class="ti ${x[0]}" aria-hidden="true"></i>${esc(x[1])}</button>`:'<hr>').join('');
+  $('v-atend').append(m);const r=bt.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;
+  m.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2>innerWidth/2?r.right-w:r.left))+'px';m.style.top=Math.max(8,Math.min(innerHeight-h-8,r.bottom+4))+'px';
+  const fora=e=>{if(!m.contains(e.target)&&!bt.contains(e.target))m.fecha()},tecla=e=>{const bs=[...m.querySelectorAll('button')],k=bs.indexOf(document.activeElement);
+    if(e.key==='Escape'){m.fecha();bt.focus()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();bs[(k+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length].focus()}};
+  m.fecha=()=>{m.remove();document.removeEventListener('pointerdown',fora,true);document.removeEventListener('keydown',tecla,true)};
+  document.addEventListener('pointerdown',fora,true);document.addEventListener('keydown',tecla,true);
+  m.querySelectorAll('button').forEach(b=>b.onclick=()=>{m.fecha();l[+b.dataset.i][2]()});m.querySelector('button').focus({preventScroll:true})}
+// ☰ no celular: as outras partes do CRM (o menu de cima se esconde nesta aba)
+function waSecoesCrm(bt){waMenu(bt,[...document.querySelectorAll('.tabs [data-v]')].filter(b=>b.dataset.v!=='atend'&&!b.hidden).map(b=>[[...b.querySelector('i').classList].find(x=>x.startsWith('ti-')),b.textContent.trim(),()=>irPara(b.dataset.v)]))}
 function waQuadro(){const box=$('waQuadro');if(!box)return;const q=String(WA.busca||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   let l=WA.conv.slice();if(q)l=l.filter(c=>(waNome(c)+' '+c.telefone).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q));
   const lim=Date.now()-7*864e5;
-  box.innerHTML=WA_KB.map(([k,nome,ic,cor])=>{let cs=l.map(c=>({c,et:waEtapa(c)})).filter(x=>x.et.e===k);
+  const rol=box.scrollLeft;box.innerHTML=WA_KB.map(([k,nome,ic,cor])=>{let cs=l.map(c=>({c,et:waEtapa(c)})).filter(x=>x.et.e===k);
     let velhos=0;if(k==='fim'){const n0=cs.length;cs=cs.filter(x=>Date.parse(x.c.ultima_em||0)>=lim);velhos=n0-cs.length}
     cs.sort((a,b)=>waPend(b.c)-waPend(a.c)||(b.c.nao_lidas>0)-(a.c.nao_lidas>0)||String(b.c.ultima_em).localeCompare(String(a.c.ultima_em)));
     return`<section class="kb-col" data-k="${k}" style="--c:${cor}"><header><i class="ti ${ic}" aria-hidden="true"></i><b>${nome}</b><em>${cs.length}</em></header><div class="kb-cards">${cs.map(({c,et})=>{const n=waNome(c),p=et.p;
@@ -1534,30 +1558,26 @@ function waQuadro(){const box=$('waQuadro');if(!box)return;const q=String(WA.bus
         <div class="kb-f"><small>${et.manual?'<i class="ti ti-hand-finger" aria-hidden="true"></i> movido à mão':'<i class="ti ti-bolt" aria-hidden="true"></i> automático'}</small>
         <select class="kb-sel" data-mv="${esc(c.id)}" aria-label="Mover para">${WA_KB.map(([v,t])=>`<option value="${v}"${v===k?' selected':''}>${v===k?'Mover…':t}</option>`).join('')}</select></div></article>`}).join('')||'<div class="kb-vazio">Nada aqui</div>'}
       ${velhos?`<div class="kb-vazio">+ ${velhos} mais antigas (veja em Conversas › Concluídos)</div>`:''}</div></section>`}).join('');
-  box.querySelectorAll('.kb-card').forEach(a=>{const abre=ev=>{if(ev.target.closest('select'))return;WA.modo='lista';try{localStorage.setItem('aguiar-wamodo','lista')}catch(e){}waRender();waAbrir(a.dataset.c)};
+  box.scrollLeft=rol;box.querySelectorAll('.kb-card').forEach(a=>{const abre=ev=>{if(ev.target.closest('select'))return;WA.modo='lista';try{localStorage.setItem('aguiar-wamodo','lista')}catch(e){}waRender();waAbrir(a.dataset.c)};
     a.onclick=abre;a.onkeydown=ev=>{if(ev.key==='Enter')abre(ev)};
     a.ondragstart=ev=>{ev.dataTransfer.setData('text/plain',a.dataset.c);a.classList.add('arr')};a.ondragend=()=>a.classList.remove('arr')});
   box.querySelectorAll('[data-mv]').forEach(sel=>sel.onchange=()=>{const c=WA.conv.find(x=>x.id===sel.dataset.mv);if(c&&sel.value!==waEtapa(c).e)waMover(c,sel.value)});
   box.querySelectorAll('.kb-col').forEach(col=>{col.ondragover=ev=>{ev.preventDefault();col.classList.add('sobre')};col.ondragleave=()=>col.classList.remove('sobre');
     col.ondrop=ev=>{ev.preventDefault();col.classList.remove('sobre');const c=WA.conv.find(x=>x.id===ev.dataTransfer.getData('text/plain'));if(c&&waEtapa(c).e!==col.dataset.k)waMover(c,col.dataset.k)}});
 }
-function waRender(){const g=$('waAgs');if(g){const n=WA.ag.filter(a=>a.status!=='cancelada').length,f=WA.ag.filter(a=>a.status==='falhou').length;g.hidden=!WA.mais;g.innerHTML=`<i class="ti ti-calendar-clock" aria-hidden="true"></i>Agendadas${n?` (${n})`:''}`;g.style.borderColor=f?'var(--bad)':''}
-  const ch=$('waChs');if(ch){ch.hidden=!WA.vend;if(WA.vend){const l=waChLista(),n=l.pedido.length+l.repor.length+l.rota.length;ch.innerHTML=`<i class="ti ti-phone-outgoing" aria-hidden="true"></i>Para chamar${n?` (${n})`:''}`;ch.style.borderColor=l.pedido.length?'var(--gold,#E8AF3D)':''}}
-  const t=$('waTopo');if(t){t.innerHTML=waResumo();t.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(b.dataset.f==='quadro'){waModo('quadro');return}WA.filtro=b.dataset.f;waModo('lista')})}
-  const ql=$('waModoL');if(ql)ql.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===WA.modo)));
-  const w=$('v-atend')&&$('v-atend').querySelector('.wa'),qd=$('waQuadro');if(w)w.hidden=WA.modo!=='lista';if(qd)qd.hidden=WA.modo!=='quadro';const dc=$('v-atend')&&$('v-atend').querySelector('.wa-dica');if(dc)dc.hidden=WA.modo!=='quadro';
+function waRender(){waNav();const w=$('v-atend')&&$('v-atend').querySelector('.wa'),qd=$('waQd');if(w)w.hidden=WA.modo!=='lista';if(qd)qd.hidden=WA.modo!=='quadro';
   if(WA.modo==='quadro')waQuadro();else{waFilChips();waLista()}}
 function waModo(m){WA.modo=m;try{localStorage.setItem('aguiar-wamodo',m)}catch(e){}waRender()}
-// Três listas, sem repetir: Em atendimento (já respondemos), Pendentes (cliente esperando ou não lida), Concluídos.
-const WA_FIL=[['atend','Em atendimento'],['pend','Pendentes'],['conc','Concluídos']];
+// "Tudo" como no WhatsApp, e três listas sem repetir: Pendentes (cliente esperando ou não lida), Em atendimento (já respondemos), Concluídos.
+const WA_FIL=[['tudo','Tudo'],['pend','Pendentes'],['atend','Em atendimento'],['conc','Concluídos']];
 const waLemb=c=>!!c.lembrar_em&&Date.parse(c.lembrar_em)<=Date.now();
 const waPend=c=>waLemb(c)||(c.status!=='resolvida'&&(waEspera(c)||c.nao_lidas>0));
-function waFilOk(c,f){return f==='conc'?c.status==='resolvida'&&!waPend(c):f==='pend'?waPend(c):c.status!=='resolvida'&&!waPend(c)}
-function waFilChips(){const el=$('waFil');if(!el)return;el.outerHTML=`<div class="chips" id="waFil">${WA_FIL.map(([v,l])=>{const n=WA.conv.filter(c=>waFilOk(c,v)).length;return`<button class="chip" data-v="${v}" aria-pressed="${v===WA.filtro}">${l}${n?` <b class="cn${v==='pend'?' hot':''}">${n}</b>`:''}</button>`}).join('')}</div>`;
-  onChips('waFil',v=>{WA.filtro=v;waFilChips();waLista()})}
+function waFilOk(c,f){return f==='tudo'?true:f==='conc'?c.status==='resolvida'&&!waPend(c):f==='pend'?waPend(c):c.status!=='resolvida'&&!waPend(c)}
+function waFilChips(){const el=$('waFil');if(!el)return;const rol=el.scrollLeft;el.outerHTML=`<div class="chips" id="waFil">${WA_FIL.map(([v,l])=>{const n=WA.conv.filter(c=>waFilOk(c,v)).length;return`<button class="chip" data-v="${v}" aria-pressed="${v===WA.filtro}">${l}${n&&v!=='tudo'?` <b class="cn${v==='pend'?' hot':''}">${n}</b>`:''}</button>`}).join('')}</div>`;
+  $('waFil').scrollLeft=rol;onChips('waFil',v=>{WA.filtro=v;waFilChips();waLista()})}
 // Configurações em tela própria (26/12, pedido do Denison): embaixo das conversas atrapalhava. Cada assunto em uma aba.
 const WA_CFA=[['avisos','Avisos no celular','ti-bell'],['robo','Robô','ti-robot'],['prontas','Mensagens prontas','ti-message-2'],['custo','Custo','ti-coin'],['catalogo','Catálogo','ti-building-store'],['conexao','Conexão','ti-plug-connected']];
-function waCfgTela(on,aba){WA.cfgOn=on;if(aba)WA.cfgAba=aba;if(!$('waPag2'))return;$('waPag1').hidden=on;$('waPag2').hidden=!on;waCfgMostra();if(!on)waRender();scrollTo(0,0)}
+function waCfgTela(on,aba){WA.cfgOn=on;if(aba)WA.cfgAba=aba;if(!$('waPag2'))return;$('waPag1').hidden=on;$('waPag2').hidden=!on;waCfgMostra();if(!on)waRender();else waNav()}
 function waCfgMostra(){const t=$('waPag2');if(!t)return;if(!WA.cfgAba||!t.querySelector(`#waCfgAbas [data-v="${WA.cfgAba}"]`))WA.cfgAba=APP||DEMO?'avisos':'robo';
   t.querySelectorAll('[data-cs]').forEach(d=>d.hidden=d.dataset.cs!==WA.cfgAba);$('waCfgBox').hidden=['avisos','prontas'].includes(WA.cfgAba);
   t.querySelectorAll('#waCfgAbas .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===WA.cfgAba)))}
@@ -1567,35 +1587,48 @@ async function vAtend(){
   const ligado=WA.st&&WA.st.token&&WA.st.phone_id;
   el.innerHTML=`${WA.ok===false?`<div class="warn"><b>Falta ativar no banco.</b> A estrutura do atendimento (conversas e mensagens) ainda não foi criada no Supabase. Peça ao Claude para aplicar o arquivo <code>supabase/migrations/20261219_whatsapp.sql</code>. Para ver como fica, use "Ver com dados de exemplo" na tela de entrada.</div>`:''}
   ${WA.ok&&!ligado&&!DEMO?`<div class="warn"><b>WhatsApp ainda não ligado.</b> As conversas aparecem aqui assim que a conta da Meta for conectada. Toque em Configurações e depois em "Conexão".</div>`:''}
-  <div id="waPag1"${WA.cfgOn?' hidden':''}><div id="waTopo"></div>
-  <div class="row wa-bar">${chips('waModoL',[['lista','💬 Conversas'],['quadro','▦ Quadro do funil']],WA.modo)}<button class="btn sm" id="waCfgBt" aria-label="Configurações do atendimento" title="Avisos no celular, robô, mensagens prontas, custo, catálogo e conexão"><i class="ti ti-settings" aria-hidden="true"></i><span class="lb">Configurações</span></button><input id="waBusca" placeholder="Buscar nome ou número" value="${esc(WA.busca)}" style="flex:1;min-width:160px"><button class="btn sm pri" id="waNova" title="Começar conversa com um cliente"><i class="ti ti-plus" aria-hidden="true"></i>Nova conversa</button><button class="btn sm" id="waChs" hidden></button><button class="btn sm" id="waAgs" hidden></button></div>
+  <div class="wz"><nav class="wz-nav" id="waNav" aria-label="Ferramentas do atendimento"></nav><div class="wz-corpo">
+  <div id="waPag1"${WA.cfgOn?' hidden':''}>
   <div class="wa ${WA.mob==='chat'&&WA.sel?'chat':''}">
     <div class="wa-l">
+      <header class="wz-h"><button class="wz-ib wz-crm" type="button" aria-label="Outras partes do CRM" title="Outras partes do CRM"><i class="ti ti-menu-2" aria-hidden="true"></i></button><h2>Atendimento</h2><button class="wz-ib" id="waNova" type="button" aria-label="Nova conversa" title="Nova conversa"><i class="ti ti-message-plus" aria-hidden="true"></i></button><button class="wz-ib" id="waLMais" type="button" aria-label="Mais opções" title="Mais opções"><i class="ti ti-dots-vertical" aria-hidden="true"></i></button></header>
+      <div class="wz-bus"><i class="ti ti-search" aria-hidden="true"></i><input id="waBusca" type="search" placeholder="Pesquisar nome ou número" aria-label="Pesquisar nome ou número" value="${esc(WA.busca)}" autocomplete="off"></div>
       <div class="chips" id="waFil"></div>
       <div id="waLista" class="wa-lista"></div>
+      <button class="wz-fab" type="button" id="waFab" aria-label="Nova conversa"><i class="ti ti-message-plus" aria-hidden="true"></i></button>
     </div>
     <div class="wa-c" id="waChat"></div>
   </div>
-  <div id="waQuadro" class="kb" hidden></div>
-  <p class="note wa-dica" style="margin-top:8px"><i class="ti ti-bolt" aria-hidden="true"></i> O quadro anda sozinho: toda conversa em andamento fica em <b>Em atendimento</b> (as que esperam resposta com a etiqueta amarela <b>pendente</b>), e o pedido do cliente (site, Rota ou CRM) leva para <b>Fez o pedido</b>, <b>Pagou</b>, <b>Na rota</b> e <b>Concluídos</b>. Dá para arrastar (ou usar "Mover…") quando precisar ajustar à mão.</p></div>
-  <div id="waPag2"${WA.cfgOn?'':' hidden'}><div class="wa-cfh"><button class="btn sm" id="waCfgVolta" type="button"><i class="ti ti-arrow-left" aria-hidden="true"></i>Voltar às conversas</button><h2>Configurações do atendimento</h2></div>
+  <div id="waQd" class="wz-pg" hidden><header class="wz-h"><button class="wz-ib wz-crm" type="button" aria-label="Outras partes do CRM"><i class="ti ti-menu-2" aria-hidden="true"></i></button><h2>Funil</h2></header>
+    <div class="wz-bus"><i class="ti ti-search" aria-hidden="true"></i><input id="waBuscaQ" type="search" placeholder="Pesquisar nome ou número" aria-label="Pesquisar no funil" autocomplete="off"></div>
+    <div id="waQuadro" class="kb"></div>
+    <details class="wz-exp"><summary>Como o funil funciona</summary><p class="note">O quadro anda sozinho: toda conversa em andamento fica em <b>Em atendimento</b> (as que esperam resposta com a etiqueta amarela <b>pendente</b>), e o pedido do cliente (site, Rota ou CRM) leva para <b>Fez o pedido</b>, <b>Pagou</b>, <b>Na rota</b> e <b>Concluídos</b>. Dá para arrastar (ou usar "Mover…") quando precisar ajustar à mão.</p></details></div></div>
+  <div id="waPag2" class="wz-pg"${WA.cfgOn?'':' hidden'}><header class="wz-h"><button class="wz-ib" id="waCfgVolta" type="button" aria-label="Voltar às conversas"><i class="ti ti-arrow-left" aria-hidden="true"></i></button><h2>Ajustes</h2></header><div class="wz-rol">
     <div class="chips wa-cfa" id="waCfgAbas">${WA_CFA.filter(a=>a[0]!=='avisos'||APP||DEMO).map(([v,l,i])=>`<button class="chip" data-v="${v}" type="button"><i class="ti ${i}" aria-hidden="true"></i> ${l}</button>`).join('')}</div>
-    ${APP||DEMO?'<div id="waPushBox" data-cs="avisos"></div>':''}<div class="box" id="waRespBox" data-cs="prontas"></div><div class="box" id="waCfgBox"></div></div>`;
-  $('waCfgBt').onclick=()=>waCfgTela(true);$('waCfgVolta').onclick=()=>waCfgTela(false);onChips('waCfgAbas',v=>{WA.cfgAba=v;waCfgMostra()});
-  $('waBusca').oninput=e=>{WA.busca=e.target.value;WA.modo==='quadro'?waQuadro():waLista()};
-  onChips('waModoL',waModo);
-  $('waNova').onclick=waNova;$('waAgs').onclick=waAgLista;$('waChs').onclick=()=>waChamar();
+    ${APP||DEMO?'<div id="waPushBox" data-cs="avisos"></div>':''}<div class="box" id="waRespBox" data-cs="prontas"></div><div class="box" id="waCfgBox"></div></div></div>
+  </div></div>`;
+  $('waCfgVolta').onclick=()=>waCfgTela(false);onChips('waCfgAbas',v=>{WA.cfgAba=v;waCfgMostra()});
+  $('waBusca').oninput=e=>{WA.busca=e.target.value;$('waBuscaQ').value=WA.busca;waLista()};$('waBuscaQ').value=WA.busca;
+  $('waBuscaQ').oninput=e=>{WA.busca=e.target.value;$('waBusca').value=WA.busca;waQuadro()};
+  $('waNova').onclick=$('waFab').onclick=waNova;el.querySelectorAll('.wz-crm').forEach(b=>b.onclick=()=>waSecoesCrm(b));
+  $('waLMais').onclick=()=>waMenu($('waLMais'),[['ti-message-plus','Nova conversa',waNova],...(WA.vend?[['ti-phone-outgoing','Para chamar',()=>waChamar()]]:[]),...(WA.mais?[['ti-calendar-clock','Mensagens agendadas',waAgLista]]:[]),['ti-layout-kanban','Funil',()=>waModo('quadro')],null,['ti-message-2','Mensagens prontas',()=>waCfgTela(true,'prontas')],['ti-settings','Ajustes',()=>waCfgTela(true)]]);
   waRender();waChat();waBoxCfg();waBoxResp();waBoxPush();pushBadge();
   clearInterval(waTimer);
   if(WA.ok&&!DEMO)waTimer=setInterval(async()=>{if(view!=='atend'||document.hidden){if(view!=='atend')clearInterval(waTimer);return}
     if(WA.carregando)return;WA.carregando=true;try{await waCarregar();waRender();pushBadge();if(!waChatAtual()&&waMsgSig()!==WA.msgSig)waMsgs()}catch(e){}WA.carregando=false},8000);
 }
-function waLista(){const box=$('waLista');if(!box)return;const q=String(WA.busca||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  let l=WA.conv.filter(c=>waFilOk(c,WA.filtro));
-  if(q)l=l.filter(c=>(waNome(c)+' '+c.telefone).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q));
-  l=[...l].sort((a,b)=>waLemb(b)-waLemb(a)); // lembrete vencido vai para o topo
-  box.innerHTML=l.length?l.map(c=>{const n=waNome(c),k=waKbC(c);return`<button class="wa-it${c.id===WA.sel?' sel':''}${c.nao_lidas>0?' nl':''}" data-c="${esc(c.id)}">${waAv(n)}<span class="wa-tx"><b>${esc(n)}</b><span class="sub">${esc(c.ultima_msg||'')}</span><span class="wa-et" style="--c:${k[3]}"><i class="ti ${k[2]}" aria-hidden="true"></i>${k[1]}</span>${waRoboTag(c)}${c.lembrar_em?`<span class="wa-et" style="--c:${waLemb(c)?'#FF9F5A':'#93A3C4'}"><i class="ti ti-alarm" aria-hidden="true"></i>${waLemb(c)?'lembrete':'lembrar '+esc(waQuando(c.lembrar_em))}</span>`:''}${WA.ag.some(a=>a.conversa_id===c.id&&a.status==='falhou')?'<span class="wa-et" style="--c:#FF6B6B"><i class="ti ti-alert-triangle" aria-hidden="true"></i>agendada não saiu</span>':''}</span><span class="wa-mt"><small>${waHora(c.ultima_em)}</small>${c.nao_lidas>0?`<em>${c.nao_lidas}</em>`:waEspera(c)?'<i class="ti ti-clock-exclamation" style="color:var(--warn)" title="Pendente: cliente esperando resposta"></i>':''}</span></button>`}).join(''):`<div class="empty">${WA.conv.length?'Nenhuma conversa neste filtro.':'Nenhuma conversa ainda. Quando um cliente mandar mensagem para o WhatsApp da Aguiar, ela aparece aqui.'}</div>`;
-  box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>waAbrir(b.dataset.c));
+// Quem falou por último: "Você:" na frente quando a última foi nossa
+const waUlt=c=>{const t=String(c.ultima_msg||'').replace(/\s+/g,' ');return!waEspera(c)&&!waRobo(c)&&!/^Robô/.test(t)&&c.ultima_em&&!(c.ultima_entrada_em&&Date.parse(c.ultima_entrada_em)>=Date.parse(c.ultima_em)-1000)?'Você: '+t:t};
+const waHoraL=iso=>{if(!iso)return'';const d=new Date(iso),n=Math.round((new Date().setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/864e5);return n===1?'ontem':n>1&&n<7?['domingo','segunda','terça','quarta','quinta','sexta','sábado'][d.getDay()]:waHora(iso)};
+function waLista(){const box=$('waLista');if(!box)return;const q=waTira(WA.busca).trim();
+  // a pesquisa procura em tudo, como no WhatsApp
+  let l=q?WA.conv.filter(c=>waTira(waNome(c)+' '+(c.nome||'')+' '+c.telefone).includes(q)):WA.conv.filter(c=>waFilOk(c,WA.filtro));
+  l=[...l].sort((a,b)=>waLemb(b)-waLemb(a)||String(b.ultima_em||'').localeCompare(String(a.ultima_em||''))); // lembrete vencido vai para o topo
+  const et=(cor,i,t)=>`<span class="wa-et" style="--c:${cor}"><i class="ti ${i}" aria-hidden="true"></i>${t}</span>`,rol=box.scrollTop;
+  box.innerHTML=l.length?l.map(c=>{const n=waNome(c),k=waKbC(c),pe=waPend(c);
+    const ets=(waLemb(c)?et('#FF9F5A','ti-alarm','Lembrete'):c.lembrar_em?et('var(--mute)','ti-alarm',esc(waQuando(c.lembrar_em))):'')+(WA.ag.some(a=>a.conversa_id===c.id&&a.status==='falhou')?et('var(--bad)','ti-alert-triangle','Agendada não saiu'):'')+(waRobo(c)==='atendente'?et('#FF7A59','ti-hand-stop','Pediu atendente'):'')+(['atend','pend'].includes(k[0])?'':et(k[3],k[2],k[0]==='fim'?'Concluído':k[1]));
+    return`<button type="button" class="wa-it${c.id===WA.sel?' sel':''}${c.nao_lidas>0?' nl':''}" data-c="${esc(c.id)}">${waAv(n)}<span class="wa-tx"><span class="wa-l1"><b>${esc(n)}</b><small>${waHoraL(c.ultima_em)}</small></span><span class="wa-l2"><span class="sub">${esc(waUlt(c))}</span>${c.nao_lidas>0?`<em aria-label="${c.nao_lidas} não lidas">${c.nao_lidas}</em>`:pe&&waEspera(c)?'<i class="ti ti-clock-exclamation" title="Cliente esperando resposta"></i>':''}</span>${ets?`<span class="wa-ets">${ets}</span>`:''}</span></button>`}).join(''):`<div class="empty">${WA.conv.length?(q?'Nada encontrado. Para falar com alguém que ainda não tem conversa, toque em "Nova conversa".':'Nenhuma conversa aqui.'):'Nenhuma conversa ainda. Quando um cliente mandar mensagem para o WhatsApp da Aguiar, ela aparece aqui.'}</div>`;
+  box.scrollTop=rol;box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>waAbrir(b.dataset.c));
 }
 // ===== Avisos no celular (Web Push) e número no ícone do app =====
 const pushTem=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -1640,8 +1673,11 @@ async function waBoxPush(){const b=$('waPushBox');if(!b)return;
 // Tocar no aviso abre a conversa
 function pushAbre(id){if(!id)return;irPara('atend');const t=setInterval(()=>{if(WA.ok!==null&&$('waLista')){clearInterval(t);if(WA.conv.some(c=>c.id===id))waAbrir(id)}},300);setTimeout(()=>clearInterval(t),15000)}
 if(APP&&'serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.conv!==undefined)pushAbre(e.data.conv)});
-function waRolaChat(){if(innerWidth>900)return;const w=$('v-atend')&&$('v-atend').querySelector('.wa');if(!w)return;const t=document.querySelector('.top');const h=t&&getComputedStyle(t).position==='sticky'?t.getBoundingClientRect().height:0;scrollTo({top:Math.max(0,scrollY+w.getBoundingClientRect().top-h-6)})}
-async function waAbrir(id){if(WA.cfgOn)waCfgTela(false);WA.sel=id;WA.mob='chat';WA.msgs=[];$('v-atend').querySelector('.wa').classList.add('chat');waLista();waChat();waRolaChat();
+// No celular a conversa ocupa a tela toda, e o botão voltar do aparelho volta para a lista
+function waFecha(){WA.mob='lista';const w=$('v-atend').querySelector('.wa');if(w)w.classList.remove('chat')}
+addEventListener('popstate',()=>{if(WA.mob==='chat'&&view==='atend'&&waCelu())waFecha()});
+async function waAbrir(id){if(WA.cfgOn)waCfgTela(false);if(WA.modo!=='lista')waModo('lista');const w=$('v-atend').querySelector('.wa');if(waCelu()&&!w.classList.contains('chat')&&!(history.state||{}).waChat)try{history.pushState({waChat:1},'',location.href)}catch(e){}
+  WA.sel=id;WA.mob='chat';WA.msgs=[];w.classList.add('chat');waLista();waChat();
   try{await waCarregar();waRender();waChatAtual();waMsgs()}catch(e){toast(errMsg(e))}
   const c=WA.conv.find(x=>x.id===id);
   if(c&&c.nao_lidas>0){c.nao_lidas=0;waRender();if(DEMO)return;
@@ -1649,48 +1685,71 @@ async function waAbrir(id){if(WA.cfgOn)waCfgTela(false);WA.sel=id;WA.mob='chat';
 }
 // O chat aberto acompanha o banco: se o cliente escreve e a janela de 24 h abre (ou fecha), ou muda a situação ou o vínculo,
 // a caixa de resposta é redesenhada na hora, sem perder o que já estava digitado. Devolve true quando redesenhou.
-const waChatSig=c=>c?[c.id,waJanela(c),c.status,c.cliente_id,c.prospect_id,waKbC(c)[0],!!waCfg().pagos.ligado,c.lembrar_em,c.lembrar_nota,waLemb(c),WA.mais,!!c.sem_promo_em,(waParado(c)||{}).id].join('|'):'';
+const waPouco=c=>waJanela(c)&&864e5-(Date.now()-Date.parse(c.ultima_entrada_em))<4*36e5; // faltam menos de 4 h para fechar as 24 h
+const waChatSig=c=>c?[c.id,waJanela(c),c.status,c.cliente_id,c.prospect_id,waKbC(c)[0],!!waCfg().pagos.ligado,c.lembrar_em,c.lembrar_nota,waLemb(c),WA.mais,!!c.sem_promo_em,(waParado(c)||{}).id,waPouco(c)].join('|'):'';
 function waChatAtual(){const c=WA.conv.find(x=>x.id===WA.sel);if(!c||WA.enviando||!$('waChat'))return false;
   if(waChatSig(c)===WA.chatSig){const r=$('waRest');if(r)r.textContent=waResta(c);return false}
   const t=$('waTxt'),v=t?t.value:'',foco=t&&document.activeElement===t,a=t?t.selectionStart:0,b=t?t.selectionEnd:0;
-  waChat();const n=$('waTxt');if(n&&v){n.value=v;if(foco&&!n.disabled){n.focus();n.setSelectionRange(a,b)}}else if(n&&foco&&!n.disabled)n.focus();
+  waChat();const n=$('waTxt');if(n&&v){n.value=v;n.cresce();if(foco&&!n.disabled){n.focus();n.setSelectionRange(a,b)}}else if(n&&foco&&!n.disabled)n.focus();
   return true}
+// Clipe: tudo o que dá para mandar ou anotar nesta conversa. O 4º campo diz se só funciona dentro das 24 h.
+const waClipe=(c,jan)=>[['foto','ti-photo','Foto','#7F66FF',1],['camera','ti-camera','Câmera','#FF2E74',1],['doc','ti-file-text','Documento','#5F66CD',1],['cat','ti-building-store','Catálogo','#02A698',0],['prontas','ti-bolt','Respostas prontas','#FFBC38',1],...(waCfg().pagos.ligado?[['modelo','ti-speakerphone','Aviso ou promoção','#0795DC',0]]:[]),
+  ...(WA.mais?[['agendar','ti-calendar-clock','Agendar','#1FA855',0],['lembrar','ti-alarm','Lembrete','#FF8A3D',0],['nota','ti-note','Anotação','#C9A227',0]]:[]),...(jan&&waParado(c)?[['pagar','ti-link','Link de pagar','#009DE2',0]]:[])].filter(x=>(WA.mais||!['foto','camera','doc'].includes(x[0]))&&(x[0]!=='camera'||matchMedia('(pointer:coarse)').matches));
+const WA_EMO='😀 😁 😂 😊 😉 😍 🥰 😘 😎 🤔 😅 😢 😱 🙄 😴 🤝 👍 👎 👏 🙏 💪 👋 👌 ✌️ 🤞 ☝️ 👇 👉 ❤️ 💛 💚 💙 🔥 ⭐ ✨ 🎉 🎁 ✅ ❌ ⚠️ ❓ ❗ 📦 🚚 🛒 🏪 💰 💳 🧾 📅 ⏰ 📍 📞 📷 🍪 🍬 🍫 🥜 🍯 🦅'.split(' ');
+// O que se sabe do cliente desta conversa (cabeçalho e "Dados do contato")
+function waQuem(c){const cli=c.cliente_id&&cliPor(c.cliente_id),pro=c.prospect_id&&S.pro.find(p=>p.id===c.prospect_id);
+  return{cli,pro,deve:cli?S.fin.filter(f=>f.tipo==='receber'&&f.cliente_id===cli.id&&aberto(f)).reduce((s,f)=>s+(+f.valor||0),0):0}}
+const waAbreFicha=c=>{const{cli,pro}=waQuem(c);if(cli)fichaCliente(cli.id);else if(pro)dlgProspect(pro);else waVincular(c)};
+// Tocar no nome abre os dados do contato, como no WhatsApp
+function waDados(c){const{cli,pro,deve}=waQuem(c),p=waPedido(c),k=waKbC(c),n=waNome(c),fim=c.status==='resolvida';
+  const ac=(id,i,t)=>`<button type="button" data-dc="${id}"><i class="ti ${i}" aria-hidden="true"></i>${t}</button>`,li=(i,t,v)=>`<li><i class="ti ${i}" aria-hidden="true"></i><span>${t}</span><b>${v}</b></li>`;
+  abrirDlg(`${cab('Dados do contato')}<div class="in wz-dc"><div class="wz-dt">${waAv(n,'xl')}<h3>${esc(n)}</h3><div class="sub">${esc(waTel(c.telefone))}${c.nome&&c.nome!==n?' · no WhatsApp: '+esc(c.nome):''}</div></div>
+    <div class="wz-da">${cli||pro?ac('ficha','ti-id',cli?'Ficha':'Cadastro'):''}${ac('vinc','ti-link',cli||pro?'Trocar vínculo':'Vincular cliente')}${WA.mais?ac('agendar','ti-calendar-clock','Agendar')+ac('lembrar','ti-alarm','Lembrete')+ac('nota','ti-note','Anotação'):''}</div>
+    <ul class="wz-dl">${li('ti-progress','Situação',k[1])}${li('ti-user','Cadastro',cli?'Cliente'+(cli.bairro?' · '+esc(cli.bairro):''):pro?'Novo cadastro':'Não vinculado')}${p?li('ti-receipt','Pedido','#'+esc(p.numero)+' · '+brl(p.total)):''}${cli&&cli.ultVenda?li('ti-shopping-bag','Última compra',fd(cli.ultVenda)):''}${cli?li('ti-wallet','Em aberto',deve>0?`<span style="color:var(--bad)">${brl(deve)}</span>`:'nada'):''}${li('ti-clock','Resposta grátis',waJanela(c)?'por mais '+waResta(c):'fechada: passou de 24 h')}</ul>
+    <div class="wz-df">${WA.vend?ac('promo',c.sem_promo_em?'ti-speakerphone':'ti-ban',c.sem_promo_em?'Voltar a mandar promoções':'Parar de mandar promoções'):''}${ac('res',fim?'ti-arrow-back-up':'ti-circle-check',fim?'Reabrir atendimento':'Concluir atendimento')}</div></div>`);
+  $('dlg').querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>({ficha:()=>waAbreFicha(c),vinc:()=>waVincular(c),agendar:()=>waAgendar(c),lembrar:()=>waLembrar(c),nota:()=>waNotar(c),promo:()=>{fechar();waPromo(c)},res:()=>{fechar();waResolver(c)}})[b.dataset.dc]())}
 function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x.id===WA.sel);WA.chatSig=waChatSig(c);
-  if(!c){box.innerHTML=`<div class="wa-vazio"><img src="aguia.png" alt="" onerror="this.remove()"><b>Atendimento Aguiar</b><span>Representação que voa alto</span><p>Escolha uma conversa ao lado. As <b>pendentes</b> (o cliente está esperando resposta) aparecem com o reloginho amarelo.</p></div>`;return}
-  const cli=c.cliente_id&&cliPor(c.cliente_id),pro=c.prospect_id&&S.pro.find(p=>p.id===c.prospect_id),jan=waJanela(c),R=waCfg();
-  const deve=cli?S.fin.filter(f=>f.tipo==='receber'&&f.cliente_id===cli.id&&aberto(f)).reduce((s,f)=>s+(+f.valor||0),0):0;
-  const ek=waKbC(c);
-  box.innerHTML=`<div class="wa-h"><button class="btn sm wa-volta" id="waVolta" aria-label="Voltar para a lista"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
-    ${waAv(waNome(c),'lg')}<div class="wa-hi" style="flex:1"><b class="wa-hn">${esc(waNome(c))}</b> <span class="wa-et" style="--c:${ek[3]}"><i class="ti ${ek[2]}" aria-hidden="true"></i>${ek[1]}</span><div class="sub wa-ht">${esc(waTel(c.telefone))}${c.nome&&cli?' · perfil: '+esc(c.nome):''}</div>
-    <div class="wa-tags">${cli?`<span class="tag ok">Cliente${cli.bairro?' · '+esc(cli.bairro):''}</span>${cli.ultVenda?`<span class="tag">última compra ${fd(cli.ultVenda)}</span>`:''}${deve>0?`<span class="tag bad">em aberto ${brl(deve)}</span>`:''}`:pro?'<span class="tag g">Novo cadastro</span>':'<span class="tag">Não vinculado</span>'}${c.status==='resolvida'?'<span class="tag ok">concluído</span>':''}${c.sem_promo_em?'<span class="tag bad">não quer promoção</span>':''}</div></div>
-    <div class="row wa-hb" style="gap:6px;justify-content:flex-end">${cli?`<button class="btn sm" id="waFicha" title="Ficha do cliente" aria-label="Ficha do cliente"><i class="ti ti-id" aria-hidden="true"></i><span class="lb">Ficha</span><span class="lb-c">Ficha</span></button>`:pro?`<button class="btn sm" id="waFicha" title="Cadastro" aria-label="Cadastro"><i class="ti ti-id" aria-hidden="true"></i><span class="lb">Cadastro</span><span class="lb-c">Cadastro</span></button>`:''}
-    <button class="btn sm" id="waVinc" title="${cli||pro?'Trocar vínculo':'Vincular a um cliente ou cadastrar'}" aria-label="${cli||pro?'Trocar vínculo':'Vincular'}"><i class="ti ti-link" aria-hidden="true"></i><span class="lb">${cli||pro?'Trocar vínculo':'Vincular'}</span><span class="lb-c">${cli||pro?'Vínculo':'Vincular'}</span></button>
-    <button class="btn sm" id="waRes" aria-label="${c.status==='resolvida'?'Reabrir':'Concluir atendimento'}" title="${c.status==='resolvida'?'Volta para Em atendimento':'Terminou de atender: vai para Concluídos e fica anotado no histórico do cliente'}">${c.status==='resolvida'?'<i class="ti ti-arrow-back-up" aria-hidden="true"></i><span class="lb">Reabrir</span><span class="lb-c">Reabrir</span>':'<i class="ti ti-check" aria-hidden="true"></i><span class="lb">Concluir atendimento</span><span class="lb-c">Concluir</span>'}</button></div></div>
+  if(!c){box.innerHTML=`<div class="wa-vazio"><img src="aguia.png" alt="" onerror="this.remove()"><h3>Atendimento Aguiar</h3><p>Escolha uma conversa ao lado para responder. O reloginho amarelo mostra quem está esperando resposta.</p></div>`;return}
+  const{cli,pro,deve}=waQuem(c),jan=waJanela(c),R=waCfg(),fim=c.status==='resolvida',pago=R.pagos.ligado;
+  const sub=[cli?'Cliente'+(cli.bairro?' · '+esc(cli.bairro):''):pro?'Novo cadastro':esc(waTel(c.telefone))+' · sem vínculo',deve>0?`<span class="wz-dev">em aberto ${brl(deve)}</span>`:'',c.sem_promo_em?'não quer promoção':''].filter(Boolean).join(' · ');
+  box.innerHTML=`<div class="wa-h"><button class="wz-ib wa-volta" id="waVolta" type="button" aria-label="Voltar para a lista"><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
+    <button class="wa-hi" id="waHi" type="button" title="Dados do contato">${waAv(waNome(c))}<span><b class="wa-hn">${esc(waNome(c))}</b><span class="wa-ht">${sub}</span></span></button>
+    <button class="wz-res" id="waRes" type="button" title="${fim?'Volta para Em atendimento':'Terminou de atender: vai para Concluídos e fica anotado no histórico do cliente'}"><i class="ti ${fim?'ti-arrow-back-up':'ti-check'}" aria-hidden="true"></i>${fim?'Reabrir':'Concluir'}</button>
+    <button class="wz-ib" id="waCMais" type="button" aria-label="Mais opções da conversa" title="Mais opções"><i class="ti ti-dots-vertical" aria-hidden="true"></i></button></div>
   ${c.lembrar_em?`<div class="wa-lb${waLemb(c)?' on':''}"><i class="ti ti-alarm" aria-hidden="true"></i><span><b>${waLemb(c)?'Lembrete':'Lembrar '+esc(waQuando(c.lembrar_em))}</b>${c.lembrar_nota?' · '+esc(c.lembrar_nota):''}</span><button class="btn sm" id="waLbOk" type="button">${waLemb(c)?'Feito':'Tirar'}</button><button class="btn sm" id="waLbMd" type="button">Mudar</button></div>`:''}
-  <div class="wa-m" id="waMsgs"></div>
-  <div class="wa-f">${jan?`<div class="sub" style="margin-bottom:6px"><i class="ti ti-clock" aria-hidden="true"></i> Pode responder livremente por mais <span id="waRest">${waResta(c)}</span>.</div>`:(R.pagos.ligado?`<div class="warn" style="margin:0 0 8px">Passou de 24 h desde a última mensagem do cliente. Agora só dá para mandar uma mensagem pronta: <b>aviso</b> (3 centavos e meio) ou <b>promoção</b> (32 centavos). Quando ele responder, você volta a escrever de graça.</div>`:`<div class="warn" style="margin:0 0 8px">Passou de 24 h desde a última mensagem do cliente. Para <b>não ter custo</b>, a mensagem paga está desligada. Peça para ele chamar a Aguiar: toque em <b>Convidar pelo meu WhatsApp</b> e mande pelo seu celular. Quando ele responder aqui, volta a ser grátis.</div>`)}
-    <div class="chips" id="waRP"><button class="chip" id="waCat" title="Lista de produtos com preços e o link do site" style="border-color:var(--blue);color:#fff"><i class="ti ti-list-details" aria-hidden="true"></i> Catálogo</button>${R.respostas.map((t,i)=>`<button class="chip" data-r="${i}" title="${esc(t)}">${esc(t.length>34?t.slice(0,32)+'…':t)}</button>`).join('')}</div>
-    ${WA.mais?`<div class="wa-mn" id="waMn" hidden>${[['foto','ti-photo','Foto ou PDF',1],['audio','ti-microphone','Áudio',1],['agendar','ti-calendar-clock','Agendar',0],['lembrar','ti-alarm','Lembrete',0],['nota','ti-note','Anotação',0],...(WA.vend?[['promo',c.sem_promo_em?'ti-speakerphone':'ti-ban',c.sem_promo_em?'Voltar promoção':'Parar promoção',0]]:[]),...(jan&&waParado(c)?[['pagar','ti-link','Link de pagar',0]]:[])].map(([k,i,t,j])=>`<button type="button" data-mn="${k}"${j&&!jan?' data-off':''}><i class="ti ${i}" aria-hidden="true"></i>${t}</button>`).join('')}</div><input type="file" id="waArq" accept="image/*,application/pdf" hidden>`:''}
-    <div class="row wa-lin" style="gap:8px;align-items:flex-end">${WA.mais?'<button class="btn" id="waMais" type="button" aria-expanded="false" aria-controls="waMn" aria-label="Foto, áudio, agendar, lembrete e anotação" title="Foto, áudio, agendar, lembrete e anotação"><i class="ti ti-plus" aria-hidden="true"></i></button>':''}<textarea id="waTxt" rows="2" placeholder="${jan?'Escreva a resposta':(R.pagos.ligado?'Janela fechada: use Aviso ou promoção':'Janela fechada: use o convite')}" style="flex:1;min-height:48px${jan?'':';display:none'}" ${jan?'':'disabled'}></textarea>
-    ${R.pagos.ligado?`<button class="btn${jan?'':' pri'}" id="waMod" title="Mensagem pronta e paga: aviso ou promoção" aria-label="Aviso ou promoção"><i class="ti ti-template" aria-hidden="true"></i>${jan?'':'Aviso ou promoção'}</button>`:''}${jan?'':`<button class="btn" id="waConv" title="Abre o seu WhatsApp com um convite pronto (grátis)"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>${R.pagos.ligado?'Convidar (grátis)':'Convidar pelo meu WhatsApp'}</button>`}
-    <button class="btn pri" id="waEnv" aria-label="Enviar" ${jan?'':'disabled style="display:none"'}><i class="ti ti-send" aria-hidden="true"></i><span>Enviar</span></button></div></div>`;
+  <div class="wz-mm"><div class="wa-m" id="waMsgs"></div><button class="wz-fimb" id="waDesce" type="button" aria-label="Ir para a última mensagem" hidden><i class="ti ti-chevron-down" aria-hidden="true"></i></button></div>
+  <div class="wa-f">
+    ${jan?(waPouco(c)?`<div class="wz-av"><i class="ti ti-clock" aria-hidden="true"></i> Resposta grátis por mais <span id="waRest">${waResta(c)}</span></div>`:''):`<div class="wz-24"><p><b>Passou de 24 h sem o cliente escrever.</b> ${pago?'Mande uma mensagem pronta ou convide pelo seu WhatsApp. Quando ele responder, você volta a escrever de graça.':'Convide pelo seu WhatsApp, sem custo. Quando ele responder aqui, você volta a escrever de graça.'}</p></div>`}
+    <div class="wz-pn" id="waPn" hidden></div><input type="file" id="waArq" hidden>
+    <div class="wa-lin"><button class="wz-ib" id="waMais" type="button" aria-expanded="false" aria-controls="waPn" aria-label="Anexar e ferramentas" title="Foto, documento, catálogo, agendar, lembrete…"><i class="ti ti-plus" aria-hidden="true"></i></button>
+    ${jan?`<div class="wz-cx"><button class="wz-ib wz-emo" id="waEmo" type="button" aria-label="Emojis" title="Emojis"><i class="ti ti-mood-smile" aria-hidden="true"></i></button><textarea id="waTxt" rows="1" placeholder="Mensagem" aria-label="Mensagem"></textarea><button class="wz-ib" id="waRap" type="button" aria-label="Respostas prontas" title="Respostas prontas (ou digite /)"><i class="ti ti-bolt" aria-hidden="true"></i></button></div>
+    <button class="wz-go" id="waEnv" type="button" aria-label="Enviar"><i class="ti ti-send-2" aria-hidden="true"></i></button>${WA.mais?'<button class="wz-go" id="waMic" type="button" aria-label="Gravar áudio" title="Gravar áudio"><i class="ti ti-microphone" aria-hidden="true"></i></button>':''}`
+    :`<div class="wz-fe">${pago?'<button class="btn pri" id="waMod" type="button"><i class="ti ti-speakerphone" aria-hidden="true"></i>Aviso ou promoção</button>':''}<button class="btn${pago?'':' pri'}" id="waConv" type="button" title="Abre o seu WhatsApp com um convite pronto (grátis)"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>Convidar grátis</button></div>`}</div></div>`;
   waMsgs();
-  $('waVolta').onclick=()=>{WA.mob='lista';$('v-atend').querySelector('.wa').classList.remove('chat')};
-  if($('waFicha'))$('waFicha').onclick=()=>cli?fichaCliente(cli.id):dlgProspect(pro);
-  $('waVinc').onclick=()=>waVincular(c);
-  $('waRes').onclick=()=>waResolver(c);
+  const T=$('waTxt'),pn=$('waPn');
+  const cresce=()=>{if(!T)return;T.style.height='auto';T.style.height=Math.min(T.scrollHeight,132)+'px';const tem=!!T.value.trim();if($('waMic')){$('waMic').hidden=tem;$('waEnv').hidden=!tem}};
+  const poe=(t,junto)=>{if(!T)return;const a=T.selectionStart,b=T.selectionEnd,v=T.value;if(junto){T.value=v.slice(0,a)+t+v.slice(b);T.focus();T.setSelectionRange(a+t.length,a+t.length)}else{T.value=(v.trim()?v.trimEnd()+(t.includes('?pagar=')?'\n':' '):'')+t;T.focus()}cresce()};
+  const painel=q=>{const ab=!pn.hidden&&pn.dataset.q===q?'':q||'';pn.hidden=!ab;pn.dataset.q=ab;$('waMais').setAttribute('aria-expanded',String(ab==='clipe'));$('waMais').classList.toggle('on',ab==='clipe');if(!ab)return;const Mm=$('waMsgs'),noFim=Mm.scrollHeight-Mm.scrollTop-Mm.clientHeight<120;if(noFim)requestAnimationFrame(()=>{Mm.scrollTop=Mm.scrollHeight});
+    if(ab==='clipe'){pn.innerHTML=`<div class="wz-cl">${waClipe(c,jan).map(([k,i,t,cor,j])=>`<button type="button" data-mn="${k}"${j&&!jan?' data-off':''}><span style="--c:${cor}"><i class="ti ${i}" aria-hidden="true"></i></span>${t}</button>`).join('')}</div>`;
+      pn.querySelectorAll('[data-mn]').forEach(b=>b.onclick=()=>{if('off' in b.dataset){toast('Passou de 24 h: isto só sai depois que o cliente escrever de novo. Dá para agendar ou mandar um aviso.',6000);return}
+        const k=b.dataset.mn;if(k==='prontas'){painel('prontas');return}painel('');const arq=(ac,cam)=>{const a=$('waArq');a.accept=ac;if(cam)a.setAttribute('capture','environment');else a.removeAttribute('capture');a.click()};
+        ({foto:()=>arq('image/*'),camera:()=>arq('image/*',1),doc:()=>arq('application/pdf'),cat:()=>waCatalogo(c,jan),modelo:()=>waModelo(c),agendar:()=>waAgendar(c),lembrar:()=>waLembrar(c),nota:()=>waNotar(c),pagar:()=>poe(waTxPagar(waParado(c)))})[k]()})}
+    else if(ab==='emoji'){pn.innerHTML=`<div class="wz-em">${WA_EMO.map(e=>`<button type="button">${e}</button>`).join('')}</div>`;pn.querySelectorAll('button').forEach(b=>b.onclick=()=>poe(b.textContent,1))}
+    else{pn.innerHTML=`<div class="wz-rp"><div class="wz-rh"><b>Respostas prontas</b><button type="button" class="lnk" id="waRpE">Editar</button></div>${R.respostas.map((t,i)=>`<button type="button" data-r="${i}">${esc(t)}</button>`).join('')}</div>`;
+      $('waRpE').onclick=()=>waCfgTela(true,'prontas');pn.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{if(T.value.trim()==='/')T.value='';painel('');poe(R.respostas[+b.dataset.r])})}};
+  $('waVolta').onclick=()=>{if((history.state||{}).waChat)history.back();else waFecha()};
+  $('waHi').onclick=()=>waDados(c);$('waRes').onclick=()=>waResolver(c);
+  $('waCMais').onclick=()=>waMenu($('waCMais'),[['ti-user-circle','Dados do contato',()=>waDados(c)],cli||pro?['ti-id',cli?'Ficha do cliente':'Cadastro',()=>waAbreFicha(c)]:['ti-link','Vincular a um cliente',()=>waVincular(c)],null,...(WA.mais?[['ti-calendar-clock','Agendar mensagem',()=>waAgendar(c)],['ti-alarm','Me lembrar deste cliente',()=>waLembrar(c)],['ti-note','Anotação interna',()=>waNotar(c)],null]:[]),...(WA.vend?[[c.sem_promo_em?'ti-speakerphone':'ti-ban',c.sem_promo_em?'Voltar a mandar promoções':'Parar de mandar promoções',()=>waPromo(c)]]:[]),[fim?'ti-arrow-back-up':'ti-check',fim?'Reabrir atendimento':'Concluir atendimento',()=>waResolver(c)]]);
   if($('waMod'))$('waMod').onclick=()=>waModelo(c);
   if($('waConv'))$('waConv').onclick=()=>waConvite(c.telefone,waNome(c));
   if($('waLbOk')){$('waLbOk').onclick=()=>waLembGrava(c,{lembrar_em:null,lembrar_nota:null},'Lembrete tirado.');$('waLbMd').onclick=()=>waLembrar(c)}
-  if($('waMais')){const mn=ab=>{$('waMn').hidden=!ab;$('waMais').setAttribute('aria-expanded',String(ab))};
-    $('waMais').onclick=()=>mn($('waMn').hidden);
-    $('waMn').querySelectorAll('[data-mn]').forEach(b=>b.onclick=()=>{if('off' in b.dataset){toast('Passou de 24 h: foto e áudio só saem depois que o cliente escrever de novo. Dá para agendar ou mandar um aviso.',6000);return}
-      mn(false);({foto:()=>$('waArq').click(),audio:()=>waAudio(c),agendar:()=>waAgendar(c),lembrar:()=>waLembrar(c),nota:()=>waNotar(c),promo:()=>waPromo(c),pagar:()=>{const t=$('waTxt');t.value=(t.value?t.value+'\n':'')+waTxPagar(waParado(c));t.focus()}})[b.dataset.mn]()});
-    $('waArq').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)waFoto(c,f)}}
-  $('waCat').onclick=()=>waCatalogo(c,jan);
-  box.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const t=$('waTxt');if(t.disabled)return;t.value=(t.value?t.value+' ':'')+R.respostas[+b.dataset.r];t.focus()});
-  const env=async()=>{const t=$('waTxt'),txt=t.value.trim();if(!txt||WA.enviando)return;WA.enviando=true;$('waEnv').disabled=true;
-    try{if(DEMO){WA.msgs.push({id:'d'+Date.now(),direcao:'out',texto:txt,em:new Date().toISOString(),status:'enviada'});t.value='';waMsgs();toast('Modo de exemplo: nada foi enviado de verdade.');return}
+  $('waMais').onclick=()=>painel('clipe');$('waArq').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)waFoto(c,f)};
+  const M=$('waMsgs');M.onscroll=()=>{$('waDesce').hidden=M.scrollHeight-M.scrollTop-M.clientHeight<200};$('waDesce').onclick=()=>M.scrollTo({top:M.scrollHeight,behavior:'smooth'});M.onclick=()=>{if(!pn.hidden)painel('')};
+  if(!T)return;
+  $('waRap').onclick=()=>painel('prontas');$('waEmo').onclick=()=>painel('emoji');if($('waMic'))$('waMic').onclick=()=>waAudio(c);
+  T.oninput=()=>{cresce();if(T.value==='/'&&(pn.hidden||pn.dataset.q!=='prontas'))painel('prontas');else if(T.value!=='/'&&pn.dataset.q==='prontas'&&!pn.hidden)painel('')};T.cresce=cresce;cresce();
+  const env=async()=>{painel('');const t=$('waTxt'),txt=t.value.trim();if(!txt||WA.enviando)return;WA.enviando=true;$('waEnv').disabled=true;
+    try{if(DEMO){WA.msgs.push({id:'d'+Date.now(),direcao:'out',texto:txt,em:new Date().toISOString(),status:'enviada'});t.value='';cresce();waMsgs();toast('Modo de exemplo: nada foi enviado de verdade.');return}
       await waFn({acao:'enviar',conversa_id:c.id,texto:txt});t.value='';if(WA.chEnv&&WA.chEnv.id===c.id){const x=WA.chEnv.x;WA.chEnv=null;try{await waChAnota(x,'gratis')}catch(e){}}await waCarregar();waRender();waChat()}
     catch(e){toast(e.message||String(e),6000)}finally{WA.enviando=false;const b=$('waEnv');if(b)b.disabled=!waJanela(WA.conv.find(x=>x.id===WA.sel)||c)}};
   $('waEnv').onclick=env;
@@ -1865,22 +1924,40 @@ function waOgg(w){let head=null;const pac=[];
   let gran=head[10]+head[11]*256,lote=[],seg=0;
   pac.forEach((x,i)=>{const n=Math.floor(x.length/255)+1;if(lote.length&&(seg+n>255||lote.length>=50)){pag(lote,gran,0);lote=[];seg=0}lote.push(x);seg+=n;gran+=dur(x);if(i===pac.length-1)pag(lote,gran,4)});
   return new Blob(saida)}
-const WA_ST={enviando:'⏳',enviada:'✓',entregue:'✓✓',lida:'✓✓',falhou:'⚠'};
+const WA_ST=Object.fromEntries(Object.entries({enviando:'clock',enviada:'check',entregue:'checks',lida:'checks',falhou:'alert-circle'}).map(([k,i])=>[k,`<i class="ti ti-${i}" aria-hidden="true"></i>`]));
+// Texto como no WhatsApp: *negrito*, _itálico_, ~riscado~ e links
+const waFmt=t=>esc(t).split(/(https?:\/\/[^\s<]+)/).map((x,i)=>i%2?`<a href="${x}" target="_blank" rel="noopener">${x}</a>`:x.replace(/(^|[\s(])\*(\S(?:[^*\n]*\S)?)\*(?=$|[\s.,;:!?)])/g,'$1<b>$2</b>').replace(/(^|[\s(])_(\S(?:[^_\n]*\S)?)_(?=$|[\s.,;:!?)])/g,'$1<i>$2</i>').replace(/(^|[\s(])~(\S(?:[^~\n]*\S)?)~(?=$|[\s.,;:!?)])/g,'$1<s>$2</s>')).join('').replace(/\n/g,'<br>');
+const waDiaN=em=>{const n=Math.round((new Date().setHours(0,0,0,0)-new Date(em).setHours(0,0,0,0))/864e5);return n===0?'Hoje':n===1?'Ontem':new Date(em).toLocaleDateString('pt-BR')};
+const waHM=em=>{const d=new Date(em);return pad(d.getHours())+':'+pad(d.getMinutes())};
+// Fotos aparecem dentro da conversa (baixadas uma vez só); áudio e vídeo tocam ali mesmo depois do toque.
+const waMid=new Map();
+async function waBaixa(id){if(DEMO)throw new Error('Modo de exemplo: sem arquivo.');if(!sb)throw new Error('Abra pelo app próprio para ver arquivos.');
+  const{data:s}=await sb.auth.getSession(),r=await fetch(window.AGUIAR_CONFIG.supabaseUrl+'/functions/v1/whatsapp',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.session.access_token,apikey:window.AGUIAR_CONFIG.supabaseKey},body:JSON.stringify({acao:'midia',id})});
+  if(!r.ok)throw new Error((await r.json().catch(()=>({}))).erro||'Não foi possível baixar');return URL.createObjectURL(await r.blob())}
+const waMidHtml=m=>{const id=m.midia&&m.midia.id;if(!id)return'';const u=waMid.get(id),ok=u&&u!=='erro',a=`data-md="${esc(id)}" data-tp="${esc(m.tipo)}"`;
+  if(ok&&m.tipo==='image')return`<button class="wz-ft" type="button" ${a} aria-label="Ampliar foto"><img src="${u}" alt="Foto"></button>`;
+  if(ok&&m.tipo==='audio')return`<audio class="wz-au" controls src="${u}"></audio>`;if(ok&&m.tipo==='video')return`<video class="wz-vd" controls playsinline src="${u}"></video>`;
+  const[i,t]=({image:['photo','Foto'],audio:['player-play','Áudio'],video:['player-play','Vídeo'],sticker:['sticker','Figurinha']})[m.tipo]||['file-text','Documento'];
+  return`<button class="wz-md${m.tipo==='image'?' ft':''}" type="button" ${a}${m.tipo==='image'&&!u?' data-auto':''}><i class="ti ti-${i}" aria-hidden="true"></i><span>${m.midia.nome?esc(m.midia.nome):t}</span></button>`};
 const waMsgSig=()=>[WA.sel,WA.msgs.length,WA.msgs.map(m=>m.status+(m.erro||'')).join(),WA.notas.map(n=>n.id).join(),WA.ag.filter(a=>a.conversa_id===WA.sel).map(a=>a.id+a.status+a.quando+a.texto).join()].join('|');
-function waMsgs(){const box=$('waMsgs');if(!box)return;let dia='';
+function waMsgs(){const box=$('waMsgs');if(!box)return;let dia='',ant='';
   // só desce sozinho se já estava no fim (ou trocou de conversa): não atrapalha quem está lendo o histórico
   const fim=box.dataset.c!==String(WA.sel)||box.scrollHeight-box.scrollTop-box.clientHeight<120,topo=box.scrollTop;box.dataset.c=WA.sel;WA.msgSig=waMsgSig();
   const ags=WA.ag.filter(a=>a.conversa_id===WA.sel),lin=WA.notas.length?[...WA.msgs,...WA.notas.map(n=>({...n,nota:true}))].sort((a,b)=>Date.parse(a.em)-Date.parse(b.em)):WA.msgs;
-  box.innerHTML=(lin.length?lin.map(m=>{const d=String(m.em).slice(0,10);const sep=d!==dia?(dia=d,`<div class="wa-dia">${fd(new Date(m.em).toISOString().slice(0,10))===fd(hoje())?'Hoje':new Date(m.em).toLocaleDateString('pt-BR')}</div>`):'';
-    if(m.nota)return`${sep}<div class="wa-nt"><small><i class="ti ti-note" aria-hidden="true"></i> Anotação interna (o cliente não vê)</small><div>${esc(m.texto).replace(/\n/g,'<br>')}</div><small class="wa-t">${waHora(m.em)}${m.autor?' · '+esc(String(m.autor).split('@')[0]):''} · <button class="lnk" type="button" data-nx="${esc(m.id)}">Apagar</button></small></div>`;
-    const mid=m.midia&&m.midia.id?`<button class="lnk wa-md" data-md="${esc(m.midia.id)}" data-mime="${esc(m.midia.mime||'')}"><i class="ti ti-${m.tipo==='image'?'photo':m.tipo==='audio'?'microphone':m.tipo==='video'?'video':'file'}" aria-hidden="true"></i> ${m.tipo==='image'?'Ver foto':m.tipo==='audio'?'Ouvir áudio':m.tipo==='video'?'Ver vídeo':'Abrir arquivo'}${m.midia.nome?' · '+esc(m.midia.nome):''}</button>`:'';
-    const rb=m.enviado_por==='robo';
-    return`${sep}<div class="wa-b ${m.direcao==='out'?'out':'in'}${m.status==='falhou'?' err':''}${rb?' robo':''}">${rb?'<small class="wa-rb">🤖 Pré-atendimento automático</small>':''}${rb&&m.tipo==='document'?'<a class="wa-pdf" href="https://aguiardistribuicao.com.br/loja/catalogo-aguiar.pdf" target="_blank" rel="noopener"><i class="ti ti-file-type-pdf" aria-hidden="true"></i>Catálogo Aguiar (PDF)</a>':''}${m.tipo==='template'?'<small class="sub">Modelo</small><br>':''}${mid}${m.texto&&!(rb&&m.tipo==='document')?`<div>${esc(m.texto).replace(/\n/g,'<br>').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>`:''}<small class="wa-t">${waHora(m.em)}${m.direcao==='out'?` <span class="${m.status==='lida'?'lida':''}" title="${esc(m.status)}">${WA_ST[m.status]||''}</span>`:''}${m.enviado_por&&!rb?' · '+esc(String(m.enviado_por).split('@')[0]):''}</small>${m.erro?`<small class="wa-t" style="color:var(--bad)">${esc(m.erro)}</small>`:''}</div>`}).join(''):'<div class="sub" style="margin:auto">Sem mensagens.</div>')+(ags.length?`<div class="wa-dia">Agendadas</div>${ags.map(waAgHtml).join('')}`:'');
+  box.innerHTML=(lin.length?lin.map(m=>{const d=waDiaN(m.em);let sep='';if(d!==dia){dia=d;ant='';sep=`<div class="wa-dia">${d}</div>`}
+    if(m.nota){ant='';return`${sep}<div class="wa-nt"><small><i class="ti ti-note" aria-hidden="true"></i> Anotação interna (o cliente não vê)</small><div>${esc(m.texto).replace(/\n/g,'<br>')}</div><small class="wa-t">${waHM(m.em)}${m.autor?' · '+esc(String(m.autor).split('@')[0]):''} · <button class="lnk" type="button" data-nx="${esc(m.id)}">Apagar</button></small></div>`}
+    const rb=m.enviado_por==='robo',lado=m.direcao==='out'?'out':'in',quem=lado+(rb?'r':''),novo=quem!==ant;ant=quem;const pdf=rb&&m.tipo==='document';
+    const hora=`<small class="wa-t">${m.enviado_por&&!rb?esc(String(m.enviado_por).split('@')[0])+' · ':''}${waHM(m.em)}${lado==='out'?` <span class="${m.status==='lida'?'lida':''}" role="img" aria-label="${esc(m.status)}" title="${esc(m.status)}">${WA_ST[m.status]||''}</span>`:''}</small>`;
+    return`${sep}<div class="wa-b ${lado}${m.status==='falhou'?' err':''}${rb?' robo':''}${novo?' pri1':''}">${rb&&novo?'<small class="wa-rb"><i class="ti ti-robot" aria-hidden="true"></i> Robô</small>':''}${pdf?'<a class="wa-pdf" href="https://aguiardistribuicao.com.br/loja/catalogo-aguiar.pdf" target="_blank" rel="noopener"><i class="ti ti-file-type-pdf" aria-hidden="true"></i>Catálogo Aguiar (PDF)</a>':''}${m.tipo==='template'?'<small class="wa-rb"><i class="ti ti-speakerphone" aria-hidden="true"></i> Mensagem pronta</small>':''}${waMidHtml(m)}${m.texto&&!pdf?`<span class="wa-tt">${waFmt(m.texto)}</span>`:''}${hora}${m.erro?`<small class="wa-er">${esc(m.erro)}</small>`:''}</div>`}).join(''):'<div class="sub" style="margin:auto">Sem mensagens.</div>')+(ags.length?`<div class="wa-dia">Agendadas</div>${ags.map(waAgHtml).join('')}`:'');
   box.scrollTop=fim?box.scrollHeight:topo;waAgLiga(box);
+  box.querySelectorAll('.wz-ft img').forEach(i=>i.onload=()=>{if(fim)box.scrollTop=box.scrollHeight});
   box.querySelectorAll('[data-nx]').forEach(b=>b.onclick=async()=>{if(!confirm('Apagar esta anotação?'))return;try{if(DEMO)waDemoDados.notas=waDemoDados.notas.filter(n=>n.id!==b.dataset.nx);else await sql(`delete from wa_notas where id=${L(b.dataset.nx)}`);await waCarregar();waMsgs()}catch(e){toast(errMsg(e),6000)}});
-  box.querySelectorAll('[data-md]').forEach(b=>b.onclick=async()=>{if(DEMO){toast('Modo de exemplo: sem arquivo.');return}if(!sb){toast('Abra pelo app próprio para ver arquivos.');return}
-    b.disabled=true;try{const{data:s}=await sb.auth.getSession();const r=await fetch(window.AGUIAR_CONFIG.supabaseUrl+'/functions/v1/whatsapp',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.session.access_token,apikey:window.AGUIAR_CONFIG.supabaseKey},body:JSON.stringify({acao:'midia',id:b.dataset.md})});
-      if(!r.ok)throw new Error((await r.json().catch(()=>({}))).erro||'Não foi possível baixar');const u=URL.createObjectURL(await r.blob());window.open(u,'_blank')}catch(e){toast(e.message)}b.disabled=false});
+  const mostra=async(b,quieto)=>{const id=b.dataset.md,tp=b.dataset.tp;b.disabled=true;try{const u=await waBaixa(id);waMid.set(id,u);
+      if(['image','audio','video'].includes(tp)){const tocando=[...document.querySelectorAll('#waMsgs audio,#waMsgs video')].some(x=>!x.paused);if(!tocando||!quieto)waMsgs()}else window.open(u,'_blank')}
+    catch(e){b.disabled=false;if(quieto){waMid.set(id,'erro')}else toast(e.message,5000)}};
+  box.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{const u=waMid.get(b.dataset.md);if(u&&u!=='erro'){if(b.dataset.tp==='image')abrirDlg(`${cab('Foto')}<div class="in"><img class="wz-zoom" src="${u}" alt="Foto recebida"></div>`,true);else window.open(u,'_blank')}else mostra(b)});
+  if(WA.obs)WA.obs.disconnect();
+  if(sb&&!DEMO&&'IntersectionObserver' in window){WA.obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){WA.obs.unobserve(e.target);mostra(e.target,true)}}),{root:box});box.querySelectorAll('[data-auto]').forEach(b=>WA.obs.observe(b))}
 }
 function waVincular(c){
   abrirDlg(`${cab('Vincular conversa',esc(waTel(c.telefone))+(c.nome?' · '+esc(c.nome):''))}<div class="in">
@@ -2036,7 +2113,7 @@ function waChamar(aba){const l=waChLista(),R=waCfg().pagos,usou=(WA.uso&&WA.uso.
   D.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{waChamar(b.dataset.ck);const n=$('dlg').querySelector(`[data-ck="${WA.chAba}"]`);if(n)n.focus()});
   const fim=async(x,como,msg)=>{try{await waChAnota(x,como);waRender();if(msg)toast(msg)}catch(e){toast(errMsg(e),6000)}};
   liga('cp',x=>waModelo(x.conv,x.tel,x.nome,null,{nome:x.mod,vars:x.vars,ok:()=>fim(x,'pago')}));
-  liga('cg',async x=>{fechar();WA.modo='lista';waRender();await waAbrir(x.conv.id);const t=$('waTxt');if(t&&!t.disabled){t.value=x.txt;t.focus()}
+  liga('cg',async x=>{fechar();WA.modo='lista';waRender();await waAbrir(x.conv.id);const t=$('waTxt');if(t&&!t.disabled){t.value=x.txt;t.cresce();t.focus()}
     // só conta como chamado depois de enviar
     WA.chEnv={id:x.conv.id,x}});
   liga('cw',(x,b)=>{window.open('https://wa.me/'+x.tel+'?text='+encodeURIComponent(x.txt),'_blank');b.disabled=true;fim(x,'celular','Anotado que você chamou pelo seu WhatsApp.').then(()=>waChamar())});
