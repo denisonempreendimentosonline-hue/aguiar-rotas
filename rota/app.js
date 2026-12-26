@@ -18,7 +18,9 @@ const rotuloData=()=>'rota de '+DNL[dowISO(dataReg)]+', '+fmtData(dataReg);
 
 let produtos=[],carrinho={},freqCli={},notas=[],nfFiltro='pendente',nfAberta=null;
 let clientes=[],cfg={nome:'Ponto de partida',lat:null,lng:null,volta:true,vel:25,par:10,consumo:10,preco:6.84,raio:100,inativoDias:180},dia={kmIni:null,kmFim:null,gpsKm:0,res:{}};
-let diaSem=new Date().getDay();if(diaSem===0)diaSem=1;
+// Sábado e domingo não têm rota: o app abre na segunda-feira que vem (versão 47)
+const diaAbre=()=>{const h=new Date().getDay();return h===0||h===6?1:h};
+let diaSem=diaAbre();
 let prospects=[],oppAberto=false,rotas={},editRota=false,filtro='ativos',editId=null,ordem=[],arrId=null,pos=null,watchId=null,lastFix=null,avisados=new Set(),wake=null;
 
 // ---------- utilidades de geo
@@ -178,7 +180,7 @@ async function setData(iso){
   if(!iso||iso>hoje())return;
   if(iso!==hoje()&&watchId!=null)stopGps();
   dataReg=iso;editRota=false;modoNoite=false;avisados=new Set();
-  const dw=dowISO(iso);diaSem=passado()?dw:(dw||1);
+  diaSem=passado()?dowISO(iso):diaAbre();
   try{await store.loadDia()}catch(e){falha(e)}
   render();window.scrollTo(0,0);
   if(passado())toast('Agora você está preenchendo a '+rotuloData()+'.',5000);
@@ -342,15 +344,28 @@ const ro=new ResizeObserver(draw);ro.observe($('fig'));
 
 // ---------- personalizar a rota do dia
 // Quadro da semana: qual zona é, o que vem na próxima e o roteiro completo do ciclo, com as datas
-let semAberto=false;
+let semAberto=false,proxAberto=false,proxCache={k:'',l:[]};
+// Resumo dos próximos 5 dias de rota (versão 47): região, bairros na ordem, paradas, km e tempo, com a mesma conta da tela do dia
+function proxRotas(){
+  const k=hoje()+JSON.stringify([rotas,cfg,Object.keys(dia.res||{})])+clientes.map(c=>[c.id,c.status,c.bairro,c.cidade,c.lat,c.lng,c.noite,c.regiao,c.dias]).join('|')+prospects.length;
+  if(proxCache.k===k)return proxCache.l;
+  const d0=diaSem,o0=ordem,m0=modoNoite,l=[];modoNoite=false;
+  try{for(const d of [1,2,3,4,5]){diaSem=d;const iso=dataDia(d),lv=livre(iso),{start}=rotaDoDia(),cu=custom(),g=cu.regiao&&regioes().find(x=>x.id===cu.regiao)||regDoDia(d),km=kmPlano(start);
+    l.push({d,iso,lv,nome:g?nomeReg(g,iso):'',n:ordem.length,km,min:Math.round(km/(+cfg.vel||25)*60+ordem.length*(+cfg.par||10)),bairros:[...new Set(ordem.map(c=>c.bairro||c.cidade).filter(Boolean))]})}}
+  finally{diaSem=d0;ordem=o0;modoNoite=m0}
+  l.sort((a,b)=>a.iso<b.iso?-1:1);proxCache={k,l};return l;
+}
+const linhasProx=()=>proxRotas().map(x=>`<button type="button" class="prx${x.d===diaSem?' on':''}" data-ir="${x.d}"><b>${DN[x.d]} ${dm(x.iso)}</b><span>${x.lv?`<span class="tag no">${ehFolga(x.iso)?'FOLGA':'FERIADO'}</span> ${ehFolga(x.iso)?'':esc(x.lv)}`:`<b>${esc(x.nome||'Sem região')}</b>`}${x.n?`<small>${x.n} parada${x.n>1?'s':''} · ${num(x.km)} km · cerca de ${Math.floor(x.min/60)}h${pad(x.min%60)}</small><small>${esc(x.bairros.join(', '))}</small>`:x.lv?'':'<small>Nenhum cliente neste dia</small>'}</span></button>`).join('');
 function boxSemana(){
   const t=rotNovo();if(!t)return'';
-  const iso=dataSel(),dm=x=>x.slice(8)+'/'+x.slice(5,7),seg=somaDias(iso,-((dowISO(iso)+6)%7)),z=zonaEm(iso),ini=z?seg:t.inicio,at=clientes.filter(ativo);
+  const fds=!passado()&&dowISO(hoje())%6===0,iso=fds?dataDia(1):dataSel(),seg=somaDias(iso,-((dowISO(iso)+6)%7)),z=zonaEm(iso),ini=z?seg:t.inicio,at=clientes.filter(ativo);
   const sem=[...Array(+t.semanas||2)].map((_,k)=>{const s=somaDias(ini,k*7);
     return`<p style="margin:12px 0 4px"><b>${esc(zonaEm(s))}</b> · ${dm(s)} a ${dm(somaDias(s,4))}</p>`+[1,2,3,4,5].map(d=>{const x=somaDias(s,d-1),r=t.regioes.find(q=>q.tipo==='semana'&&+q.dia===d&&naSemana(q,x));if(livre(x))return`<div class="note" style="margin:2px 0"><b>${DN[d]} ${dm(x)}</b> <span class="tag no">${ehFolga(x)?'FOLGA':'FERIADO'}</span>${ehFolga(x)?'':esc(livre(x))}</div>`;return r?`<div class="note" style="margin:2px 0"><b>${DN[d]} ${dm(x)}</b> ${esc(nomeReg(r,x))} · ${at.filter(c=>noDia(c,d,x)).length} cliente(s)</div>`:''}).join('')}).join('');
-  return`<div class="box" id="semBox" style="margin:8px 0;padding:12px 14px">${z?`<b>Semana da ${esc(z)}</b> <span class="note" style="margin:0">(${dm(seg)} a ${dm(somaDias(seg,4))}). Na outra semana: ${esc(zonaEm(somaDias(seg,7)))}.</span>`:`<b>Roteiro novo a partir de ${dm(t.inicio)}</b> <span class="note" style="margin:0">Uma semana na ${esc(zonaEm(t.inicio))}, a outra na ${esc(zonaEm(somaDias(t.inicio,7)))}. Até lá, vale o roteiro de sempre.</span>`}<details id="semDet"${semAberto?' open':''} style="margin-top:6px"><summary style="cursor:pointer;min-height:32px">Ver as próximas semanas</summary>${sem}</details></div>`;
+  return`<div class="box" id="semBox" style="margin:8px 0;padding:12px 14px">${z?`<b>${fds?'Semana que vem':'Semana'}${fds?': ':' da '}${esc(z)}</b> <span class="note" style="margin:0">(${dm(seg)} a ${dm(somaDias(seg,4))}). Na outra semana: ${esc(zonaEm(somaDias(seg,7)))}.</span>`:`<b>Roteiro novo a partir de ${dm(t.inicio)}</b> <span class="note" style="margin:0">Uma semana na ${esc(zonaEm(t.inicio))}, a outra na ${esc(zonaEm(somaDias(t.inicio,7)))}. Até lá, vale o roteiro de sempre.</span>`}${passado()?'':fds?`<div class="prxs">${linhasProx()}</div>`:`<details id="prxDet"${proxAberto?' open':''} style="margin-top:6px"><summary style="cursor:pointer;min-height:32px">Ver os próximos dias de rota</summary><div class="prxs">${proxAberto?linhasProx():''}</div></details>`}<details id="semDet"${semAberto?' open':''} style="margin-top:6px"><summary style="cursor:pointer;min-height:32px">Ver as próximas semanas</summary>${sem}</details></div>`;
 }
-document.addEventListener('toggle',e=>{if(e.target.id==='semDet')semAberto=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='semDet')semAberto=e.target.open;
+  if(e.target.id==='prxDet'&&proxAberto!==e.target.open){proxAberto=e.target.open;if(proxAberto)e.target.querySelector('.prxs').innerHTML=linhasProx()}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ir]');if(!b)return;modoNoite=false;editRota=false;diaSem=+b.dataset.ir;render();$('days').scrollIntoView({block:'start'})});
 function boxLivre(){
   const iso=dataSel(),l=livre(iso),fer=!!semTrab(iso),ps=passado();if(!l||(ps&&!fer))return'';
   const fg=ehFolga(iso),r=fer&&!ps?regBruta(iso):null,n=r?clientes.filter(c=>ativo(c)&&regiaoDe(c)===r&&(a=>!a||naSemana(a,iso))(altDe(r,c))).length:0,px=r?proxReg(r,iso):'';
@@ -1421,6 +1436,7 @@ async function entrar(){
   cacheLoad();fillCfg();render();
   try{await store.load();$('status').textContent=sb?'Sincronizado':'Prévia: dados só neste aparelho'}catch(e){$('status').textContent='Sem internet: mostrando a última cópia'}
   if(!passado()&&new Date().getHours()>=16&&nNoite(hoje())){modoNoite=true;diaSem=new Date().getDay()}
+  else if(new Date().getDay()===6&&!passado()&&(Object.keys(dia.res||{}).length||rotas[hoje()]))diaSem=6; // sábado com visita marcada ou rota montada
   carregarNotas();carregarUltVis();carregarGiro();carregarAbertos();carregarMetas(true);
   try{await store.loadRecentes();await fechaDiasAnteriores()}catch(e){}
   fillCfg();render();fechaExpediente();avisoEstoqueDia();
@@ -1429,7 +1445,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 46';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 47';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;

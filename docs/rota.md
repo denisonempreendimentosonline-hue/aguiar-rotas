@@ -6,7 +6,7 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 
 - **Código:** JS puro, envolto num bloco `{ ... }`, com supabase-js vindo de CDN e `config.js` com a URL e a chave anon.
 - **Login:** e-mail, conferido contra a tabela `usuarios`.
-- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 32**. O service worker busca primeiro na rede.
+- **Versões:** a cada mudança, subir o número em três lugares: o cache `aguiar-vN` em `rota/sw.js`, `?v=N` nos assets de `rota/index.html` e o rótulo "versão N" em `rota/app.js`. Está na **versão 47**. O service worker busca primeiro na rede.
 - **Funções principais:**
   - dias da semana com as paradas, mapa, GPS para contar km e registro de visita ("Cheguei");
   - pergunta "Como pagou?": Dinheiro, Cartão, Pix, Fiado ou Boleto com prazo;
@@ -191,3 +191,9 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 ## Copiar os dados da nota (Rota 46 e CRM v42, 26/12)
 - Reclamação: ao copiar os itens da nota, ia a palavra "Copiar" em vez do conteúdo. O toque no botão gravava o valor certo, mas segurar o dedo selecionava também o texto do botão.
 - Agora "Copiar" é desenhado pelo CSS (`.cpb::before`), então não existe como texto para copiar; a **linha inteira** copia com um toque; segurar o dedo no valor seleciona só ele (`.cpv`). `copiaTexto()` tem um segundo jeito de copiar se o navegador recusar o primeiro. Não voltar a escrever "Copiar" dentro do botão.
+
+## Próximos dias de rota (Rota 47, 26/12)
+- Pedido do Denison: ver já a semana do Vlamir. O roteiro de 28/12 estava gravado, mas no sábado o app abria no próprio sábado e dizia "até lá, vale o roteiro de sempre".
+- Sábado e domingo o app abre na segunda-feira (`diaAbre()`), a não ser que o sábado já tenha visita marcada ou rota montada. O quadro da semana mostra "Semana que vem" com os 5 dias abertos.
+- De segunda a sexta fica fechado em "Ver os próximos dias de rota", para não empurrar as paradas de hoje.
+- `proxRotas()` usa a mesma conta da tela do dia (`rotaDoDia` e `kmPlano`) e respeita rota montada à mão, troca de região, folga e feriado. Tocar no dia (`data-ir`) abre a rota dele. Não grava nada.
