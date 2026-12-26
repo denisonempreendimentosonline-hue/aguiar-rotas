@@ -49,7 +49,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
 
 **Raiz do site (versão 22 da Rota):** `index.html` da raiz só encaminha: visitante vai para `loja/`; app instalado em tela cheia (`display-mode: standalone`, o ícone antigo da Rota) e links de login/troca de senha (`access_token`, `type=recovery`, `?code=`) vão para `rota/`. `sw.js` da raiz só apaga os caches `aguiar-v1..21` e se desliga. Ficam na raiz os arquivos comuns: `config.js`, `logo.jpg`, `icon-*.png` (a Rota, a loja e o CRM usam `../`). Com o domínio: `aguiardistribuicao.com.br` → loja, `/rota` → Rota, `/crm` → CRM.
 
-**Versões no ar:** Rota 47 (`aguiar-v47`), CRM `aguiar-crm-v48`.
+**Versões no ar:** Rota 48 (`aguiar-v48`), CRM `aguiar-crm-v48`.
 
 ## Regras do código
 

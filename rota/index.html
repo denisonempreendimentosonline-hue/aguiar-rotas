@@ -6,7 +6,7 @@
 <title>Aguiar Rota</title>
 <meta name="claude:search" content="Aplicativo de roteirização de visitas e entregas para representante comercial: rota do dia otimizada por proximidade, aviso de chegada por GPS, registro de venda ou sem venda em cada parada, quilometragem e custo de combustível. Cabeçalho azul-marinho com águia dourada. Parecido com apps de pré-venda de distribuidoras.">
 <meta name="theme-color" content="#060F24">
-<link rel="manifest" href="manifest.webmanifest?v=47">
+<link rel="manifest" href="manifest.webmanifest?v=48">
 <link rel="icon" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -105,7 +105,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 .ajuda{margin-top:12px;font-size:14px}.ajuda summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--blue-ink)}.ajuda ol{padding-left:20px;margin:4px 0}.ajuda li{margin:6px 0}
 .estMini{display:flex;align-items:center;gap:10px;border:1px solid var(--bad);border-radius:10px;padding:6px 6px 6px 10px;margin:8px 0;font-size:14px}.estMini>span:nth-child(2){flex:1}.estMini .ic{flex:none;width:24px;height:24px;border-radius:50%;background:var(--bad);color:#fff;display:grid;place-items:center;font:700 15px Inter}.estMini .btn{min-height:40px}
 .noiteTab{display:flex;gap:8px;margin:10px 0}.noiteTab .btn{flex:1}.noiteTab .btn[aria-pressed="true"]{background:var(--blue);color:#fff;border-color:var(--blue)}
-.prxs{display:grid;gap:6px;margin-top:10px}.prx{display:grid;grid-template-columns:82px minmax(0,1fr);gap:8px;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:400 15px Inter;cursor:pointer}.prx.on{border-color:var(--blue);box-shadow:inset 4px 0 0 var(--blue)}.prx small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.prx:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.prxs{display:grid;gap:6px;margin-top:10px}.prx{display:grid;grid-template-columns:82px minmax(0,1fr);gap:8px;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:400 15px Inter;cursor:pointer}.prx.on{border-color:var(--blue);box-shadow:inset 4px 0 0 var(--blue)}.prx small{display:block;color:var(--mute);font-size:13px;margin-top:2px}.prx[disabled]{opacity:.55;cursor:default}.prx:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .chip.folga{border-color:#c0392b;background:#c0392b;color:#fff}.chip.folga small{color:#fff;font-weight:700}.chip.folga[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:1px}.folgaBox{background:#b03024;color:#fff;border-radius:10px;padding:14px;margin:8px 0}.folgaBox .fgT{font-size:26px;font-weight:800;letter-spacing:.04em;line-height:1.1}.folgaBox p{margin:6px 0 0;font-size:14px}.mt{margin-top:12px}.mt small{color:var(--mute)}.mtb{height:12px;border-radius:9px;background:light-dark(#dfe5f2,#26304f);overflow:hidden;margin:5px 0 3px}.mtb i{display:block;height:100%;border-radius:9px;background:#2F6FE0}.mtb i.ok{background:#1f9d5b}#metaBox summary,#dezD summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:700}
 .prospSug,.prospOn{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:light-dark(#fff8e6,#1c2440);border:2px dashed var(--gold);border-radius:10px;padding:12px 14px;margin:10px 0}.prospSug>div{flex:1 1 260px}.prospOn small{color:var(--mute)}
 .psi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;font-weight:400;margin:0;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.psi input{width:22px;height:22px;min-height:0;margin-top:2px}.psi small{color:var(--mute)}.lk{color:var(--blue-ink);font-size:14px}
@@ -403,6 +403,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div id="icLista" style="margin-top:8px"></div>
   <p style="margin-top:12px"><button class="btn" id="icCan">Fechar</button></p>
 </div></dialog>
+<dialog id="dAdi"><div class="in">
+  <h2 id="adTit">Adiantar a rota de outro dia</h2>
+  <p class="note" id="adSub"></p>
+  <div id="adLista" class="prxs"></div>
+  <p class="note">Os clientes saem do dia deles e entram nesta rota. Quem não for visitado volta sozinho para o dia dele.</p>
+  <p style="margin-top:12px"><button class="btn" id="adCan">Fechar</button></p>
+</div></dialog>
 <dialog id="dProsp"><div class="in">
   <p class="note" style="margin:0">Captar novos clientes</p><h2 id="psTit">Dia de prospecção</h2>
   <p class="note" id="psExp">Escolha o dia e a região. Aparecem os comércios que ainda não compram da Aguiar, trazidos pela pesquisa automática de 5 em 5 dias ou anotados por você.</p>
@@ -449,10 +456,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="../config.js?v=47"></script>
+<script src="../config.js?v=48"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=47"></script>
-<script src="app.js?v=47"></script>
-<script src="importar.js?v=47"></script>
+<script src="geo.js?v=48"></script>
+<script src="app.js?v=48"></script>
+<script src="importar.js?v=48"></script>
 </body>
 </html>

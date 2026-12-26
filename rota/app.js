@@ -21,7 +21,7 @@ let clientes=[],cfg={nome:'Ponto de partida',lat:null,lng:null,volta:true,vel:25
 // Sábado e domingo não têm rota: o app abre na segunda-feira que vem (versão 47)
 const diaAbre=()=>{const h=new Date().getDay();return h===0||h===6?1:h};
 let diaSem=diaAbre();
-let prospects=[],oppAberto=false,rotas={},editRota=false,filtro='ativos',editId=null,ordem=[],arrId=null,pos=null,watchId=null,lastFix=null,avisados=new Set(),wake=null;
+let prospects=[],oppAberto=false,rotas={},rotasAnt={},editRota=false,filtro='ativos',editId=null,ordem=[],arrId=null,pos=null,watchId=null,lastFix=null,avisados=new Set(),wake=null;
 
 // ---------- utilidades de geo
 function parseLoc(t){const m=String(t||'').match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);if(!m)return null;const lat=+m[1],lng=+m[2];return Math.abs(lat)<=90&&Math.abs(lng)<=180?{lat,lng}:null}
@@ -69,17 +69,17 @@ const CONF=window.AGUIAR_CONFIG||{};
 let sb=null;
 if(CONF.supabaseUrl&&CONF.supabaseKey&&window.supabase)sb=window.supabase.createClient(CONF.supabaseUrl,CONF.supabaseKey);
 const LS='aguiar-v2';
-const cacheSave=()=>{try{localStorage.setItem(LS,JSON.stringify({clientes,prospects,cfg,rotas,produtos,dias:passado()?{}:{[hoje()]:dia}}))}catch(e){}};
-const cacheLoad=()=>{try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){clientes=d.clientes||[];cfg={...cfg,...d.cfg};dia={...dia,...((d.dias||{})[hoje()]||{})};rotas=d.rotas||{};prospects=d.prospects||[];produtos=d.produtos||[]}}catch(e){}};
+const cacheSave=()=>{try{localStorage.setItem(LS,JSON.stringify({clientes,prospects,cfg,rotas,rotasAnt,produtos,dias:passado()?{}:{[hoje()]:dia}}))}catch(e){}};
+const cacheLoad=()=>{try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){clientes=d.clientes||[];cfg={...cfg,...d.cfg};dia={...dia,...((d.dias||{})[hoje()]||{})};rotas=d.rotas||{};rotasAnt=d.rotasAnt||{};prospects=d.prospects||[];produtos=d.produtos||[]}}catch(e){}};
 const store={
   async load(){
     if(!sb){cacheLoad();if(!clientes.length){try{const r=await fetch('clientes.json');if(r.ok){clientes=await r.json();cacheSave()}}catch(e){}}if(!prospects.length){try{const r=await fetch('prospects.json');if(r.ok){prospects=await r.json();cacheSave()}}catch(e){}}return}
-    const [a,b,c,d,e]=await Promise.all([sb.from('clientes').select('id,data'),sb.from('config').select('data').eq('id','geral').maybeSingle(),sb.from('dias').select('data').eq('id',dataReg).maybeSingle(),sb.from('dias').select('id,data').gte('id','rota-'+hoje()).lt('id','rota-9'),sb.from('prospects').select('id,data')]);
+    const [a,b,c,d,e]=await Promise.all([sb.from('clientes').select('id,data'),sb.from('config').select('data').eq('id','geral').maybeSingle(),sb.from('dias').select('data').eq('id',dataReg).maybeSingle(),sb.from('dias').select('id,data').gte('id','rota-'+isoAdd(hoje(),-10)).lt('id','rota-9'),sb.from('prospects').select('id,data')]);
     if(a.error)throw a.error;
     clientes=a.data.map(r=>({...r.data,id:r.id}));
     if(b.data)cfg={...cfg,...b.data.data};
     dia={kmIni:null,kmFim:null,gpsKm:0,res:{},...(c.data?c.data.data:{})};
-    rotas={};(d.data||[]).forEach(x=>rotas[x.id.slice(5)]=x.data);
+    rotas={};rotasAnt={};(d.data||[]).forEach(x=>{const i=x.id.slice(5);(i<hoje()?rotasAnt:rotas)[i]=x.data});
     prospects=(e.data||[]).map(x=>({...x.data,id:x.id}));
     try{const em=await sb.from('config').select('data').eq('id','empresa').maybeSingle();if(em.data)empresa=em.data.data||{}}catch(err){}
     try{const pr=await sb.from('crm_produtos').select('id,nome,unidade,preco,custo,ncm,estoque,distribuidor_id').eq('ativo',true).order('nome');if(!pr.error)produtos=pr.data||[]}catch(err){}
@@ -148,9 +148,23 @@ function dataSel(){return passado()?dataReg:dataDia(diaSem)}
 let modoNoite=false;
 const custom=()=>{const r=rotas[dataSel()]||{};return modoNoite?{...(r.noite||{}),soProsp:true}:r};
 const nNoite=iso=>{const n=(rotas[iso]||{}).noite;return n?(n.prosp||[]).filter(id=>prospects.some(p=>p.id===id)).length+(n.extra||[]).filter(id=>clientes.some(c=>c.id===id)).length:0};
+// Adiantar a rota de outro dia (versão 48). Só o dia que recebe grava: rotas[data].veio = {diaDeOrigem:[ids]}, com os mesmos ids em "extra".
+// O dia de origem esconde esses clientes por conta própria. Tirou da rota, trocou a região ou não visitou: o cliente volta sozinho para o dia dele.
+const foiVisto=(id,ate)=>Object.keys(recentes).some(k=>k<ate&&k>=isoAdd(ate,-10)&&recentes[k].res&&recentes[k].res[id]&&!['nao_vis','pulou'].includes(recentes[k].res[id].r));
+function adiantados(iso){ // Map id -> dia que recebeu
+  const m=new Map(),tudo={...rotasAnt,...rotas};
+  for(const t of Object.keys(tudo)){const c=tudo[t]||{},ids=c.veio&&c.veio[iso];if(!ids||t>=iso)continue;
+    const ex=new Set(c.extra||[]),fo=new Set(c.fora||[]);ids.forEach(id=>{if(ex.has(id)&&!fo.has(id)&&(t>=hoje()||foiVisto(id,iso)))m.set(id,t)})}
+  return m;
+}
+function clientesDia(iso,cu=rotas[iso]||{}){
+  const fora=new Set(cu.fora||[]),extra=new Set(cu.extra||[]),rTroca=cu.regiao&&regioesEm(iso).find(r=>r.id===cu.regiao),d=dowISO(iso),ad=cu.soProsp?new Map():adiantados(iso);
+  (cu.denovo||[]).forEach(id=>ad.delete(id));if(iso===dataReg)Object.keys(dia.res||{}).forEach(id=>ad.delete(id)); // incluído de novo à mão ou já marcado neste dia: aparece
+  return clientes.filter(c=>!fora.has(c.id)&&!ad.has(c.id)&&((!cu.soProsp&&ativo(c)&&(rTroca?regiaoDe(c,regioesEm(iso))===rTroca:noDia(c,d,iso)))||extra.has(c.id)));
+}
 function rotaDoDia(){
-  const cu=custom(),fora=new Set(cu.fora||[]),extra=new Set(cu.extra||[]),rTroca=cu.regiao&&regioes().find(r=>r.id===cu.regiao);
-  const doDia=clientes.filter(c=>!fora.has(c.id)&&((!cu.soProsp&&ativo(c)&&(rTroca?regiaoDe(c)===rTroca:noDia(c,diaSem)))||extra.has(c.id))).sort((a,b)=>String(a.nome).localeCompare(b.nome));
+  const cu=custom(),fora=new Set(cu.fora||[]);
+  const doDia=clientesDia(dataSel(),cu).sort((a,b)=>String(a.nome).localeCompare(b.nome));
   const pp=(cu.prosp||[]).map(id=>prospects.find(p=>p.id===id)).filter(Boolean).map(p=>locProsp({...p,_p:true}));doDia.push(...pp);
   const start=hasLoc(cfg)?cfg:null;
   const feitos=doDia.filter(c=>dia.res[c.id]&&isHojeSel()),pend=doDia.filter(c=>!(dia.res[c.id]&&isHojeSel()));
@@ -168,7 +182,7 @@ const proxima=()=>ordem.find(c=>!dia.res[c.id]);
 function kmPlano(start){let km=0;const s=ordem.filter(hasLoc);const seq=start?[start,...s]:s.slice();if(start&&cfg.volta&&s.length)seq.push(start);for(let i=1;i<seq.length;i++)km+=hav(seq[i-1],seq[i]);return km}
 
 function renderDias(){
-  $('days').innerHTML=[1,2,3,4,5,6].map(d=>{const n=clientes.filter(c=>ativo(c)&&noDia(c,d)).length;const st=semTrab(dataDia(d));return `<button class="chip${st?' folga':''}" data-d="${d}" aria-pressed="${d===diaSem}">${DN[d]}${d===new Date().getDay()?' (hoje)':''}<small>${st?(ehFolga(dataDia(d))?'FOLGA':'FERIADO'):livre(dataDia(d))&&!n?'livre':n}</small></button>`}).join('');
+  $('days').innerHTML=[1,2,3,4,5,6].map(d=>{const x=dataDia(d),n=clientesDia(x).length+((rotas[x]||{}).prosp||[]).filter(id=>prospects.some(p=>p.id===id)).length;const st=semTrab(dataDia(d));return `<button class="chip${st?' folga':''}" data-d="${d}" aria-pressed="${d===diaSem}">${DN[d]}${d===new Date().getDay()?' (hoje)':''}<small>${st?(ehFolga(dataDia(d))?'FOLGA':'FERIADO'):livre(dataDia(d))&&!n?'livre':n}</small></button>`}).join('');
 }
 
 function ctlData(){
@@ -347,7 +361,7 @@ const ro=new ResizeObserver(draw);ro.observe($('fig'));
 let semAberto=false,proxAberto=false,proxCache={k:'',l:[]};
 // Resumo dos próximos 5 dias de rota (versão 47): região, bairros na ordem, paradas, km e tempo, com a mesma conta da tela do dia
 function proxRotas(){
-  const k=hoje()+JSON.stringify([rotas,cfg,Object.keys(dia.res||{})])+clientes.map(c=>[c.id,c.status,c.bairro,c.cidade,c.lat,c.lng,c.noite,c.regiao,c.dias]).join('|')+prospects.length;
+  const k=hoje()+JSON.stringify([rotas,rotasAnt,cfg,Object.keys(dia.res||{}),Object.keys(recentes)])+clientes.map(c=>[c.id,c.status,c.bairro,c.cidade,c.lat,c.lng,c.noite,c.regiao,c.dias]).join('|')+prospects.length;
   if(proxCache.k===k)return proxCache.l;
   const d0=diaSem,o0=ordem,m0=modoNoite,l=[];modoNoite=false;
   try{for(const d of [1,2,3,4,5]){diaSem=d;const iso=dataDia(d),lv=livre(iso),{start}=rotaDoDia(),cu=custom(),g=cu.regiao&&regioes().find(x=>x.id===cu.regiao)||regDoDia(d),km=kmPlano(start);
@@ -403,7 +417,7 @@ document.addEventListener('click',e=>{
   if(t.id==='bReset'){mudaRota(cu=>{delete cu.ordem;cu.fora=[];cu.extra=[]});return}
   if(t.id==='bOtim'){mudaRota(cu=>{delete cu.ordem});return}
   if(t.id==='bAdd'){const v=$('addCli').value.trim().toLowerCase();if(!v)return;const c=clientes.find(c=>(c.nome+(c.cod?' · '+c.cod:'')).toLowerCase()===v)||clientes.find(c=>c.nome.toLowerCase().includes(v.split(' · ')[0]));if(!c){toast('Cliente não encontrado.');return}
-    mudaRota(cu=>{cu.extra=[...new Set([...(cu.extra||[]),c.id])];cu.fora=(cu.fora||[]).filter(x=>x!==c.id);cu.ordem=[...pendIds().filter(x=>x!==c.id),c.id]});toast(esc(c.nome)+' entrou no fim da rota.');return}
+    mudaRota(cu=>{if(adiantados(dataSel()).has(c.id))cu.denovo=[...new Set([...(cu.denovo||[]),c.id])];cu.extra=[...new Set([...(cu.extra||[]),c.id])];cu.fora=(cu.fora||[]).filter(x=>x!==c.id);cu.ordem=[...pendIds().filter(x=>x!==c.id),c.id]});toast(esc(c.nome)+' entrou no fim da rota.');return}
   if(t.dataset.volta){const id=t.dataset.volta;mudaRota(cu=>{cu.fora=(cu.fora||[]).filter(x=>x!==id);if(cu.ordem)cu.ordem=[...cu.ordem,id]});return}
   if(t.dataset.fora){const id=t.dataset.fora;mudaRota(cu=>{cu.prosp=(cu.prosp||[]).filter(x=>x!==id);cu.fora=[...new Set([...(cu.fora||[]),id])];cu.extra=(cu.extra||[]).filter(x=>x!==id);cu.ordem=pendIds().filter(x=>x!==id)});return}
   if(t.dataset.up||t.dataset.down){const id=t.dataset.up||t.dataset.down,ids=pendIds(),i=ids.indexOf(id),j=t.dataset.up?i-1:i+1;if(i<0||j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];mudaRota(cu=>{cu.ordem=ids});return}
@@ -460,8 +474,55 @@ function renderIncBox(){
   const bx=$('incBox');if(!bx)return;
   if(editRota){bx.innerHTML='';return}
   const dn=isHojeSel()&&!passado()?'de hoje':passado()?'desse dia':'de '+DNL[diaSem];
-  bx.innerHTML=`<button class="btn dark big incBt" data-inc-abrir="1"><span class="plus" aria-hidden="true">+</span>Incluir um cliente na rota ${dn}</button><p class="note" style="margin-top:4px">Cliente de outra região pediu? Toque aqui, procure pelo nome e ele entra na rota ${dn}.</p>`;
+  bx.innerHTML=`<button class="btn dark big incBt" data-inc-abrir="1"><span class="plus" aria-hidden="true">+</span>Incluir um cliente na rota ${dn}</button><p class="note" style="margin-top:4px">Cliente de outra região pediu? Toque aqui, procure pelo nome e ele entra na rota ${dn}.</p>`+(passado()||modoNoite?'':boxAdiantar(dn));
 }
+// ---------- adiantar a rota de outro dia
+const nCli=n=>n+(n===1?' cliente':' clientes');
+const diaTx=iso=>iso===hoje()?'hoje':DNL[dowISO(iso)]+', '+dm(iso);
+function boxAdiantar(dn){
+  const iso=dataSel(),cu=rotas[iso]||{},ex=new Set(cu.extra||[]),fo=new Set(cu.fora||[]);let h=`<button class="btn big incBt" data-adi-abrir="1"><span class="plus" aria-hidden="true">»</span>Adiantar a rota de outro dia</button><p class="note" style="margin-top:4px">Sobrou tempo? Puxe os clientes de outro dia para a rota ${dn}.</p>`;
+  Object.keys(cu.veio||{}).sort().forEach(o=>{const n=cu.veio[o].filter(id=>ex.has(id)&&!fo.has(id)).length;
+    if(n)h+=`<div class="warn row sp"><span><b>${nCli(n)} de ${diaTx(o)}</b> adiantado${n>1?'s':''} para esta rota.</span><button class="btn" data-adi-volta="${o}" data-de="${iso}">Devolver</button></div>`});
+  const por={};adiantados(iso).forEach((t,id)=>{(por[t]=por[t]||[]).push(id)});
+  Object.keys(por).sort().forEach(t=>{const n=por[t].length;h+=t<hoje()?`<div class="warn">${nCli(n)} deste dia já ${n>1?'foram visitados':'foi visitado'} antes (${diaTx(t)}).</div>`
+    :`<div class="warn row sp"><span><b>${nCli(n)} deste dia</b> ${n>1?'foram adiantados':'foi adiantado'} para ${diaTx(t)}. Quem não for visitado volta para cá.</span><button class="btn" data-adi-volta="${iso}" data-de="${t}">Trazer de volta</button></div>`});
+  return h;
+}
+// Quem pode ser puxado de um dia. No feriado, são os clientes que ficariam sem visita.
+function paraAdiantar(o,para){
+  const ja=new Set(clientesDia(para).map(c=>c.id));let l;
+  if(semTrab(o)){const r=regBruta(o),ad=adiantados(o);l=r?clientes.filter(c=>ativo(c)&&regiaoDe(c,regioesEm(o))===r&&(a=>!a||naSemana(a,o))(altDe(r,c))&&!ad.has(c.id)):[]}
+  else l=clientesDia(o);
+  return l.filter(c=>!ja.has(c.id));
+}
+const kmMin=(l,ord)=>{const st=hasLoc(cfg)?cfg:null,p=l.filter(hasLoc),fx=(ord||[]).map(id=>p.find(c=>c.id===id)).filter(Boolean),s=fx.concat(porBairro(p.filter(c=>!fx.includes(c)),fx[fx.length-1]||st,cfg.volta)),q=st?[st,...s,...(cfg.volta&&s.length?[st]:[])]:s;let km=0;for(let i=1;i<q.length;i++)km+=hav(q[i-1],q[i]);return{km,min:Math.round(km/(+cfg.vel||25)*60+l.length*(+cfg.par||10))}};
+function abrirAdiantar(){
+  const para=dataSel(),tem=clientesDia(para).filter(c=>!(dia.res[c.id]&&isHojeSel()));
+  $('adTit').textContent='Adiantar para '+diaTx(para);
+  $('adSub').textContent=`A rota tem ${tem.length} parada${tem.length===1?'':'s'} para fazer. Escolha o dia que você quer puxar:`;
+  let h='';for(let i=1,k=0;i<15&&k<5;i++){const o=isoAdd(para,i),w=dowISO(o);if(w===0||w===6)continue;k++;
+    const l=paraAdiantar(o,para),st=semTrab(o),g=st?regBruta(o):(t=>t&&regioesEm(o).find(x=>x.id===t)||regBruta(o))((rotas[o]||{}).regiao),t=kmMin([...tem,...l],custom().ordem);
+    h+=`<button type="button" class="prx" data-adi="${o}"${l.length?'':' disabled'}><b>${DN[w]} ${dm(o)}</b><span>${st?`<span class="tag no">${ehFolga(o)?'FOLGA':'FERIADO'}</span> `:''}<b>${esc(g?nomeReg(g,o):'Sem região')}</b>${l.length?`<small>${nCli(l.length)}${st?' que ficaria'+(l.length>1?'m':'')+' sem visita':''}</small><small>A rota fica com ${tem.length+l.length} paradas, ${num(t.km)} km, cerca de ${Math.floor(t.min/60)}h${pad(t.min%60)}</small>`:'<small>Nenhum cliente para adiantar</small>'}</span></button>`}
+  $('adLista').innerHTML=h;$('dAdi').showModal();
+}
+async function adiantar(o){
+  const para=dataSel(),ids=paraAdiantar(o,para).map(c=>c.id);if(!ids.length)return;const s=new Set(ids);
+  await mudaRota(cu=>{cu.extra=[...new Set([...(cu.extra||[]),...ids])];cu.fora=(cu.fora||[]).filter(x=>!s.has(x));cu.veio={...(cu.veio||{}),[o]:[...new Set([...((cu.veio||{})[o]||[]),...ids])]}});
+  toast(`<b>${nCli(ids.length)}</b> de ${diaTx(o)} entr${ids.length>1?'aram':'ou'} na rota de ${diaTx(para)}. Quem não for visitado volta para o dia dele.`,7000);
+}
+async function devolver(o,t){
+  const cu={...(rotas[t]||{})},ids=(cu.veio||{})[o]||[],feito=id=>t===hoje()&&!passado()&&dia.res[id],sai=new Set(ids.filter(id=>!feito(id))),fica=ids.filter(feito);
+  cu.extra=(cu.extra||[]).filter(x=>!sai.has(x));if(cu.ordem)cu.ordem=cu.ordem.filter(x=>!sai.has(x));
+  cu.veio={...cu.veio};if(fica.length)cu.veio[o]=fica;else delete cu.veio[o];
+  rotas[t]=cu;render();try{await store.saveRota(t)}catch(e){falha(e);return}
+  toast(sai.size?`${nCli(sai.size)} volt${sai.size>1?'aram':'ou'} para ${diaTx(o)}.`:'Todos já foram visitados, então não há quem devolver.');
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-adi-abrir]')){abrirAdiantar();return}
+  const v=e.target.closest('[data-adi-volta]');if(v){devolver(v.dataset.adiVolta,v.dataset.de);return}
+  const a=e.target.closest('[data-adi]');if(a){$('dAdi').close();adiantar(a.dataset.adi);return}
+  if(e.target.id==='adCan'||e.target===$('dAdi'))$('dAdi').close();
+});
 let incBusca='';
 function abrirIncCli(){incBusca='';$('icBusca').value='';renderIncCli();$('dIncCli').showModal();setTimeout(()=>$('icBusca').focus(),50)}
 function renderIncCli(){
@@ -475,7 +536,7 @@ function renderIncCli(){
 }
 async function incluirNaRota(id,agora){
   const c=clientes.find(x=>x.id===id);if(!c)return;
-  await mudaRota(cu=>{cu.extra=[...new Set([...(cu.extra||[]),id])];cu.fora=(cu.fora||[]).filter(x=>x!==id);
+  await mudaRota(cu=>{if(adiantados(dataSel()).has(id))cu.denovo=[...new Set([...(cu.denovo||[]),id])];cu.extra=[...new Set([...(cu.extra||[]),id])];cu.fora=(cu.fora||[]).filter(x=>x!==id);
     const pend=pendIds().filter(x=>x!==id);if(agora)cu.ordem=[id,...pend];else if(cu.ordem)cu.ordem=[...pend,id]});
   if(c.status==='inativo'){c.status='ativo';store.saveCliente(c).catch(()=>{})}
   const n=ordem.findIndex(x=>x.id===id)+1;
@@ -1445,7 +1506,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 47';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 48';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;

@@ -197,3 +197,11 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Sábado e domingo o app abre na segunda-feira (`diaAbre()`), a não ser que o sábado já tenha visita marcada ou rota montada. O quadro da semana mostra "Semana que vem" com os 5 dias abertos.
 - De segunda a sexta fica fechado em "Ver os próximos dias de rota", para não empurrar as paradas de hoje.
 - `proxRotas()` usa a mesma conta da tela do dia (`rotaDoDia` e `kmPlano`) e respeita rota montada à mão, troca de região, folga e feriado. Tocar no dia (`data-ir`) abre a rota dele. Não grava nada.
+
+## Adiantar a rota de outro dia (Rota 48, 26/12)
+- Pedido do Denison: além de incluir um cliente, puxar para a rota escolhida os clientes de terça, quarta, quinta… Botão "Adiantar a rota de outro dia" (`#dAdi`) logo abaixo de "Incluir um cliente". Mostra os 5 próximos dias úteis, com quantas paradas, km e tempo a rota passa a ter. Feriado e folga entram na lista com os clientes que ficariam sem visita.
+- Só o dia que recebe grava: `rotas[data].veio = {diaDeOrigem: [ids]}`, e os mesmos ids em `extra`. O dia de origem esconde esses clientes sozinho (`adiantados(iso)`). Por isso tirar da rota, trocar a região, "Voltar à sugestão" ou Devolver já traz o cliente de volta, sem segunda gravação.
+- Quem não foi visitado (`nao_vis`, `pulou` ou sem marcação) reaparece no dia dele. `rotasAnt` guarda as rotas dos últimos 10 dias só para essa conta; não muda a tela de dia passado.
+- `denovo`: cliente já adiantado que alguém incluiu à mão no dia de origem. Aparece de novo.
+- `clientesDia(iso)` é a conta única de quem está na rota de uma data. Os números nos botões dos dias agora usam ela.
+- Não aparece na rota da noite nem ao preencher dia passado. A data de entrega que a loja informa não muda.
