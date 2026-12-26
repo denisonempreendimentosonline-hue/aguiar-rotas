@@ -1542,7 +1542,7 @@ async function vAtend(){
   waRender();waChat();waBoxCfg();waBoxResp();waBoxPush();pushBadge();
   clearInterval(waTimer);
   if(WA.ok&&!DEMO)waTimer=setInterval(async()=>{if(view!=='atend'||document.hidden){if(view!=='atend')clearInterval(waTimer);return}
-    if(WA.carregando)return;WA.carregando=true;const n0=WA.msgs.length;try{await waCarregar();waRender();pushBadge();if(WA.msgs.length!==n0)waMsgs()}catch(e){}WA.carregando=false},8000);
+    if(WA.carregando)return;WA.carregando=true;const n0=WA.msgs.length;try{await waCarregar();waRender();pushBadge();if(!waChatAtual()&&WA.msgs.length!==n0)waMsgs()}catch(e){}WA.carregando=false},8000);
 }
 function waLista(){const box=$('waLista');if(!box)return;const q=String(WA.busca||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   let l=WA.conv.filter(c=>waFilOk(c,WA.filtro));
@@ -1595,12 +1595,20 @@ function pushAbre(id){if(!id)return;irPara('atend');const t=setInterval(()=>{if(
 if(APP&&'serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.conv!==undefined)pushAbre(e.data.conv)});
 function waRolaChat(){if(innerWidth>900)return;const w=$('v-atend')&&$('v-atend').querySelector('.wa');if(!w)return;const t=document.querySelector('.top');const h=t&&getComputedStyle(t).position==='sticky'?t.getBoundingClientRect().height:0;scrollTo({top:Math.max(0,scrollY+w.getBoundingClientRect().top-h-6)})}
 async function waAbrir(id){WA.sel=id;WA.mob='chat';WA.msgs=[];$('v-atend').querySelector('.wa').classList.add('chat');waLista();waChat();waRolaChat();
-  try{await waCarregar();waRender();waMsgs()}catch(e){toast(errMsg(e))}
+  try{await waCarregar();waRender();waChatAtual();waMsgs()}catch(e){toast(errMsg(e))}
   const c=WA.conv.find(x=>x.id===id);
   if(c&&c.nao_lidas>0){c.nao_lidas=0;waRender();if(DEMO)return;
     if(sb)waFn({acao:'lida',conversa_id:id}).catch(()=>{});else sql(`update wa_conversas set nao_lidas=0 where id=${L(id)}`).catch(()=>{})}
 }
-function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x.id===WA.sel);
+// O chat aberto acompanha o banco: se o cliente escreve e a janela de 24 h abre (ou fecha), ou muda a situação ou o vínculo,
+// a caixa de resposta é redesenhada na hora, sem perder o que já estava digitado. Devolve true quando redesenhou.
+const waChatSig=c=>c?[c.id,waJanela(c),c.status,c.cliente_id,c.prospect_id,waKbC(c)[0],!!waCfg().pagos.ligado].join('|'):'';
+function waChatAtual(){const c=WA.conv.find(x=>x.id===WA.sel);if(!c||WA.enviando||!$('waChat'))return false;
+  if(waChatSig(c)===WA.chatSig){const r=$('waRest');if(r)r.textContent=waResta(c);return false}
+  const t=$('waTxt'),v=t?t.value:'',foco=t&&document.activeElement===t,a=t?t.selectionStart:0,b=t?t.selectionEnd:0;
+  waChat();const n=$('waTxt');if(n&&v){n.value=v;if(foco&&!n.disabled){n.focus();n.setSelectionRange(a,b)}}else if(n&&foco&&!n.disabled)n.focus();
+  return true}
+function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x.id===WA.sel);WA.chatSig=waChatSig(c);
   if(!c){box.innerHTML=`<div class="wa-vazio"><img src="aguia.png" alt="" onerror="this.remove()"><b>Atendimento Aguiar</b><span>Representação que voa alto</span><p>Escolha uma conversa ao lado. As <b>pendentes</b> (o cliente está esperando resposta) aparecem com o reloginho amarelo.</p></div>`;return}
   const cli=c.cliente_id&&cliPor(c.cliente_id),pro=c.prospect_id&&S.pro.find(p=>p.id===c.prospect_id),jan=waJanela(c),R=waCfg();
   const deve=cli?S.fin.filter(f=>f.tipo==='receber'&&f.cliente_id===cli.id&&aberto(f)).reduce((s,f)=>s+(+f.valor||0),0):0;
@@ -1612,7 +1620,7 @@ function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x
     <button class="btn sm" id="waVinc" title="${cli||pro?'Trocar vínculo':'Vincular a um cliente ou cadastrar'}" aria-label="${cli||pro?'Trocar vínculo':'Vincular'}"><i class="ti ti-link" aria-hidden="true"></i><span class="lb">${cli||pro?'Trocar vínculo':'Vincular'}</span><span class="lb-c">${cli||pro?'Vínculo':'Vincular'}</span></button>
     <button class="btn sm" id="waRes" aria-label="${c.status==='resolvida'?'Reabrir':'Concluir atendimento'}" title="${c.status==='resolvida'?'Volta para Em atendimento':'Terminou de atender: vai para Concluídos e fica anotado no histórico do cliente'}">${c.status==='resolvida'?'<i class="ti ti-arrow-back-up" aria-hidden="true"></i><span class="lb">Reabrir</span><span class="lb-c">Reabrir</span>':'<i class="ti ti-check" aria-hidden="true"></i><span class="lb">Concluir atendimento</span><span class="lb-c">Concluir</span>'}</button></div></div>
   <div class="wa-m" id="waMsgs"></div>
-  <div class="wa-f">${jan?`<div class="sub" style="margin-bottom:6px"><i class="ti ti-clock" aria-hidden="true"></i> Pode responder livremente por mais ${waResta(c)}.</div>`:(R.pagos.ligado?`<div class="warn" style="margin:0 0 8px">Passou de 24 h desde a última mensagem do cliente. Agora só dá para mandar um <b>modelo aprovado</b> (pago: R$ 0,035 aviso, R$ 0,32 promoção). Quando ele responder, você volta a escrever livremente, sem custo.</div>`:`<div class="warn" style="margin:0 0 8px">Passou de 24 h desde a última mensagem do cliente. Para <b>não ter custo</b>, a mensagem paga está desligada. Peça para ele chamar a Aguiar: toque em <b>Convidar pelo meu WhatsApp</b> e mande pelo seu celular. Quando ele responder aqui, volta a ser grátis.</div>`)}
+  <div class="wa-f">${jan?`<div class="sub" style="margin-bottom:6px"><i class="ti ti-clock" aria-hidden="true"></i> Pode responder livremente por mais <span id="waRest">${waResta(c)}</span>.</div>`:(R.pagos.ligado?`<div class="warn" style="margin:0 0 8px">Passou de 24 h desde a última mensagem do cliente. Agora só dá para mandar um <b>modelo aprovado</b> (pago: R$ 0,035 aviso, R$ 0,32 promoção). Quando ele responder, você volta a escrever livremente, sem custo.</div>`:`<div class="warn" style="margin:0 0 8px">Passou de 24 h desde a última mensagem do cliente. Para <b>não ter custo</b>, a mensagem paga está desligada. Peça para ele chamar a Aguiar: toque em <b>Convidar pelo meu WhatsApp</b> e mande pelo seu celular. Quando ele responder aqui, volta a ser grátis.</div>`)}
     <div class="chips" id="waRP"><button class="chip" id="waCat" title="Lista de produtos com preços e o link do site" style="border-color:var(--blue);color:#fff"><i class="ti ti-list-details" aria-hidden="true"></i> Catálogo</button>${R.respostas.map((t,i)=>`<button class="chip" data-r="${i}" title="${esc(t)}">${esc(t.length>34?t.slice(0,32)+'…':t)}</button>`).join('')}</div>
     <div class="row" style="gap:8px;align-items:flex-end"><textarea id="waTxt" rows="2" placeholder="${jan?'Escreva a resposta':(R.pagos.ligado?'Janela fechada: use Modelo':'Janela fechada: use o convite')}" style="flex:1;min-height:48px${jan?'':';display:none'}" ${jan?'':'disabled'}></textarea>
     ${R.pagos.ligado?`<button class="btn${jan?'':' pri'}" id="waMod" title="Mensagem paga: modelo aprovado pela Meta"><i class="ti ti-template" aria-hidden="true"></i>Modelo</button>`:''}${jan?'':`<button class="btn" id="waConv" title="Abre o seu WhatsApp com um convite pronto (grátis)"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>${R.pagos.ligado?'Convidar (grátis)':'Convidar pelo meu WhatsApp'}</button>`}
@@ -1626,10 +1634,10 @@ function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x
   if($('waConv'))$('waConv').onclick=()=>waConvite(c.telefone,waNome(c));
   $('waCat').onclick=()=>waCatalogo(c,jan);
   box.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const t=$('waTxt');if(t.disabled)return;t.value=(t.value?t.value+' ':'')+R.respostas[+b.dataset.r];t.focus()});
-  const env=async()=>{const t=$('waTxt'),txt=t.value.trim();if(!txt)return;$('waEnv').disabled=true;
+  const env=async()=>{const t=$('waTxt'),txt=t.value.trim();if(!txt||WA.enviando)return;WA.enviando=true;$('waEnv').disabled=true;
     try{if(DEMO){WA.msgs.push({id:'d'+Date.now(),direcao:'out',texto:txt,em:new Date().toISOString(),status:'enviada'});t.value='';waMsgs();toast('Modo de exemplo: nada foi enviado de verdade.');return}
       await waFn({acao:'enviar',conversa_id:c.id,texto:txt});t.value='';await waCarregar();waRender();waChat()}
-    catch(e){toast(e.message||String(e),6000)}finally{$('waEnv').disabled=!waJanela(c)}};
+    catch(e){toast(e.message||String(e),6000)}finally{WA.enviando=false;const b=$('waEnv');if(b)b.disabled=!waJanela(WA.conv.find(x=>x.id===WA.sel)||c)}};
   $('waEnv').onclick=env;
   $('waTxt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!/Android|iPhone/i.test(navigator.userAgent)){e.preventDefault();env()}});
 }

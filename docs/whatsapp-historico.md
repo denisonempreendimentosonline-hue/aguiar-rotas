@@ -45,3 +45,8 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 ## Só varejo (25/12)
 - O modelo `aguiar_preco_atacado` saiu da lista oficial e o CRM o esconde (`waMods`). Ele continua cadastrado na Meta: apagar lá é opcional, no Gerenciador do WhatsApp.
 - Textos do robô e feed `catalogo-meta` sem atacado (funções republicadas).
+
+## Caixa de resposta não liberava quando o cliente voltava a escrever (26/12, cache `aguiar-crm-v43`)
+- O Denison não conseguia responder pelo CRM enquanto o cliente falava com o robô. Não era bloqueio da Meta: `waAbrir()` desenhava o chat com os dados antigos e, ao chegar mensagem, a tela só atualizava os balões. A caixa ficava em "Passou de 24 h" até sair e entrar na conversa.
+- Agora `waChatAtual()` roda ao abrir a conversa e a cada 8 s: se a janela de 24 h, a situação ou o vínculo mudou, redesenha o chat e guarda o que já estava digitado. Durante um envio (`WA.enviando`) não redesenha.
+- Regra: o cliente escreveu, até para o robô, a resposta fica livre por 24 h.
