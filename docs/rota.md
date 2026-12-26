@@ -183,3 +183,7 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - **Meta:** folga ou feriado de segunda a sexta não tem meta; ela passa para o próximo dia de trabalho e acumula (1 dia parado = dobro, 2 dias = triplo). Sábado e domingo não contam. Meta que ficou sem bater em dia **trabalhado** não acumula: ele só pediu folga e feriado.
 - Semana: soma o que veio de folga da semana anterior e tira o que passou para a próxima. A meta do mês não muda.
 - Funções `semTrab`, `acumMeta`, `metaDia`, `proxTrab`, iguais em `rota/app.js` e `crm/app.js`: mudou em um, mudar no outro. Vale também para 25/12/2026.
+
+## Receber conta antiga não baixa mais a conta em aberto (Rota 45, 26/12)
+- Erro: as contas em aberto vinham **todas marcadas**, e ao digitar o valor de uma conta antiga o app baixava também as marcadas. Um cliente que só pagou a antiga ficou como se tivesse pago a venda nova. Corrigido no banco (conta reaberta e `dia.receb` acertado).
+- Agora nenhuma conta vem marcada, a conta antiga (`recAntigo`) grava **só** o valor digitado e, antes de gravar, uma confirmação diz quanto entra e quanto continua em aberto.

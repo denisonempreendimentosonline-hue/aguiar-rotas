@@ -239,28 +239,30 @@ let abertos={},recF='',recSel={},recAntigo=false,contasRec=null;
 const FREC={dinheiro:'Dinheiro',pix:'Pix',cartao:'Cartão',transf:'Transferência'};
 const devido=id=>(abertos[id]||[]).reduce((s,x)=>s+(+x.valor||0),0);
 async function carregarAbertos(){if(!sb)return;try{const{data,error}=await sb.from('crm_financeiro').select('id,cliente_id,valor,vencimento,descricao').eq('tipo','receber').is('pago_em',null).not('cliente_id','is',null).order('vencimento');if(error)throw error;const m={};(data||[]).forEach(x=>(m[x.cliente_id]=m[x.cliente_id]||[]).push(x));abertos=m;render();if($('dArr').open&&arrId)renderDeve()}catch(e){console.warn('abertos',e)}}
-function iniDeve(){recF='';recAntigo=false;recSel={};(abertos[arrId]||[]).forEach(x=>recSel[x.id]=true);renderDeve()}
+function iniDeve(){recF='';recAntigo=false;recSel={};renderDeve()} // nenhuma conta vem marcada: só baixa o que ele tocar (versão 45)
 function renderDeve(){
   const id=arrId,l=abertos[id]||[],rc=((dia.receb||{})[id])||[];let h='';
   if(rc.length)h+=`<p class="note" style="margin:6px 0;color:var(--ok,#1d6b3a)"><b>Recebido hoje deste cliente: ${brl(rc.reduce((s,x)=>s+(+x.v||0),0))}</b> (${rc.map(x=>esc(FREC[x.f]||x.f)).join(', ')})</p>`;
   if(!l.length&&!recAntigo){$('aDeve').innerHTML=h+(sb?`<button type="button" class="btn" id="rcAnt" style="min-height:36px;font-size:14px">Ele pagou uma conta antiga? Registrar</button>`:'');return}
   const sel=l.filter(x=>recSel[x.id]).reduce((s,x)=>s+(+x.valor||0),0);
-  h+=`<div class="warn deve">`+(l.length?`<b>Conta em aberto: ${brl(devido(id))}</b><div>${l.map(x=>{const at=x.vencimento<dataReg;return`<label class="ck"><input type="checkbox" data-rs="${esc(x.id)}"${recSel[x.id]?' checked':''}><span>${brl(+x.valor)} · ${esc(x.descricao||'Conta')}<br><small style="color:${at?'var(--bad,#c0392b)':'var(--mute)'}">${at?'venceu':'vence'} em ${fmtData(x.vencimento)}</small></span></label>`}).join('')}</div>`:'<b>Conta antiga (de antes do app)</b>')
-    +(recAntigo?`<label for="rcVal">${l.length?'Valor de outra conta antiga (fora do app)':'Quanto ele pagou? (R$)'}</label><input id="rcVal" type="number" step="0.01" inputmode="decimal" placeholder="R$">`:'')
+  h+=`<div class="warn deve">`+(l.length&&!recAntigo?`<b>Conta em aberto: ${brl(devido(id))}</b><div>${l.map(x=>{const at=x.vencimento<dataReg;return`<label class="ck"><input type="checkbox" data-rs="${esc(x.id)}"${recSel[x.id]?' checked':''}><span>${brl(+x.valor)} · ${esc(x.descricao||'Conta')}<br><small style="color:${at?'var(--bad,#c0392b)':'var(--mute)'}">${at?'venceu':'vence'} em ${fmtData(x.vencimento)}</small></span></label>`}).join('')}</div><p class="note" style="margin:4px 0 0">Marque só a conta que ele pagou.</p>`:'<b>Conta antiga (de antes do app)</b>'+(l.length?`<p class="note" style="margin:4px 0 0">Registra só o valor digitado aqui. ${l.length>1?'As contas em aberto dele, que somam':'A conta em aberto dele, de'} <b>${brl(devido(id))}</b>, ${l.length>1?'continuam':'continua'} em aberto.</p>`:''))
+    +(recAntigo?`<label for="rcVal">Quanto ele pagou? (R$)</label><input id="rcVal" type="number" step="0.01" inputmode="decimal" placeholder="R$">`:'')
     +`<label>Como ele pagou a conta?</label><div class="pg" id="rcPag">${Object.entries(FREC).map(([k,n])=>`<button type="button" class="btn${recF===k?' on':''}" data-rf="${k}">${n}</button>`).join('')}</div>`
     +`<button type="button" class="btn pri" id="rcOk" style="width:100%">Registrar pagamento${sel>0&&!recAntigo?' de '+brl(sel):''}</button>`
     +(l.length&&!recAntigo?`<p style="margin:6px 0 0"><button type="button" class="btn" id="rcAnt" style="min-height:34px;font-size:13px">Pagou outra conta que não está aqui?</button></p>`:'')
-    +(recAntigo&&!l.length?`<p style="margin:6px 0 0"><button type="button" class="btn" id="rcCancel" style="min-height:34px;font-size:13px">Cancelar</button></p>`:'')
+    +(recAntigo?`<p style="margin:6px 0 0"><button type="button" class="btn" id="rcCancel" style="min-height:34px;font-size:13px">Cancelar</button></p>`:'')
     +`<p class="note" id="rcMsg" style="margin:6px 0 0">Depois, se ele levou mercadoria nova, toque em "Houve venda" normalmente.</p></div>`;
   $('aDeve').innerHTML=h+'';
 }
 async function contaDaForma(fm){if(!contasRec){const{data}=await sb.from('crm_contas').select('id,formas,ordem,ativo').eq('ativo',true).order('ordem');contasRec=data||[]}const c=contasRec.find(x=>(x.formas||[]).includes(fm));return c?c.id:null}
 async function receberAgora(){
   const id=arrId,l=abertos[id]||[];if(!sb||!id)return;
-  const sel=l.filter(x=>recSel[x.id]),v=recAntigo?+String($('rcVal')?.value||'').replace(',','.')||0:0;
+  const sel=recAntigo?[]:l.filter(x=>recSel[x.id]),v=recAntigo?+String($('rcVal')?.value||'').replace(',','.')||0:0;
   if(!sel.length&&!(v>0)){$('rcMsg').textContent=recAntigo?'Digite quanto ele pagou.':'Marque a conta que ele pagou.';return}
   if(!recF){$('rcMsg').textContent='Escolha como ele pagou a conta.';return}
-  const fm=FREC[recF];$('rcOk').disabled=true;$('rcMsg').textContent='Registrando…';
+  const fm=FREC[recF],tp=v>0?v:sel.reduce((s,x)=>s+(+x.valor||0),0),fica=Math.round((devido(id)-(v>0?0:tp))*100)/100;
+  if(!confirm(`Registrar ${brl(tp)} (${fm})${v>0?' de uma conta antiga':''}?\n${fica>0?'Continua em aberto: '+brl(fica)+'.':'Ele fica sem conta em aberto.'}`))return;
+  $('rcOk').disabled=true;$('rcMsg').textContent='Registrando…';
   try{const conta=await contaDaForma(fm);let tot=0;const ob='Recebido no Rota em '+fmtData(dataReg);
     for(const x of sel){const{error}=await sb.from('crm_financeiro').update({pago_em:dataReg,valor_pago:+x.valor,forma:fm,conta_id:conta,obs:ob}).eq('id',x.id);if(error)throw error;tot+=+x.valor}
     if(v>0){const{error}=await sb.from('crm_financeiro').insert({tipo:'receber',descricao:'Conta anterior paga na visita de '+fmtData(dataReg).slice(0,5),categoria:'Vendas',cliente_id:id,valor:v,vencimento:dataReg,pago_em:dataReg,valor_pago:v,forma:fm,conta_id:conta,obs:ob+' (conta de antes do app)'});if(error)throw error;tot+=v}
