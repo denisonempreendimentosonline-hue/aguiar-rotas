@@ -76,7 +76,7 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - **Anotação:** `wa_notas`, em amarelo na conversa. Nunca vai para a Meta.
 - **Foto, PDF e áudio:** só com a janela aberta. O CRM manda em multipart e a função sobe em `/{phone_id}/media`. Foto vira JPG de até 1600 px. O Chrome grava áudio em WebM e a Meta só aceita voz em OGG: `waOgg()` reembala o mesmo som no navegador; no Safari vai como áudio comum (`audio/mp4`).
 
-## Etapa 2: "Para chamar" e "não quero promoção" (CRM 47, 28/12): PRONTA NA BRANCH, FALTA ATIVAR
+## Etapa 2: "Para chamar" e "não quero promoção" (CRM 47, 28/12): NO AR
 
 Pedido do Denison em 26/12 ("vamos avançar logo para segunda etapa e depois faremos os testes"). **Nada sai sozinho**: cada mensagem é confirmada com o preço na tela.
 
@@ -91,4 +91,4 @@ Pedido do Denison em 26/12 ("vamos avançar logo para segunda etapa e depois far
 - **Link de pagar:** `loja/?pagar=<codigo>` abre direto o pagamento do pedido, em qualquer aparelho.
 - **Correção no pagamento:** o link da InfinitePay vence em 3 dias e a função devolvia sempre o mesmo. Agora `pag_ref` guarda `link:<quando>|<url>` e, com mais de 2 dias e meio, cria outro.
 - **Correção no servidor:** a mesma pessoa com e sem o nono dígito cai na mesma conversa.
-- **Para ativar, nesta ordem:** migração `20261228_whatsapp_vendas.sql`; funções `whatsapp`, `whatsapp-modelos` e `loja-pagamento` (todas com verify_jwt desligado); CRM 47 e loja na `main`; por fim o botão nas promoções.
+- **Ativada em 26/12** (OK do Denison): migração `20261228_whatsapp_vendas.sql`, funções `whatsapp` v15, `whatsapp-modelos` v4 e `loja-pagamento` v5 (todas com verify_jwt desligado), CRM 47 e loja. **Falta:** os testes com mensagem de verdade e o botão "Não quero promoção" nos modelos da Meta, que o Denison aperta no CRM quando quiser.
