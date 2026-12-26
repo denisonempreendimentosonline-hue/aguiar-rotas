@@ -122,6 +122,13 @@ function regiaoDe(c,rs=regioes()){
 // Dias livres (versão 39, pedido do Denison): sábado, domingo e feriado não têm rota. Feriados e folgas em config geral.feriados = {'AAAA-MM-DD':'nome'} (false = vai trabalhar).
 // Só vale de 26/12/2026 em diante, para não mexer no histórico.
 const livre=iso=>{if(iso<'2026-12-26')return'';const w=dowISO(iso),f=(cfg.feriados||{})[iso];return f?String(f):w===0?'domingo':w===6?'sábado':''};
+// Folga ou feriado de segunda a sexta. A meta desse dia passa para o próximo dia de trabalho e vai acumulando (versão 45). Mesma regra no CRM.
+const semTrab=iso=>{const w=dowISO(iso),f=(cfg.feriados||{})[iso];return w>0&&w<6&&f?String(f):''};
+const ehFolga=iso=>/^folga/i.test(semTrab(iso));
+const acumMeta=iso=>{let n=0;for(let i=1;i<60;i++){const x=isoAdd(iso,-i),w=dowISO(x);if(w===0||w===6)continue;if(!semTrab(x))break;n++}return n};
+const metaDia=iso=>{const w=dowISO(iso);return w===0||w===6||semTrab(iso)?0:(+(metas&&metas.dia)||0)*(1+acumMeta(iso))};
+const proxTrab=iso=>{for(let i=1;i<60;i++){const x=isoAdd(iso,i),w=dowISO(x);if(w>0&&w<6&&!semTrab(x))return x}return''};
+const passaMeta=iso=>{const x=proxTrab(iso),m=x&&metaDia(x);return m?`A meta deste dia passa para ${DNL[dowISO(x)]}, ${dm(x)}, que fica com <b>${brl(m)}</b>.`:''};
 const proxReg=(r,iso)=>{for(let i=1;i<190;i++){const x=isoAdd(iso,i);if(!livre(x)&&+r.dia===dowISO(x)&&naSemana(r,x))return x}return''};
 const regBruta=iso=>regioesEm(iso).find(r=>r.tipo==='semana'&&+r.dia===dowISO(iso)&&naSemana(r,iso))||null;
 const noDia=(c,d,iso=dataDia(d))=>{if(c.noite||livre(iso))return false;const r=regiaoDe(c,regioesEm(iso));if(!r)return(c.dias||[]).includes(d);if(r.tipo!=='semana'||+r.dia!==d||!naSemana(r,iso))return false;const a=altDe(r,c);return !a||naSemana(a,iso)};
@@ -159,7 +166,7 @@ const proxima=()=>ordem.find(c=>!dia.res[c.id]);
 function kmPlano(start){let km=0;const s=ordem.filter(hasLoc);const seq=start?[start,...s]:s.slice();if(start&&cfg.volta&&s.length)seq.push(start);for(let i=1;i<seq.length;i++)km+=hav(seq[i-1],seq[i]);return km}
 
 function renderDias(){
-  $('days').innerHTML=[1,2,3,4,5,6].map(d=>{const n=clientes.filter(c=>ativo(c)&&noDia(c,d)).length;return `<button class="chip" data-d="${d}" aria-pressed="${d===diaSem}">${DN[d]}${d===new Date().getDay()?' (hoje)':''}<small>${livre(dataDia(d))&&!n?'livre':n}</small></button>`}).join('');
+  $('days').innerHTML=[1,2,3,4,5,6].map(d=>{const n=clientes.filter(c=>ativo(c)&&noDia(c,d)).length;const st=semTrab(dataDia(d));return `<button class="chip${st?' folga':''}" data-d="${d}" aria-pressed="${d===diaSem}">${DN[d]}${d===new Date().getDay()?' (hoje)':''}<small>${st?(ehFolga(dataDia(d))?'FOLGA':'FERIADO'):livre(dataDia(d))&&!n?'livre':n}</small></button>`}).join('');
 }
 
 function ctlData(){
@@ -338,22 +345,24 @@ function boxSemana(){
   const t=rotNovo();if(!t)return'';
   const iso=dataSel(),dm=x=>x.slice(8)+'/'+x.slice(5,7),seg=somaDias(iso,-((dowISO(iso)+6)%7)),z=zonaEm(iso),ini=z?seg:t.inicio,at=clientes.filter(ativo);
   const sem=[...Array(+t.semanas||2)].map((_,k)=>{const s=somaDias(ini,k*7);
-    return`<p style="margin:12px 0 4px"><b>${esc(zonaEm(s))}</b> · ${dm(s)} a ${dm(somaDias(s,4))}</p>`+[1,2,3,4,5].map(d=>{const x=somaDias(s,d-1),r=t.regioes.find(q=>q.tipo==='semana'&&+q.dia===d&&naSemana(q,x));if(livre(x))return`<div class="note" style="margin:2px 0"><b>${DN[d]} ${dm(x)}</b> livre: ${esc(livre(x))}</div>`;return r?`<div class="note" style="margin:2px 0"><b>${DN[d]} ${dm(x)}</b> ${esc(nomeReg(r,x))} · ${at.filter(c=>noDia(c,d,x)).length} cliente(s)</div>`:''}).join('')}).join('');
+    return`<p style="margin:12px 0 4px"><b>${esc(zonaEm(s))}</b> · ${dm(s)} a ${dm(somaDias(s,4))}</p>`+[1,2,3,4,5].map(d=>{const x=somaDias(s,d-1),r=t.regioes.find(q=>q.tipo==='semana'&&+q.dia===d&&naSemana(q,x));if(livre(x))return`<div class="note" style="margin:2px 0"><b>${DN[d]} ${dm(x)}</b> <span class="tag no">${ehFolga(x)?'FOLGA':'FERIADO'}</span>${ehFolga(x)?'':esc(livre(x))}</div>`;return r?`<div class="note" style="margin:2px 0"><b>${DN[d]} ${dm(x)}</b> ${esc(nomeReg(r,x))} · ${at.filter(c=>noDia(c,d,x)).length} cliente(s)</div>`:''}).join('')}).join('');
   return`<div class="box" id="semBox" style="margin:8px 0;padding:12px 14px">${z?`<b>Semana da ${esc(z)}</b> <span class="note" style="margin:0">(${dm(seg)} a ${dm(somaDias(seg,4))}). Na outra semana: ${esc(zonaEm(somaDias(seg,7)))}.</span>`:`<b>Roteiro novo a partir de ${dm(t.inicio)}</b> <span class="note" style="margin:0">Uma semana na ${esc(zonaEm(t.inicio))}, a outra na ${esc(zonaEm(somaDias(t.inicio,7)))}. Até lá, vale o roteiro de sempre.</span>`}<details id="semDet"${semAberto?' open':''} style="margin-top:6px"><summary style="cursor:pointer;min-height:32px">Ver as próximas semanas</summary>${sem}</details></div>`;
 }
 document.addEventListener('toggle',e=>{if(e.target.id==='semDet')semAberto=e.target.open},true);
 function boxLivre(){
-  const iso=dataSel(),l=livre(iso);if(!l||passado())return'';
-  const w=dowISO(iso),fer=w>0&&w<6,r=fer?regBruta(iso):null,n=r?clientes.filter(c=>ativo(c)&&regiaoDe(c)===r&&(a=>!a||naSemana(a,iso))(altDe(r,c))).length:0,px=r?proxReg(r,iso):'';
-  return`<div class="box" id="livBox" style="margin:8px 0;padding:12px 14px;border-left:4px solid var(--gold)"><b>${fer?esc(l)+', '+dm(iso)+': dia livre, sem rota.':'Fim de semana: dia livre, sem rota.'}</b>${r&&n?`<p class="note" style="margin:6px 0 0">Seria ${esc(nomeReg(r,iso))} (${n} cliente(s)). A próxima passagem lá é ${DNL[dowISO(px)]}, ${dm(px)}. Para adiantar alguém, escolha outro dia e toque em "Incluir um cliente na rota".</p>`:''}${fer?'<button class="btn" id="bTrab" style="margin-top:8px">Vou trabalhar neste dia</button>':''}</div>`;
+  const iso=dataSel(),l=livre(iso),fer=!!semTrab(iso),ps=passado();if(!l||(ps&&!fer))return'';
+  const fg=ehFolga(iso),r=fer&&!ps?regBruta(iso):null,n=r?clientes.filter(c=>ativo(c)&&regiaoDe(c)===r&&(a=>!a||naSemana(a,iso))(altDe(r,c))).length:0,px=r?proxReg(r,iso):'';
+  if(!fer)return`<div class="box" id="livBox" style="margin:8px 0;padding:12px 14px;border-left:4px solid var(--gold)"><b>Fim de semana: dia livre, sem rota.</b></div>`;
+  return`<div class="folgaBox" id="livBox"><div class="fgT">${fg?'FOLGA':'FERIADO'}</div><b>${DNL[dowISO(iso)]}, ${dm(iso)}${fg?'':' · '+esc(l)}</b><p>${fg?'Vale só para este dia. Na próxima semana a rota volta ao normal.':'Comércio fechado, sem rota. O sistema marca o feriado sozinho.'}</p>${passaMeta(iso)?`<p>${passaMeta(iso)}</p>`:''}${r&&n?`<p>Seria ${esc(nomeReg(r,iso))} (${n} cliente(s)). A próxima passagem lá é ${DNL[dowISO(px)]}, ${dm(px)}. Para adiantar alguém, escolha outro dia e toque em "Incluir um cliente na rota".</p>`:''}<button class="btn" id="bTrab" style="margin-top:8px">${fg?'Tirar a folga':ps?'Trabalhei neste dia':'Vou trabalhar neste dia'}</button></div>`;
 }
-const setFolga=async(iso,v)=>{try{await saveCfgKeys({feriados:{...(cfg.feriados||{}),[iso]:v}})}catch(e){falha(e)}render()};
+const setFolga=async(iso,v)=>{try{await saveCfgKeys({feriados:{...(cfg.feriados||{}),[iso]:v}})}catch(e){falha(e)}render();renderMetas()};
 function renderCtl(fora){
   const cu=custom(),tem=!!(cu.ordem||(cu.fora||[]).length||(cu.extra||[]).length),dn=DN[diaSem].toLowerCase(),dt=dataSel().split('-').reverse().slice(0,2).join('/');
+  $('livTop').innerHTML=modoNoite?'':boxLivre();
   if(modoNoite&&!editRota){$('rctl').innerHTML=ordem.length?`<div class="row" style="margin:8px 0"><button class="btn" id="bEdit">Personalizar a rota da noite (${dt})</button></div>`:'';return}
   const rD=regDoDia(diaSem),rT=cu.regiao&&regioes().find(r=>r.id===cu.regiao),rA=rT||rD;
-  const linhaReg=modoNoite?'':boxLivre()+boxSemana()+(regioes().length?`<div class="box" style="margin:8px 0;padding:12px 14px"><div class="row sp" style="gap:8px;flex-wrap:wrap"><span>Região de ${dn}: <b>${rA?esc(nomeReg(rA,dataSel())):'nenhuma'}</b>${rT?' <span class="tag g">trocada só neste dia</span>':''}</span><span class="row" style="gap:6px">${rT?`<button class="btn" id="bRegVolta">Voltar para ${rD?esc(rD.nome):'a do dia'}</button>`:''}<button class="btn pri" id="bReg">Trocar região</button></span></div>${trocaReg?`<div class="regs" style="margin-top:10px">${regioes().map(r=>{const n=clientes.filter(c=>ativo(c)&&regiaoDe(c)===r).length,u=ultRegiao(r),du=diasAte(u);return`<button class="btn reg${r===rA?' on':''}" data-reg="${esc(r.id)}"><b>${esc(r.nome)}</b><small>${rotRegiao(r)}${r.zona?' · '+esc(r.zona):''} · ${n} cliente(s)${r.tipo==='interior'?' · '+(u?'última visita há '+du+' dia(s)':'sem visita registrada'):''}</small></button>`}).join('')}</div><p class="note">A troca vale só para ${dn}, ${dt}. A rota do dia é refeita com os clientes da região escolhida, organizados pelo mais perto.</p>`:''}</div>`:'');
-  if(!editRota){$('rctl').innerHTML=linhaReg+`<div class="row" style="margin:8px 0"><button class="btn" id="bEdit">Personalizar rota de ${dn} (${dt})</button>${tem?`<span class="tag g">rota personalizada</span><button class="btn" id="bReset">Voltar à sugestão do app</button>`:''}${!passado()&&!livre(dataSel())?`<button class="btn" id="bFolga">Folga neste dia</button>`:''}</div>`;return}
+  const linhaReg=modoNoite?'':boxSemana()+(regioes().length?`<div class="box" style="margin:8px 0;padding:12px 14px"><div class="row sp" style="gap:8px;flex-wrap:wrap"><span>Região de ${dn}: <b>${rA?esc(nomeReg(rA,dataSel())):'nenhuma'}</b>${rT?' <span class="tag g">trocada só neste dia</span>':''}</span><span class="row" style="gap:6px">${rT?`<button class="btn" id="bRegVolta">Voltar para ${rD?esc(rD.nome):'a do dia'}</button>`:''}<button class="btn pri" id="bReg">Trocar região</button></span></div>${trocaReg?`<div class="regs" style="margin-top:10px">${regioes().map(r=>{const n=clientes.filter(c=>ativo(c)&&regiaoDe(c)===r).length,u=ultRegiao(r),du=diasAte(u);return`<button class="btn reg${r===rA?' on':''}" data-reg="${esc(r.id)}"><b>${esc(r.nome)}</b><small>${rotRegiao(r)}${r.zona?' · '+esc(r.zona):''} · ${n} cliente(s)${r.tipo==='interior'?' · '+(u?'última visita há '+du+' dia(s)':'sem visita registrada'):''}</small></button>`}).join('')}</div><p class="note">A troca vale só para ${dn}, ${dt}. A rota do dia é refeita com os clientes da região escolhida, organizados pelo mais perto.</p>`:''}</div>`:'');
+  if(!editRota){$('rctl').innerHTML=linhaReg+`<div class="row" style="margin:8px 0"><button class="btn" id="bEdit">Personalizar rota de ${dn} (${dt})</button>${tem?`<span class="tag g">rota personalizada</span><button class="btn" id="bReset">Voltar à sugestão do app</button>`:''}${dataSel()>='2026-12-26'&&!livre(dataSel())?`<button class="btn" id="bFolga">${passado()?'Foi folga neste dia':'Folga neste dia'}</button>`:''}</div>`;return}
   const nos=new Set(ordem.map(c=>c.id));
   $('rctl').innerHTML=`<div class="box"><b>Personalizando a rota ${modoNoite?'da noite':'de '+dn}, ${dt}.</b> Suba, desça ou tire paradas. Para mudar de vez os dias de um cliente, use Editar na ficha dele.
   <label for="addCli">Adicionar cliente nesta rota</label><div class="row"><input id="addCli" list="dlCli" placeholder="Digite o nome do cliente" style="flex:1"><button class="btn pri" id="bAdd">Adicionar</button></div>
@@ -368,8 +377,10 @@ document.addEventListener('click',e=>{
   if(t.id==='bReg'){trocaReg=!trocaReg;render();return}
   if(t.dataset.reg){const id=t.dataset.reg,r=regioes().find(x=>x.id===id),rD=regDoDia(diaSem);trocaReg=false;mudaRota(cu=>{delete cu.ordem;cu.fora=[];cu.extra=[];if(rD&&rD.id===id)delete cu.regiao;else cu.regiao=id});if(r)toast('Rota de '+DN[diaSem].toLowerCase()+' trocada para <b>'+esc(r.nome)+'</b>.');return}
   if(t.id==='bRegVolta'){mudaRota(cu=>{delete cu.regiao;delete cu.ordem;cu.fora=[];cu.extra=[]});return}
-  if(t.id==='bTrab'){setFolga(dataSel(),false);toast('Certo: os clientes deste dia voltaram para a rota.');return}
-  if(t.id==='bFolga'){const d=dataSel();if(confirm(`Marcar ${DNL[diaSem]}, ${dm(d)}, como folga? Os clientes desse dia ficam para a próxima passagem.`)){setFolga(d,'Folga');toast('Folga marcada. O dia ficou livre.')}return}
+  if(t.id==='bTrab'){setFolga(dataSel(),false);toast('Certo: os clientes deste dia voltaram para a rota, e a meta voltou ao normal.');return}
+  if(t.id==='bFolga'){const d=dataSel();
+    if(isHojeSel()&&Object.keys(dia.res||{}).length){toast('Este dia já tem visita marcada, então conta como dia trabalhado.',5000);return}
+    if(confirm(`Marcar ${DNL[dowISO(d)]}, ${dm(d)}, como folga? Vale só para este dia. Os clientes ficam para a próxima passagem e a meta passa para o próximo dia de trabalho.`)){setFolga(d,'Folga').then(()=>scrollTo({top:0,behavior:'smooth'}));toast('Folga marcada, só neste dia.')}return}
   if(t.id==='bEdit'){editRota=true;render();return}
   if(t.id==='bFim'){editRota=false;render();toast('Rota salva.');return}
   if(t.id==='bReset'){mudaRota(cu=>{delete cu.ordem;cu.fora=[];cu.extra=[]});return}
@@ -1153,10 +1164,16 @@ function renderMetas(){
   const c=corteR(),mx=(a,b)=>a>b?a:b,soma=(a,b)=>mvPed.filter(p=>p.data>=a&&p.data<=b).reduce((s,p)=>s+(+p.total||0),0);
   // a venda marcada agora aparece na hora, mesmo antes de o pedido chegar ao banco
   const hj=Math.max(soma(h,h),passado()?0:totDia(dia).tot),ont=isoAdd(h,-1),ate=a=>soma(mx(a,c),ont)+hj;
-  const l=[['Hoje',hj,+o.dia],['Esta semana',ate(isoAdd(h,-((dowISO(h)+6)%7))),+o.semana],['Este mês',ate(h.slice(0,8)+'01'),+((o.meses||{})[h.slice(0,7)]??o.padrao)]].filter(x=>x[2]>0);
-  const bar=([t,v,m])=>`<div class="mt"><div class="row sp"><b>${t}</b><span><b>${brl(v)}</b> de ${brl(m)}</span></div><div class="mtb"><i class="${v>=m?'ok':''}" style="width:${Math.min(100,v/m*100)}%"></i></div><small>${v>=m?'Meta batida!':'Faltam '+brl(m-v)}</small></div>`;
-  const r=$('metaRes'),x=$('metaBox');if(r)r.innerHTML=l.length?`<div class="box"><h3 style="margin-top:0">Metas de venda</h3>${l.map(bar).join('')}</div>`:'';
-  if(x){const ab=x.querySelector('details')?.open;x.innerHTML=l.length&&!passado()?`<details class="box"${ab?' open':''}><summary>Meta de hoje: ${brl(l[0][1])} de ${brl(l[0][2])}</summary>${l.map(bar).join('')}</details>`:'';if(l.length&&l[0][0]!=='Hoje')x.innerHTML=''}
+  const sg=isoAdd(h,-((dowISO(h)+6)%7)),md=metaDia(h),na=acumMeta(h),st=semTrab(h),fs=[0,6].includes(dowISO(h)),px=proxTrab(h);
+  // semana: soma o que veio de folga da semana anterior e tira o que passou para a próxima
+  const mSem=+o.semana?Math.max(0,+o.semana+(+o.dia||0)*(acumMeta(sg)-acumMeta(isoAdd(sg,7)))):0;
+  const l=[['Hoje',hj,md],['Esta semana',ate(sg),mSem],['Este mês',ate(h.slice(0,8)+'01'),+((o.meses||{})[h.slice(0,7)]??o.padrao)]].filter(x=>x[2]>0);
+  const bar=([t,v,m])=>`<div class="mt"><div class="row sp"><b>${t}</b><span><b>${brl(v)}</b> de ${brl(m)}</span></div><div class="mtb"><i class="${v>=m?'ok':''}" style="width:${Math.min(100,v/m*100)}%"></i></div><small>${v>=m?'Meta batida!':'Faltam '+brl(m-v)}${t==='Hoje'&&na?` · ${brl(+o.dia)} de hoje + ${brl(na*o.dia)} de ${na} dia(s) sem trabalho`:''}</small></div>`;
+  const mes=h.slice(0,8),fg=Object.keys(cfg.feriados||{}).filter(k=>k.startsWith(mes)&&semTrab(k)).sort();
+  const semM=+o.dia&&!md?`<p style="margin:8px 0">${st?`<span class="tag no">${ehFolga(h)?'FOLGA':'FERIADO'}</span> `:''}Hoje não tem meta. ${px?`${DNL[dowISO(px)].replace(/^./,c=>c.toUpperCase())}, ${dm(px)}: <b>${brl(metaDia(px))}</b>.`:''}</p>`:'';
+  const reg=fg.length?`<p class="note">Folgas e feriados do mês: ${fg.map(k=>`<b>${dm(k)}</b> ${esc(semTrab(k))}`).join(' · ')}</p>`:'';
+  const r=$('metaRes'),x=$('metaBox');if(r)r.innerHTML=l.length?`<div class="box"><h3 style="margin-top:0">Metas de venda</h3>${semM}${l.map(bar).join('')}${reg}</div>`:'';
+  if(x){const ab=x.querySelector('details')?.open;x.innerHTML=l.length&&!passado()?`<details class="box"${ab?' open':''}><summary>${md?`Meta de hoje: ${brl(hj)} de ${brl(md)}`:st?(ehFolga(h)?'Hoje é folga: sem meta':'Hoje é feriado: sem meta'):'Fim de semana: sem meta hoje'}</summary>${semM}${l.map(bar).join('')}${reg}</details>`:'';if(!+o.dia)x.innerHTML=''}
 }
 // Dias guardados antes do início para valer
 function boxDez(){
@@ -1405,7 +1422,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 44';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 45';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;

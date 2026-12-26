@@ -253,10 +253,20 @@ function hbars(rows,fmt,cor){const mx=Math.max(1,...rows.map(r=>r[1]));return`<d
 
 const barraMeta=(t,v,m)=>`<li class="bm"><div class="row sp"><span>${t}</span><b>${brl(v)} <span class="sub">de ${brl(m)}</span></b></div><div class="bmt"><i style="width:${Math.min(100,v/m*100)}%;background:${v>=m?'#3DDC97':'#3D8BFF'}"></i></div><small>${v>=m?'Meta batida':'Faltam '+brl(m-v)+' · '+Math.round(v/m*100)+'%'}</small></li>`;
 const seg=iso=>addDias(iso,-((dowI(iso)+6)%7));
+// Folga ou feriado de segunda a sexta: a meta do dia passa para o próximo dia de trabalho e acumula. Mesma regra da Rota (metaDia em rota/app.js).
+const semTrab=iso=>{const w=dowI(iso),f=((S.geral||{}).feriados||{})[iso];return w>0&&w<6&&f?String(f):''};
+const acumMeta=iso=>{let n=0;for(let i=1;i<60;i++){const x=addDias(iso,-i),w=dowI(x);if(w===0||w===6)continue;if(!semTrab(x))break;n++}return n};
+const metaDia=iso=>{const w=dowI(iso);return w===0||w===6||semTrab(iso)?0:(+metaObj().dia||0)*(1+acumMeta(iso))};
+const proxTrab=iso=>{for(let i=1;i<60;i++){const x=addDias(iso,i),w=dowI(x);if(w>0&&w<6&&!semTrab(x))return x}return''};
 function barrasMeta(ym){
   const o=metaObj(),h=hoje(),c=corte();let s=seg(h);if(s<c)s=c;
-  const l=[];if(+o.dia)l.push(barraMeta('Hoje',somaT(vendasEntre(h,h)),+o.dia));
-  if(+o.semana)l.push(barraMeta('Esta semana',somaT(vendasEntre(s,h)),+o.semana));
+  const l=[],md=metaDia(h),na=acumMeta(h),sg=seg(h),st=semTrab(h),px=proxTrab(h);
+  if(md)l.push(barraMeta('Hoje'+(na?` <span class="sub">(${brl(+o.dia)} + ${brl(na*o.dia)} de ${na} dia(s) sem trabalho)</span>`:''),somaT(vendasEntre(h,h)),md));
+  else if(+o.dia)l.push(`<li class="bm"><div class="row sp"><span>${st?`<span class="tag bad">${/^folga/i.test(st)?'FOLGA':'FERIADO'}</span> `:''}Hoje não tem meta${st&&!/^folga/i.test(st)?' · '+esc(st):''}</span></div>${px?`<small>${fd(px)}: meta de ${brl(metaDia(px))}</small>`:''}</li>`);
+  const mS=+o.semana?Math.max(0,+o.semana+(+o.dia||0)*(acumMeta(sg)-acumMeta(addDias(sg,7)))):0;
+  if(mS)l.push(barraMeta('Esta semana',somaT(vendasEntre(s,h)),mS));
+  const fg=Object.keys((S.geral||{}).feriados||{}).filter(k=>k.startsWith(ym)&&semTrab(k)).sort();
+  if(fg.length)l.push(`<li class="bm"><small>Folgas e feriados do mês: ${fg.map(k=>`<b>${fd(k).slice(0,5)}</b> ${esc(semTrab(k))}`).join(' · ')}</small></li>`);
   return l.length?`<ul class="bml">${l.join('')}</ul>`:'';
 }
 function avisoInicio(){const i=inicioV(),h=hoje();if(!i)return'';

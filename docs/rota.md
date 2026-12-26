@@ -176,3 +176,10 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - **Metas:** quadro `#metaBox` na aba Rota (fechado, mostra a meta de hoje) e `#metaRes` no Resumo, com Hoje, Esta semana (desde segunda) e Este mês. Lê `config.metas` e soma `crm_pedidos` confirmados e entregues, então inclui o site; a venda marcada agora entra na hora.
 - **Hotéis e pousadas:** 109 em `prospects` (ids `h001` a `h109`, `fonte` "pesquisa de hotéis e pousadas, dez/2026"), tipos Hotel e Pousada, com filtro próprio no Dia de prospecção (`grupoP`). Os de rede têm `obs` "pergunte pelo setor de compras". Atendem de dia, por isso não têm `noite`.
 - **Início do zero:** de 01/01/2027 em diante os botões de dias do Resumo não mostram dezembro. Ele fica em "Dezembro guardado", no Resumo, e cada dia abre o resumo completo.
+
+## Folga em vermelho e meta que acumula (Rota 45 e CRM v41, 26/12)
+- Pedido do Denison: folga vale **só para aquela data** (na semana seguinte a rota volta ao normal) e fica registrada, bem visível. Feriado entra sozinho.
+- Dia da semana e quadro `#livTop` em vermelho, com FOLGA ou FERIADO, no topo da aba Rota. "Tirar a folga" desfaz. Dá para marcar folga em dia que já passou ("Foi folga neste dia"), abrindo o dia em "Faltou preencher algum dia?". Dia com visita marcada não vira folga.
+- **Meta:** folga ou feriado de segunda a sexta não tem meta; ela passa para o próximo dia de trabalho e acumula (1 dia parado = dobro, 2 dias = triplo). Sábado e domingo não contam. Meta que ficou sem bater em dia **trabalhado** não acumula: ele só pediu folga e feriado.
+- Semana: soma o que veio de folga da semana anterior e tira o que passou para a próxima. A meta do mês não muda.
+- Funções `semTrab`, `acumMeta`, `metaDia`, `proxTrab`, iguais em `rota/app.js` e `crm/app.js`: mudou em um, mudar no outro. Vale também para 25/12/2026.

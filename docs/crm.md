@@ -83,3 +83,6 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Aba em **Distribuidores → Pesquisa de mercado** (`fDist='pesquisa'`, funções `lerPesq` e `pesqHtml`). Só leitura.
 - Dados em `crm/pesquisa.json`. O Heitor grava na branch `claude/heitor-pesquisa`; a tela lê a branch pelo raw.githubusercontent e a cópia do site, e mostra a de `atualizado` mais novo. Assim ele não mexe na `main`. **Se o repositório virar privado, a leitura da branch para** e será preciso outro caminho.
 - No artifact do claude.ai a leitura pode ser bloqueada: use o CRM do site.
+
+## Meta que acumula com folga e feriado (CRM v41, 26/12)
+- O cartão da meta mostra a meta de hoje já somada com os dias parados e lista as folgas e os feriados do mês. Regra completa em `docs/rota.md`, "Folga em vermelho e meta que acumula".
