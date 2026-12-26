@@ -61,3 +61,16 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Pedido do Denison. Os textos aprovados pela Meta **não mudaram**: no espaço do pedido vai "de <produto>" ("o seu pedido de Paçoca Molecão da Aguiar…"). O "de" é posto por `waModVal()`; se alguém digitar só um número, vai sem ele.
 - `waPedProd()` preenche com os itens do pedido mais recente do cliente: até 3 nomes; com mais, 2 nomes "e mais N produtos". O "(50 un.)" sai do nome.
 - Os campos de produto têm uma lista dos produtos ativos: em "Produto do pedido" vai somando, nos outros troca.
+
+## Agendar, lembrete, anotação, foto, PDF e áudio (27/12, cache `aguiar-crm-v46`): PRONTO, FALTA ATIVAR
+- Etapa 1 do "atendimento robusto", pedida pelo Denison. Tudo fica no botão **+** ao lado da caixa de resposta.
+- **Ordem para ativar (com o OK do Denison):** 1) migração `20261227_whatsapp_agenda.sql`; 2) função `whatsapp` (com `verify_jwt` desligado); 3) CRM. O CRM novo sem a migração funciona como antes e esconde o **+** (`WA.mais=false`); a função nova sem a migração também segue igual para o que já existia, menos o número de pendentes do aviso, por isso a migração vai primeiro.
+- **Agendar:** `wa_agendadas`. O pg_cron roda `wa_agenda_tick()` a cada minuto; só quando há algo na hora chama a função `whatsapp` com o cabeçalho `x-agenda` (chave `whatsapp_agenda_chave`, sorteada no cofre pela migração). A função usa o mesmo `mandar()` do CRM: **as travas de custo valem igual** (janela de 24 h, 990 respostas, limite de pagas).
+  - Dentro das 24 h da última mensagem do cliente, texto livre e grátis. Depois disso a tela só deixa agendar aviso ou promoção e mostra o preço.
+  - Cada mensagem é reservada antes (`agendada` → `enviando`). Se travar no meio, vira `falhou` e **não tenta de novo**, para nunca repetir para o cliente. Com mais de 3 h de atraso também não sai.
+  - Falhou: aviso no celular, etiqueta vermelha na conversa e "Agendar de novo" na lista **Agendadas**.
+  - "Não mandar se o cliente escrever antes": quem cancela é o gatilho `wa_resumo`.
+  - A agendada não zera as não lidas nem tira a conversa do robô ou do "pediu atendente".
+- **Lembrete:** colunas `lembrar_*` em `wa_conversas`. Na hora, a conversa vai para o topo de Pendentes e chega aviso no celular. Some quando o cliente escreve (se marcado), quando alguém responde depois da hora ou ao concluir.
+- **Anotação:** `wa_notas`, em amarelo na conversa. Nunca vai para a Meta.
+- **Foto, PDF e áudio:** só com a janela aberta. O CRM manda em multipart e a função sobe em `/{phone_id}/media`. Foto vira JPG de até 1600 px. O Chrome grava áudio em WebM e a Meta só aceita voz em OGG: `waOgg()` reembala o mesmo som no navegador; no Safari vai como áudio comum (`audio/mp4`).

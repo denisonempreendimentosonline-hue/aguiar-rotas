@@ -9,6 +9,7 @@
 //  3) POST pelo CRM (com o login do Supabase), corpo {acao}:
 //     - enviar   {conversa_id, texto}                       texto livre (só com a janela de 24 h aberta)
 //     - modelo   {conversa_id | telefone, nome, idioma, variaveis[]}  modelo aprovado (fora da janela)
+//     - arquivo  (multipart: conversa_id, legenda, arquivo)  foto, PDF ou áudio (só com a janela de 24 h aberta)
 //     - lida     {conversa_id}                              marca como lidas (no CRM e no WhatsApp)
 //     - midia    {id}                                       baixa foto/áudio/documento recebido
 //     - testar   {}                                         confere token e número na Meta
@@ -18,6 +19,8 @@
 //     - modelos  {criar?}                                  lista os modelos na Meta; criar=true cadastra os que faltam
 //     - push_chave {}                                       chave pública dos avisos no celular (gera na 1ª vez)
 //     - push_teste {endpoint?}                              manda um aviso de teste para este aparelho
+//  5) Relógio do banco (pg_cron, 27/12), cabeçalho x-agenda com a chave do cofre: manda as mensagens agendadas
+//     que chegaram na hora e avisa dos lembretes. Ver agenda() abaixo.
 //  4) Pré-atendimento (robô, 20/12): ao receber mensagem, responde sozinho com boas-vindas, o catálogo em PDF
 //     (loja/catalogo-aguiar.pdf, sem preços) e botões. Ver robo() abaixo.
 //
@@ -39,7 +42,7 @@ const CORS = {
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
-type Cfg = { token?: string; phone_id?: string; waba_id?: string; app_secret?: string; verify_token?: string; vapid_priv?: string };
+type Cfg = { token?: string; phone_id?: string; waba_id?: string; app_secret?: string; verify_token?: string; vapid_priv?: string; agenda_chave?: string };
 let cfg: Cfg = {}, cfgEm = 0;
 async function config(): Promise<Cfg> {
   if (Date.now() - cfgEm < 5 * 60e3 && cfg.token) return cfg;
@@ -49,7 +52,7 @@ async function config(): Promise<Cfg> {
   cfg = {
     token: env("token") || v.token, phone_id: env("phone_id") || v.phone_id, waba_id: env("waba_id") || v.waba_id,
     app_secret: env("app_secret") || v.app_secret, verify_token: env("verify_token") || v.verify_token,
-    vapid_priv: v.vapid_priv,
+    vapid_priv: v.vapid_priv, agenda_chave: v.agenda_chave,
   };
   cfgEm = Date.now();
   return cfg;
@@ -63,6 +66,13 @@ async function hmacOk(corpo: string, assinatura: string | null, segredo?: string
   const a = assinatura.slice(7);
   if (a.length !== hex.length) return false;
   let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ hex.charCodeAt(i);
+  return d === 0;
+}
+
+async function mesmaChave(a: string, b: string) { // compara os resumos, sem revelar pelo tempo
+  const h = async (t: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)));
+  const [x, y] = await Promise.all([h(a), h(b)]);
+  let d = 0; for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
   return d === 0;
 }
 
@@ -383,7 +393,8 @@ async function robo(conv: any, m: any, x: { tipo: string; texto: string | null }
 
 // ===== Avisos no celular (Web Push), 20/12 =====
 // Inscrições em wa_push (gravadas pelo CRM). Chave VAPID privada no cofre (whatsapp_vapid_priv).
-const pendente = (c: any) => c.status !== "resolvida" && (
+const lembra = (c: any) => !!c.lembrar_em && Date.parse(c.lembrar_em) <= Date.now();
+const pendente = (c: any) => c.status !== "resolvida" && (lembra(c) ||
   ((c.etiquetas || []) as string[]).some((t) => t.startsWith("robo:")) || c.nao_lidas > 0 ||
   (!!c.ultima_entrada_em && (!c.ultima_em || Date.parse(c.ultima_entrada_em) >= Date.parse(c.ultima_em) - 1000)));
 
@@ -403,7 +414,7 @@ async function mandaAvisos(subs: any[], conteudo: unknown, topico?: string) {
 }
 
 async function contaPendentes() {
-  const { data } = await sb.from("wa_conversas").select("status,etiquetas,nao_lidas,ultima_em,ultima_entrada_em").neq("status", "resolvida").limit(500);
+  const { data } = await sb.from("wa_conversas").select("status,etiquetas,nao_lidas,ultima_em,ultima_entrada_em,lembrar_em").neq("status", "resolvida").limit(500);
   return (data || []).filter(pendente).length;
 }
 
@@ -554,6 +565,14 @@ async function acaoCrm(req: Request, body: any) {
     return json({ ok: true });
   }
 
+  const r = await mandar(conv, body, email);
+  return json(r, r.erro ? 400 : 200);
+}
+
+type Envio = { ok?: boolean; wa_id?: string | null; erro?: string; custo?: boolean; janela?: boolean };
+// Manda texto, aviso/promoção ou arquivo para uma conversa. Usado pelo CRM e pelas mensagens agendadas.
+async function mandar(conv: any, body: any, email: string, agendada = false): Promise<Envio> {
+  const c = await config();
   // Trava de custo (decisão do Denison, 19/12): sem gasto extra.
   //  - respostas dentro das 24 h: grátis até 1.000 por mês (por número). Parar em 990, com folga;
   //  - modelos (puxar conversa fora das 24 h): pagos. Só saem se ligados no CRM, até o limite do mês.
@@ -570,20 +589,43 @@ async function acaoCrm(req: Request, body: any) {
     return count || 0;
   };
 
-  let payload: Record<string, unknown>, texto: string, tipo: string, raw: unknown = null;
-  if (body.acao === "enviar") {
+  let payload: Record<string, unknown>, texto: string | null, tipo: string, raw: unknown = null, midia: unknown = null;
+  if (body.acao === "enviar" || body.acao === "arquivo") {
     if (!pagos.servico_extra && (await conta("servico")) >= 990) {
-      return json({ erro: "Chegou no limite grátis do mês (1.000 respostas). Para não gerar custo, as respostas pelo CRM voltam no dia 1º.", custo: true }, 400);
+      return { erro: "Chegou no limite grátis do mês (1.000 respostas). Para não gerar custo, as respostas pelo CRM voltam no dia 1º.", custo: true };
     }
-    texto = String(body.texto || "").trim().slice(0, 4096);
-    if (!texto) return json({ erro: "Mensagem vazia." }, 400);
     const aberta = conv.ultima_entrada_em && Date.now() - Date.parse(conv.ultima_entrada_em) < 24 * 3600e3;
-    if (!aberta) return json({ erro: "Passou de 24 h desde a última mensagem do cliente. Use um modelo aprovado.", janela: false }, 400);
-    tipo = "text";
-    payload = { type: "text", text: { body: texto, preview_url: true } };
+    if (!aberta) return { erro: "Passou de 24 h desde a última mensagem do cliente. Use um aviso ou uma promoção.", janela: false };
+    if (body.acao === "enviar") {
+      texto = String(body.texto || "").trim().slice(0, 4096);
+      if (!texto) return { erro: "Mensagem vazia." };
+      tipo = "text";
+      payload = { type: "text", text: { body: texto, preview_url: true } };
+    } else {
+      const f = body.arquivo;
+      if (!(f instanceof File) || !f.size) return { erro: "Arquivo vazio." };
+      const mime = f.type.split(";")[0].trim().toLowerCase();
+      tipo = ["image/jpeg", "image/png"].includes(mime) ? "image" : mime === "application/pdf" ? "document"
+        : ["audio/ogg", "audio/mpeg", "audio/mp4", "audio/aac"].includes(mime) ? "audio" : "";
+      if (!tipo) return { erro: "Este tipo de arquivo não é aceito. Mande foto (JPG ou PNG), PDF ou áudio." };
+      if (f.size > (tipo === "image" ? 5 : 16) * 1048576) return { erro: `Arquivo grande demais: o limite é ${tipo === "image" ? 5 : 16} MB.` };
+      const nome = String(f.name || "arquivo").replace(/[\r\n"\\/]/g, " ").slice(0, 120);
+      const fd = new FormData();
+      fd.set("messaging_product", "whatsapp"); fd.set("type", mime);
+      fd.set("file", new File([f], nome, { type: mime }));
+      const up = await fetch(`${GRAPH}/${c.phone_id}/media`, { method: "POST", headers: { Authorization: "Bearer " + c.token }, body: fd });
+      const uj = await up.json().catch(() => ({}));
+      if (!up.ok || !uj.id) return { erro: erroMeta(uj) };
+      texto = tipo === "audio" ? null : String(body.legenda || "").trim().slice(0, 1024) || null;
+      midia = { id: uj.id, mime, nome: tipo === "document" ? nome : null };
+      payload = { type: tipo, [tipo]: {
+        id: uj.id, ...(texto ? { caption: texto } : {}), ...(tipo === "document" ? { filename: nome } : {}),
+        ...(mime === "audio/ogg" ? { voice: true } : {}), // aparece como mensagem de voz
+      } };
+    }
   } else if (body.acao === "modelo") {
-    if (!pagos.ligado) return json({ erro: "Mensagem paga desligada (sem custo). Peça para o cliente chamar no WhatsApp, ou ligue \"Permitir mensagens pagas\" no CRM.", custo: true }, 400);
-    if ((await conta("template")) >= (+(pagos.limite ?? 0) || 0)) return json({ erro: "Chegou no limite de mensagens pagas deste mês, definido no CRM.", custo: true }, 400);
+    if (!pagos.ligado) return { erro: "Mensagem paga desligada (sem custo). Peça para o cliente chamar no WhatsApp, ou ligue \"Permitir mensagens pagas\" no CRM.", custo: true };
+    if ((await conta("template")) >= (+(pagos.limite ?? 0) || 0)) return { erro: "Chegou no limite de mensagens pagas deste mês, definido no CRM.", custo: true };
     const vars: string[] = (body.variaveis || []).map((v: unknown) => String(v ?? ""));
     tipo = "template";
     raw = { modelo: body.nome, categoria: body.categoria === "UTILITY" ? "UTILITY" : "MARKETING" }; // para o custo do mês
@@ -595,19 +637,57 @@ async function acaoCrm(req: Request, body: any) {
         ...(vars.length ? { components: [{ type: "body", parameters: vars.map((t) => ({ type: "text", text: t })) }] } : {}),
       },
     };
-  } else return json({ erro: "ação desconhecida" }, 400);
+  } else return { erro: "ação desconhecida" };
 
   const r = await graph(`/${c.phone_id}/messages`, c, { messaging_product: "whatsapp", recipient_type: "individual", to: conv.telefone, ...payload });
   if (!r.ok) {
-    await sb.from("wa_mensagens").insert({ conversa_id: conv.id, direcao: "out", tipo, texto, status: "falhou", erro: erroMeta(r.j), enviado_por: email });
-    return json({ erro: erroMeta(r.j) }, 400);
+    await sb.from("wa_mensagens").insert({ conversa_id: conv.id, direcao: "out", tipo, texto, midia, status: "falhou", erro: erroMeta(r.j), enviado_por: email });
+    return { erro: erroMeta(r.j) };
   }
   const wid = r.j.messages?.[0]?.id || null;
-  await sb.from("wa_mensagens").insert({ conversa_id: conv.id, wa_id: wid, direcao: "out", tipo, texto, status: "enviada", enviado_por: email, raw });
-  // Atendente respondeu: tira a marca do robô (ele para de responder nesta conversa).
+  await sb.from("wa_mensagens").insert({ conversa_id: conv.id, wa_id: wid, direcao: "out", tipo, texto, midia, status: "enviada", enviado_por: email, raw });
+  // Agendada sai sozinha: não mexe em não lidas nem no pedido de atendente, que ainda esperam alguém.
+  if (agendada) return { ok: true, wa_id: wid };
+  // Atendente respondeu: tira a marca do robô (ele para de responder nesta conversa) e o lembrete que já venceu.
   const et = ((conv.etiquetas || []) as string[]).filter((t) => !t.startsWith("robo:"));
-  await sb.from("wa_conversas").update({ atendente: email, nao_lidas: 0, etiquetas: et }).eq("id", conv.id);
-  return json({ ok: true, wa_id: wid });
+  await sb.from("wa_conversas").update({ atendente: email, nao_lidas: 0, etiquetas: et, ...(lembra(conv) ? { lembrar_em: null } : {}) }).eq("id", conv.id);
+  return { ok: true, wa_id: wid };
+}
+
+// Mensagens agendadas e lembretes (27/12). O relógio do banco chama a cada minuto, só quando há algo na hora.
+// Cada mensagem é "pega" uma única vez (agendada → enviando) para nunca sair repetida.
+async function agenda() {
+  const iso = (ms: number) => new Date(ms).toISOString(), agora = Date.now();
+  const { data: subs } = await sb.from("wa_push").select("*");
+  const falhou = async (a: any, erro: string) => {
+    await sb.from("wa_agendadas").update({ status: "falhou", erro, processada_em: iso(Date.now()) }).eq("id", a.id);
+    const { data: cv } = await sb.from("wa_conversas").select("nome,telefone").eq("id", a.conversa_id).maybeSingle();
+    await mandaAvisos(subs || [], { t: "⚠️ Mensagem agendada não saiu", b: `${cv?.nome || "+" + (cv?.telefone || "")}: ${erro}`.slice(0, 180), c: a.conversa_id, n: await contaPendentes() });
+  };
+  // Ficou presa no meio do envio: não tenta de novo, para não repetir para o cliente.
+  const { data: presas } = await sb.from("wa_agendadas").update({ status: "falhou" }).eq("status", "enviando").lt("processada_em", iso(agora - 10 * 60e3)).select("*");
+  for (const a of presas || []) await falhou(a, "Não deu para confirmar se saiu. Confira a conversa.");
+
+  const { data: fila } = await sb.from("wa_agendadas").select("id").eq("status", "agendada").lte("quando", iso(agora)).order("quando").limit(20);
+  let enviadas = 0;
+  for (const { id } of fila || []) {
+    const { data: a } = await sb.from("wa_agendadas").update({ status: "enviando", processada_em: iso(Date.now()) }).eq("id", id).eq("status", "agendada").select("*").maybeSingle();
+    if (!a) continue; // outra chamada já pegou, ou foi cancelada
+    try {
+      if (agora - Date.parse(a.quando) > 3 * 3600e3) { await falhou(a, "Passou mais de 3 h do horário e não foi enviada."); continue; }
+      const { data: conv } = await sb.from("wa_conversas").select("*").eq("id", a.conversa_id).single();
+      const r = await mandar(conv, a.tipo === "modelo" ? { acao: "modelo", ...a.modelo, previa: a.texto } : { acao: "enviar", texto: a.texto }, a.criado_por || "agendada", true);
+      if (r.erro) await falhou(a, r.erro);
+      else { await sb.from("wa_agendadas").update({ status: "enviada", processada_em: iso(Date.now()) }).eq("id", id); enviadas++; }
+    } catch (e) { console.error("agenda", e); await falhou(a, "Falha no servidor. Confira a conversa antes de mandar de novo."); }
+  }
+
+  const { data: lemb } = await sb.from("wa_conversas").update({ lembrar_avisado: true, status: "aberta" })
+    .lte("lembrar_em", iso(agora)).eq("lembrar_avisado", false).select("id,nome,telefone,lembrar_nota");
+  for (const l of lemb || []) {
+    await mandaAvisos(subs || [], { t: "⏰ Lembrete: " + (l.nome || "+" + l.telefone), b: l.lembrar_nota || "Você pediu para lembrar deste cliente.", c: l.id, n: await contaPendentes() }, String(l.id).replace(/-/g, ""));
+  }
+  return { ok: true, enviadas, lembretes: lemb?.length || 0 };
 }
 
 Deno.serve(async (req) => {
@@ -621,6 +701,21 @@ Deno.serve(async (req) => {
       return new Response(url.searchParams.get("hub.challenge") || "", { status: 200 });
     }
     return new Response("forbidden", { status: 403 });
+  }
+
+  const chave = req.headers.get("x-agenda");
+  if (chave) { // relógio do banco
+    let c = await config();
+    if (!c.agenda_chave) { cfgEm = 0; c = await config(); }
+    if (!c.agenda_chave || !(await mesmaChave(chave, c.agenda_chave))) return json({ erro: "acesso negado" }, 403);
+    try { return json(await agenda()); } catch (e) { console.error("agenda", e); return json({ erro: "falha" }, 500); }
+  }
+  if ((req.headers.get("content-type") || "").startsWith("multipart/form-data")) { // foto, PDF ou áudio pelo CRM
+    if (+(req.headers.get("content-length") || 0) > 18 * 1048576) return json({ erro: "Arquivo grande demais: o limite é 16 MB." }, 413);
+    try {
+      const fd = await req.formData();
+      return await acaoCrm(req, { acao: "arquivo", conversa_id: fd.get("conversa_id"), legenda: fd.get("legenda"), arquivo: fd.get("arquivo") });
+    } catch (e) { console.error("arquivo", e); return json({ erro: "Não deu para enviar o arquivo." }, 500); }
   }
 
   const corpo = await req.text();

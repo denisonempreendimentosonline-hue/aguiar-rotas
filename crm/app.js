@@ -1429,7 +1429,7 @@ const waModBal=(m,vs)=>`<div class="wm-b">${waModHtml(m,vs)}${(m.botoes||[]).map
 const waAbas=(l,k)=>`<div class="wm-abas" role="group" aria-label="Tipo de mensagem">${Object.entries(WA_GRP).map(([c,g])=>`<button type="button" class="wm-aba${c==='UTILITY'?'':' wm-pr'}" data-wk="${c}" aria-pressed="${c===k}"><span><i class="ti ${g.i}" aria-hidden="true"></i>${g.t} <small>(${l.filter(m=>waCat(m)===c).length})</small></span><b>${waCent(c)}</b><small>por mensagem</small></button>`).join('')}</div><p class="note wm-d">${WA_GRP[k].d}</p>`;
 const waModNome=n=>(WA_MODT[n]||[n])[0];
 const waGasto=()=>{const u=WA.uso||{},t=u.modelo||0,ut=u.util||0;return ut*WA_PRECO.UTILITY+(t-ut)*WA_PRECO.MARKETING};
-let WA={ok:null,conv:[],msgs:[],sel:null,filtro:'atend',busca:'',st:null,cfg:{},carregando:false,mob:'lista',modo:(()=>{try{return localStorage.getItem('aguiar-wamodo')||'lista'}catch(e){return'lista'}})()},waTimer=null;
+let WA={ok:null,conv:[],msgs:[],ag:[],notas:[],mais:null,sel:null,filtro:'atend',busca:'',st:null,cfg:{},carregando:false,mob:'lista',modo:(()=>{try{return localStorage.getItem('aguiar-wamodo')||'lista'}catch(e){return'lista'}})()},waTimer=null;
 const waCfg=()=>({pagos:WA.cfg.pagos||{},robo:WA.cfg.robo||{},numero:WA.cfg.numero||'',respostas:(WA.cfg.respostas&&WA.cfg.respostas.length)?WA.cfg.respostas:WA_RESP});
 const waTel=t=>{const d=tel(t);if(d.length>=12&&d.startsWith('55')){const n=d.slice(4);return'('+d.slice(2,4)+') '+(n.length===9?n.slice(0,5)+'-'+n.slice(5):n.slice(0,4)+'-'+n.slice(4))}return d};
 const waJanela=c=>c&&c.ultima_entrada_em?(Date.now()-Date.parse(c.ultima_entrada_em))<864e5:false;
@@ -1447,14 +1447,22 @@ function waDemo(){const m=n=>new Date(Date.now()-n*6e4).toISOString();const c3=S
    w6:[{id:'f1',direcao:'in',texto:'Boa tarde, vocês vendem paçoca?',em:m(6),status:'recebida'},{id:'f2',direcao:'out',texto:'Olá, Mercadinho! 👋 Aqui é a *Aguiar Representações*, distribuidora de doces e biscoitos em Aracaju e região.\n\nTe mandei o nosso *catálogo* aqui embaixo. As compras são feitas pelo site, com Pix ou cartão: https://aguiardistribuicao.com.br/loja/',em:m(6),status:'lida',enviado_por:'robo'},{id:'f3',direcao:'out',tipo:'document',texto:'Robô: catálogo em PDF',em:m(6),status:'lida',enviado_por:'robo'},{id:'f4',direcao:'out',tipo:'interactive',texto:'Robô: opções (Comprar no site · Dia da entrega · Falar com atendente)',em:m(6),status:'lida',enviado_por:'robo'},{id:'f5',direcao:'in',tipo:'interactive',texto:'Falar com atendente',em:m(3),status:'recebida'},{id:'f6',direcao:'out',texto:'Certo! Já avisei a nossa equipe e logo um atendente te responde por aqui. 😊',em:m(2),status:'entregue',enviado_por:'robo'}],
    w2:[{id:'b1',direcao:'in',texto:'Vocês entregam no Santa Maria?',em:m(52),status:'recebida'}],
    w3:[{id:'c1',direcao:'in',texto:'Chegou certinho, obrigada',em:m(60*31),status:'recebida'},{id:'c2',direcao:'out',texto:'Obrigado pela preferência! Qualquer dúvida é só chamar.',em:m(60*30),status:'entregue'}]};
-  return{conv,msgs}}
+  Object.assign(conv[2],{lembrar_em:m(20),lembrar_nota:'Perguntar se quer repor a bolachinha',lembrar_quieto:true,status:'aberta'});Object.assign(conv[4],{lembrar_em:m(-60*24*3),lembrar_quieto:true});
+  const ag=[{id:'g1',conversa_id:'w1',quando:m(-60*3),tipo:'texto',texto:'Zé, separei a sua bolachinha. Confirma a quantidade?',cancela_se_responder:true,status:'agendada',criado_por:'vlamir'},
+   {id:'g2',conversa_id:'w4',quando:m(-60*30),tipo:'modelo',texto:'Olá, Mercearia São José! O seu pedido de Paçoca Big Rolha da Aguiar Representações sai para entrega amanhã. Qualquer dúvida, responda esta mensagem.',modelo:{nome:'aguiar_entrega',categoria:'UTILITY'},status:'agendada',criado_por:'vlamir'},
+   {id:'g3',conversa_id:'w2',quando:m(90),tipo:'texto',texto:'Passamos aí na quinta!',status:'falhou',erro:'Passou de 24 h desde a última mensagem do cliente. Use um aviso ou uma promoção.',criado_por:'vlamir'}];
+  const notas=[{id:'n1',conversa_id:'w1',texto:'Prefere entrega depois das 10h. Falar com a esposa sobre pagamento.',autor:'vlamir',em:m(7)}];
+  return{conv,msgs,ag,notas}}
 let waDemoDados=null;
 async function waCarregar(soLista){
-  if(DEMO){if(!waDemoDados)waDemoDados=waDemo();WA.ok=true;WA.conv=waDemoDados.conv;WA.msgs=WA.sel?(waDemoDados.msgs[WA.sel]||[]):[];WA.st={token:true,phone_id:true,app_secret:true,verify_token:true,demo:true};WA.uso={servico:37,modelo:0,util:0};return}
+  if(DEMO){if(!waDemoDados)waDemoDados=waDemo();WA.ok=true;WA.conv=waDemoDados.conv;WA.msgs=WA.sel?(waDemoDados.msgs[WA.sel]||[]):[];WA.mais=true;WA.ag=waDemoDados.ag;WA.notas=waDemoDados.notas.filter(n=>n.conversa_id===WA.sel);WA.st={token:true,phone_id:true,app_secret:true,verify_token:true,demo:true};WA.uso={servico:37,modelo:0,util:0};return}
   try{
     const r=await one(`select json_build_object('conv',(select coalesce(json_agg(c order by c.ultima_em desc nulls last),'[]') from (select * from wa_conversas order by ultima_em desc nulls last limit 300) c),'cfg',coalesce((select data from config where id='whatsapp'),'{}'::jsonb),'uso',(select json_build_object('servico',count(*) filter (where tipo<>'template'),'modelo',count(*) filter (where tipo='template'),'util',count(*) filter (where tipo='template' and raw->>'categoria'='UTILITY')) from wa_mensagens where direcao='out' and status<>'falhou' and em>=date_trunc('month',now() at time zone 'America/Sao_Paulo') at time zone 'America/Sao_Paulo')${WA.sel&&!soLista?`,'msgs',(select coalesce(json_agg(m order by m.em),'[]') from (select id,wa_id,direcao,tipo,texto,midia,status,erro,enviado_por,em from wa_mensagens where conversa_id=${L(WA.sel)} order by em desc limit 300) m)`:''}) x`);
     const x=(r&&r.x)||{};WA.ok=true;WA.conv=x.conv||[];WA.cfg=x.cfg||{};WA.uso=x.uso||{};if(x.msgs)WA.msgs=x.msgs;
   }catch(e){if(/wa_conversas|does not exist|não existe/i.test(String(e.message||'')))WA.ok=false;else throw e}
+  // Agendadas, anotações e lembretes (27/12): consulta separada, para o atendimento seguir normal se a estrutura não existir.
+  if(WA.ok&&WA.mais!==false){try{const x=((await one(`select json_build_object('ag',(select coalesce(json_agg(a order by a.quando),'[]') from (select * from wa_agendadas where status in ('agendada','enviando') or (status='falhou' and criado_em>now()-interval '30 days' and processada_em>now()-interval '7 days') or (status='cancelada' and erro is not null and processada_em>now()-interval '1 day')) a),'notas',(select coalesce(json_agg(n order by n.em),'[]') from wa_notas n where conversa_id=${WA.sel?L(WA.sel):'null'})) x`))||{}).x||{};
+    WA.mais=true;WA.ag=x.ag||[];WA.notas=x.notas||[]}catch(e){if(/does not exist|não existe/i.test(String(e.message||'')))WA.mais=false}}
   if(sb&&WA.st===null){try{const{data,error}=await sb.rpc('whatsapp_status');WA.st=error?{}:(data||{})}catch(e){WA.st={}}}
 }
 async function waFn(body,fn){
@@ -1503,7 +1511,7 @@ const waAv=(n,cls)=>`<span class="av ${cls||''}" style="background:${waCor(n)}">
 function waResumo(){const ab=WA.conv.filter(c=>c.status!=='resolvida');const n=k=>WA.conv.filter(c=>waEtapa(c).e===k).length;
   const it=(i,v,l,cor,f)=>`<button class="wa-k" data-f="${f}" style="--c:${cor}"><i class="ti ${i}" aria-hidden="true"></i><b>${v}</b><span>${l}</span></button>`;
   return`<div class="wa-top"><img src="aguia.png" alt="" class="wa-top-ag" onerror="this.remove()"><div class="wa-top-t"><b>Atendimento Aguiar</b><span>WhatsApp oficial · ${esc(waTel(waCfg().numero)||'número da Aguiar')}</span></div>
-    <div class="wa-ks">${it('ti-messages',WA.conv.filter(c=>waFilOk(c,'atend')).length,'em atendimento','#3D8BFF','atend')}${it('ti-bell-ringing',WA.conv.filter(waPend).length,'pendentes','#F5C451','pend')}${it('ti-circle-check',WA.conv.filter(c=>c.status==='resolvida').length,'concluídos','#3DDC97','conc')}${it('ti-receipt',n('pedido')+n('pago')+n('rota'),'com pedido','#B98CFF','quadro')}</div></div>`}
+    <div class="wa-ks">${it('ti-messages',WA.conv.filter(c=>waFilOk(c,'atend')).length,'em atendimento','#3D8BFF','atend')}${it('ti-bell-ringing',WA.conv.filter(waPend).length,'pendentes','#F5C451','pend')}${it('ti-circle-check',WA.conv.filter(c=>waFilOk(c,'conc')).length,'concluídos','#3DDC97','conc')}${it('ti-receipt',n('pedido')+n('pago')+n('rota'),'com pedido','#B98CFF','quadro')}</div></div>`}
 function waQuadro(){const box=$('waQuadro');if(!box)return;const q=String(WA.busca||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   let l=WA.conv.slice();if(q)l=l.filter(c=>(waNome(c)+' '+c.telefone).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q));
   const lim=Date.now()-7*864e5;
@@ -1525,15 +1533,17 @@ function waQuadro(){const box=$('waQuadro');if(!box)return;const q=String(WA.bus
   box.querySelectorAll('.kb-col').forEach(col=>{col.ondragover=ev=>{ev.preventDefault();col.classList.add('sobre')};col.ondragleave=()=>col.classList.remove('sobre');
     col.ondrop=ev=>{ev.preventDefault();col.classList.remove('sobre');const c=WA.conv.find(x=>x.id===ev.dataTransfer.getData('text/plain'));if(c&&waEtapa(c).e!==col.dataset.k)waMover(c,col.dataset.k)}});
 }
-function waRender(){const t=$('waTopo');if(t){t.innerHTML=waResumo();t.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(b.dataset.f==='quadro'){waModo('quadro');return}WA.filtro=b.dataset.f;waModo('lista')})}
+function waRender(){const g=$('waAgs');if(g){const n=WA.ag.filter(a=>a.status!=='cancelada').length,f=WA.ag.filter(a=>a.status==='falhou').length;g.hidden=!WA.mais;g.innerHTML=`<i class="ti ti-calendar-clock" aria-hidden="true"></i>Agendadas${n?` (${n})`:''}`;g.style.borderColor=f?'var(--bad)':''}
+  const t=$('waTopo');if(t){t.innerHTML=waResumo();t.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(b.dataset.f==='quadro'){waModo('quadro');return}WA.filtro=b.dataset.f;waModo('lista')})}
   const ql=$('waModoL');if(ql)ql.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===WA.modo)));
   const w=$('v-atend')&&$('v-atend').querySelector('.wa'),qd=$('waQuadro');if(w)w.hidden=WA.modo!=='lista';if(qd)qd.hidden=WA.modo!=='quadro';
   if(WA.modo==='quadro')waQuadro();else{waFilChips();waLista()}}
 function waModo(m){WA.modo=m;try{localStorage.setItem('aguiar-wamodo',m)}catch(e){}waRender()}
 // Três listas, sem repetir: Em atendimento (já respondemos), Pendentes (cliente esperando ou não lida), Concluídos.
 const WA_FIL=[['atend','Em atendimento'],['pend','Pendentes'],['conc','Concluídos']];
-const waPend=c=>c.status!=='resolvida'&&(waEspera(c)||c.nao_lidas>0);
-function waFilOk(c,f){return f==='conc'?c.status==='resolvida':f==='pend'?waPend(c):c.status!=='resolvida'&&!waPend(c)}
+const waLemb=c=>!!c.lembrar_em&&Date.parse(c.lembrar_em)<=Date.now();
+const waPend=c=>waLemb(c)||(c.status!=='resolvida'&&(waEspera(c)||c.nao_lidas>0));
+function waFilOk(c,f){return f==='conc'?c.status==='resolvida'&&!waPend(c):f==='pend'?waPend(c):c.status!=='resolvida'&&!waPend(c)}
 function waFilChips(){const el=$('waFil');if(!el)return;el.outerHTML=`<div class="chips" id="waFil">${WA_FIL.map(([v,l])=>{const n=WA.conv.filter(c=>waFilOk(c,v)).length;return`<button class="chip" data-v="${v}" aria-pressed="${v===WA.filtro}">${l}${n?` <b class="cn${v==='pend'?' hot':''}">${n}</b>`:''}</button>`}).join('')}</div>`;
   onChips('waFil',v=>{WA.filtro=v;waFilChips();waLista()})}
 async function vAtend(){
@@ -1543,7 +1553,7 @@ async function vAtend(){
   el.innerHTML=`${WA.ok===false?`<div class="warn"><b>Falta ativar no banco.</b> A estrutura do atendimento (conversas e mensagens) ainda não foi criada no Supabase. Peça ao Claude para aplicar o arquivo <code>supabase/migrations/20261219_whatsapp.sql</code>. Para ver como fica, use "Ver com dados de exemplo" na tela de entrada.</div>`:''}
   ${WA.ok&&!ligado&&!DEMO?`<div class="warn"><b>WhatsApp ainda não ligado.</b> As conversas aparecem aqui assim que a conta da Meta for conectada. Veja o passo a passo em "Ligar o WhatsApp", no fim desta página.</div>`:''}
   <div id="waTopo"></div>
-  <div class="row wa-bar">${chips('waModoL',[['lista','💬 Conversas'],['quadro','▦ Quadro do funil']],WA.modo)}<input id="waBusca" placeholder="Buscar nome ou número" value="${esc(WA.busca)}" style="flex:1;min-width:160px"><button class="btn sm pri" id="waNova" title="Começar conversa com um cliente"><i class="ti ti-plus" aria-hidden="true"></i>Nova conversa</button></div>
+  <div class="row wa-bar">${chips('waModoL',[['lista','💬 Conversas'],['quadro','▦ Quadro do funil']],WA.modo)}<input id="waBusca" placeholder="Buscar nome ou número" value="${esc(WA.busca)}" style="flex:1;min-width:160px"><button class="btn sm pri" id="waNova" title="Começar conversa com um cliente"><i class="ti ti-plus" aria-hidden="true"></i>Nova conversa</button><button class="btn sm" id="waAgs" hidden></button></div>
   <div class="wa ${WA.mob==='chat'&&WA.sel?'chat':''}">
     <div class="wa-l">
       <div class="chips" id="waFil"></div>
@@ -1557,16 +1567,17 @@ async function vAtend(){
   <div class="grid2" style="margin-top:12px"><div class="box" id="waCfgBox"></div><div class="box" id="waRespBox"></div></div>`;
   $('waBusca').oninput=e=>{WA.busca=e.target.value;WA.modo==='quadro'?waQuadro():waLista()};
   onChips('waModoL',waModo);
-  $('waNova').onclick=waNova;
+  $('waNova').onclick=waNova;$('waAgs').onclick=waAgLista;
   waRender();waChat();waBoxCfg();waBoxResp();waBoxPush();pushBadge();
   clearInterval(waTimer);
   if(WA.ok&&!DEMO)waTimer=setInterval(async()=>{if(view!=='atend'||document.hidden){if(view!=='atend')clearInterval(waTimer);return}
-    if(WA.carregando)return;WA.carregando=true;const n0=WA.msgs.length;try{await waCarregar();waRender();pushBadge();if(!waChatAtual()&&WA.msgs.length!==n0)waMsgs()}catch(e){}WA.carregando=false},8000);
+    if(WA.carregando)return;WA.carregando=true;try{await waCarregar();waRender();pushBadge();if(!waChatAtual()&&waMsgSig()!==WA.msgSig)waMsgs()}catch(e){}WA.carregando=false},8000);
 }
 function waLista(){const box=$('waLista');if(!box)return;const q=String(WA.busca||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   let l=WA.conv.filter(c=>waFilOk(c,WA.filtro));
   if(q)l=l.filter(c=>(waNome(c)+' '+c.telefone).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q));
-  box.innerHTML=l.length?l.map(c=>{const n=waNome(c),k=waKbC(c);return`<button class="wa-it${c.id===WA.sel?' sel':''}${c.nao_lidas>0?' nl':''}" data-c="${esc(c.id)}">${waAv(n)}<span class="wa-tx"><b>${esc(n)}</b><span class="sub">${esc(c.ultima_msg||'')}</span><span class="wa-et" style="--c:${k[3]}"><i class="ti ${k[2]}" aria-hidden="true"></i>${k[1]}</span>${waRoboTag(c)}</span><span class="wa-mt"><small>${waHora(c.ultima_em)}</small>${c.nao_lidas>0?`<em>${c.nao_lidas}</em>`:waEspera(c)?'<i class="ti ti-clock-exclamation" style="color:var(--warn)" title="Pendente: cliente esperando resposta"></i>':''}</span></button>`}).join(''):`<div class="empty">${WA.conv.length?'Nenhuma conversa neste filtro.':'Nenhuma conversa ainda. Quando um cliente mandar mensagem para o WhatsApp da Aguiar, ela aparece aqui.'}</div>`;
+  l=[...l].sort((a,b)=>waLemb(b)-waLemb(a)); // lembrete vencido vai para o topo
+  box.innerHTML=l.length?l.map(c=>{const n=waNome(c),k=waKbC(c);return`<button class="wa-it${c.id===WA.sel?' sel':''}${c.nao_lidas>0?' nl':''}" data-c="${esc(c.id)}">${waAv(n)}<span class="wa-tx"><b>${esc(n)}</b><span class="sub">${esc(c.ultima_msg||'')}</span><span class="wa-et" style="--c:${k[3]}"><i class="ti ${k[2]}" aria-hidden="true"></i>${k[1]}</span>${waRoboTag(c)}${c.lembrar_em?`<span class="wa-et" style="--c:${waLemb(c)?'#FF9F5A':'#93A3C4'}"><i class="ti ti-alarm" aria-hidden="true"></i>${waLemb(c)?'lembrete':'lembrar '+esc(waQuando(c.lembrar_em))}</span>`:''}${WA.ag.some(a=>a.conversa_id===c.id&&a.status==='falhou')?'<span class="wa-et" style="--c:#FF6B6B"><i class="ti ti-alert-triangle" aria-hidden="true"></i>agendada não saiu</span>':''}</span><span class="wa-mt"><small>${waHora(c.ultima_em)}</small>${c.nao_lidas>0?`<em>${c.nao_lidas}</em>`:waEspera(c)?'<i class="ti ti-clock-exclamation" style="color:var(--warn)" title="Pendente: cliente esperando resposta"></i>':''}</span></button>`}).join(''):`<div class="empty">${WA.conv.length?'Nenhuma conversa neste filtro.':'Nenhuma conversa ainda. Quando um cliente mandar mensagem para o WhatsApp da Aguiar, ela aparece aqui.'}</div>`;
   box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>waAbrir(b.dataset.c));
 }
 // ===== Avisos no celular (Web Push) e número no ícone do app =====
@@ -1621,7 +1632,7 @@ async function waAbrir(id){WA.sel=id;WA.mob='chat';WA.msgs=[];$('v-atend').query
 }
 // O chat aberto acompanha o banco: se o cliente escreve e a janela de 24 h abre (ou fecha), ou muda a situação ou o vínculo,
 // a caixa de resposta é redesenhada na hora, sem perder o que já estava digitado. Devolve true quando redesenhou.
-const waChatSig=c=>c?[c.id,waJanela(c),c.status,c.cliente_id,c.prospect_id,waKbC(c)[0],!!waCfg().pagos.ligado].join('|'):'';
+const waChatSig=c=>c?[c.id,waJanela(c),c.status,c.cliente_id,c.prospect_id,waKbC(c)[0],!!waCfg().pagos.ligado,c.lembrar_em,c.lembrar_nota,waLemb(c),WA.mais].join('|'):'';
 function waChatAtual(){const c=WA.conv.find(x=>x.id===WA.sel);if(!c||WA.enviando||!$('waChat'))return false;
   if(waChatSig(c)===WA.chatSig){const r=$('waRest');if(r)r.textContent=waResta(c);return false}
   const t=$('waTxt'),v=t?t.value:'',foco=t&&document.activeElement===t,a=t?t.selectionStart:0,b=t?t.selectionEnd:0;
@@ -1638,12 +1649,14 @@ function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x
     <div class="row wa-hb" style="gap:6px;justify-content:flex-end">${cli?`<button class="btn sm" id="waFicha" title="Ficha do cliente" aria-label="Ficha do cliente"><i class="ti ti-id" aria-hidden="true"></i><span class="lb">Ficha</span><span class="lb-c">Ficha</span></button>`:pro?`<button class="btn sm" id="waFicha" title="Cadastro" aria-label="Cadastro"><i class="ti ti-id" aria-hidden="true"></i><span class="lb">Cadastro</span><span class="lb-c">Cadastro</span></button>`:''}
     <button class="btn sm" id="waVinc" title="${cli||pro?'Trocar vínculo':'Vincular a um cliente ou cadastrar'}" aria-label="${cli||pro?'Trocar vínculo':'Vincular'}"><i class="ti ti-link" aria-hidden="true"></i><span class="lb">${cli||pro?'Trocar vínculo':'Vincular'}</span><span class="lb-c">${cli||pro?'Vínculo':'Vincular'}</span></button>
     <button class="btn sm" id="waRes" aria-label="${c.status==='resolvida'?'Reabrir':'Concluir atendimento'}" title="${c.status==='resolvida'?'Volta para Em atendimento':'Terminou de atender: vai para Concluídos e fica anotado no histórico do cliente'}">${c.status==='resolvida'?'<i class="ti ti-arrow-back-up" aria-hidden="true"></i><span class="lb">Reabrir</span><span class="lb-c">Reabrir</span>':'<i class="ti ti-check" aria-hidden="true"></i><span class="lb">Concluir atendimento</span><span class="lb-c">Concluir</span>'}</button></div></div>
+  ${c.lembrar_em?`<div class="wa-lb${waLemb(c)?' on':''}"><i class="ti ti-alarm" aria-hidden="true"></i><span><b>${waLemb(c)?'Lembrete':'Lembrar '+esc(waQuando(c.lembrar_em))}</b>${c.lembrar_nota?' · '+esc(c.lembrar_nota):''}</span><button class="btn sm" id="waLbOk" type="button">${waLemb(c)?'Feito':'Tirar'}</button><button class="btn sm" id="waLbMd" type="button">Mudar</button></div>`:''}
   <div class="wa-m" id="waMsgs"></div>
   <div class="wa-f">${jan?`<div class="sub" style="margin-bottom:6px"><i class="ti ti-clock" aria-hidden="true"></i> Pode responder livremente por mais <span id="waRest">${waResta(c)}</span>.</div>`:(R.pagos.ligado?`<div class="warn" style="margin:0 0 8px">Passou de 24 h desde a última mensagem do cliente. Agora só dá para mandar uma mensagem pronta: <b>aviso</b> (3 centavos e meio) ou <b>promoção</b> (32 centavos). Quando ele responder, você volta a escrever de graça.</div>`:`<div class="warn" style="margin:0 0 8px">Passou de 24 h desde a última mensagem do cliente. Para <b>não ter custo</b>, a mensagem paga está desligada. Peça para ele chamar a Aguiar: toque em <b>Convidar pelo meu WhatsApp</b> e mande pelo seu celular. Quando ele responder aqui, volta a ser grátis.</div>`)}
     <div class="chips" id="waRP"><button class="chip" id="waCat" title="Lista de produtos com preços e o link do site" style="border-color:var(--blue);color:#fff"><i class="ti ti-list-details" aria-hidden="true"></i> Catálogo</button>${R.respostas.map((t,i)=>`<button class="chip" data-r="${i}" title="${esc(t)}">${esc(t.length>34?t.slice(0,32)+'…':t)}</button>`).join('')}</div>
-    <div class="row" style="gap:8px;align-items:flex-end"><textarea id="waTxt" rows="2" placeholder="${jan?'Escreva a resposta':(R.pagos.ligado?'Janela fechada: use Aviso ou promoção':'Janela fechada: use o convite')}" style="flex:1;min-height:48px${jan?'':';display:none'}" ${jan?'':'disabled'}></textarea>
+    ${WA.mais?`<div class="wa-mn" id="waMn" hidden>${[['foto','ti-photo','Foto ou PDF',1],['audio','ti-microphone','Áudio',1],['agendar','ti-calendar-clock','Agendar',0],['lembrar','ti-alarm','Lembrete',0],['nota','ti-note','Anotação',0]].map(([k,i,t,j])=>`<button type="button" data-mn="${k}"${j&&!jan?' data-off':''}><i class="ti ${i}" aria-hidden="true"></i>${t}</button>`).join('')}</div><input type="file" id="waArq" accept="image/*,application/pdf" hidden>`:''}
+    <div class="row wa-lin" style="gap:8px;align-items:flex-end">${WA.mais?'<button class="btn" id="waMais" type="button" aria-expanded="false" aria-controls="waMn" aria-label="Foto, áudio, agendar, lembrete e anotação" title="Foto, áudio, agendar, lembrete e anotação"><i class="ti ti-plus" aria-hidden="true"></i></button>':''}<textarea id="waTxt" rows="2" placeholder="${jan?'Escreva a resposta':(R.pagos.ligado?'Janela fechada: use Aviso ou promoção':'Janela fechada: use o convite')}" style="flex:1;min-height:48px${jan?'':';display:none'}" ${jan?'':'disabled'}></textarea>
     ${R.pagos.ligado?`<button class="btn${jan?'':' pri'}" id="waMod" title="Mensagem pronta e paga: aviso ou promoção" aria-label="Aviso ou promoção"><i class="ti ti-template" aria-hidden="true"></i>${jan?'':'Aviso ou promoção'}</button>`:''}${jan?'':`<button class="btn" id="waConv" title="Abre o seu WhatsApp com um convite pronto (grátis)"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>${R.pagos.ligado?'Convidar (grátis)':'Convidar pelo meu WhatsApp'}</button>`}
-    <button class="btn pri" id="waEnv" ${jan?'':'disabled style="display:none"'}><i class="ti ti-send" aria-hidden="true"></i>Enviar</button></div></div>`;
+    <button class="btn pri" id="waEnv" aria-label="Enviar" ${jan?'':'disabled style="display:none"'}><i class="ti ti-send" aria-hidden="true"></i><span>Enviar</span></button></div></div>`;
   waMsgs();
   $('waVolta').onclick=()=>{WA.mob='lista';$('v-atend').querySelector('.wa').classList.remove('chat')};
   if($('waFicha'))$('waFicha').onclick=()=>cli?fichaCliente(cli.id):dlgProspect(pro);
@@ -1651,6 +1664,12 @@ function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x
   $('waRes').onclick=()=>waResolver(c);
   if($('waMod'))$('waMod').onclick=()=>waModelo(c);
   if($('waConv'))$('waConv').onclick=()=>waConvite(c.telefone,waNome(c));
+  if($('waLbOk')){$('waLbOk').onclick=()=>waLembGrava(c,{lembrar_em:null,lembrar_nota:null},'Lembrete tirado.');$('waLbMd').onclick=()=>waLembrar(c)}
+  if($('waMais')){const mn=ab=>{$('waMn').hidden=!ab;$('waMais').setAttribute('aria-expanded',String(ab))};
+    $('waMais').onclick=()=>mn($('waMn').hidden);
+    $('waMn').querySelectorAll('[data-mn]').forEach(b=>b.onclick=()=>{if('off' in b.dataset){toast('Passou de 24 h: foto e áudio só saem depois que o cliente escrever de novo. Dá para agendar ou mandar um aviso.',6000);return}
+      mn(false);({foto:()=>$('waArq').click(),audio:()=>waAudio(c),agendar:()=>waAgendar(c),lembrar:()=>waLembrar(c),nota:()=>waNotar(c)})[b.dataset.mn]()});
+    $('waArq').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)waFoto(c,f)}}
   $('waCat').onclick=()=>waCatalogo(c,jan);
   box.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{const t=$('waTxt');if(t.disabled)return;t.value=(t.value?t.value+' ':'')+R.respostas[+b.dataset.r];t.focus()});
   const env=async()=>{const t=$('waTxt'),txt=t.value.trim();if(!txt||WA.enviando)return;WA.enviando=true;$('waEnv').disabled=true;
@@ -1698,13 +1717,150 @@ function waCatalogo(c,jan){
   $('wcMeu').onclick=()=>window.open(wa(c.telefone)+'?text='+encodeURIComponent(txt()),'_blank');
   $('wcCop').onclick=async()=>{try{await navigator.clipboard.writeText(txt());toast('Copiado.')}catch(e){$('wcTxt').select();toast('Selecionei o texto: use Copiar do celular.')}};
 }
+// ===== Agendar, lembrete, anotação, foto/PDF e áudio (27/12) =====
+// Quem manda a agendada é o servidor (relógio do banco, a cada minuto): não precisa deixar o CRM aberto.
+const waQuando=iso=>{const d=new Date(iso),dif=Math.round((new Date(d).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/864e5);
+  return(dif===0?'hoje':dif===1?'amanhã':dif===-1?'ontem':['dom','seg','ter','qua','qui','sex','sáb'][d.getDay()]+', '+pad(d.getDate())+'/'+pad(d.getMonth()+1))+' às '+pad(d.getHours())+':'+pad(d.getMinutes())};
+// Até quando dá para mandar texto livre (24 h da última mensagem do cliente, com 3 minutos de folga para o relógio)
+const waLivreAte=c=>c.ultima_entrada_em?Date.parse(c.ultima_entrada_em)+864e5-18e4:0;
+async function waEu(){if(!sb)return DEMO?'você':'crm';try{const{data}=await sb.auth.getSession();return data.session.user.email}catch(e){return'crm'}}
+// Campo de dia e hora com atalhos. ler() devolve ISO, ou '' se faltar algo.
+function waCampoQ(ini){const d=ini?new Date(ini):null;return`<div class="chips wq" id="wqAt"></div><div class="row" style="gap:8px"><div style="flex:1;min-width:140px"><label for="wqD">Dia</label><input type="date" id="wqD" min="${hoje()}" value="${d?d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()):''}"></div><div style="flex:1;min-width:110px"><label for="wqH">Hora</label><input type="time" id="wqH" value="${d?pad(d.getHours())+':'+pad(d.getMinutes()):''}"></div></div>`}
+function waLigaQ(atalhos,muda){const em=(n,h)=>{const d=new Date();d.setDate(d.getDate()+n);d.setHours(h,0,0,0);return d},dw=new Date().getDay(),seg=(8-dw)%7||7;
+  const todos={hora:['Daqui a 1 hora',new Date(Date.now()+36e5)],tarde:['Hoje, 17h',em(0,17)],amanha:['Amanhã, 8h',em(1,8)],segunda:['Segunda, 8h',em(seg,8)],tres:['Em 3 dias',em(3,8)],semana:['Em 1 semana',em(7,8)],quinze:['Em 15 dias',em(15,8)]};
+  const l=atalhos.filter(k=>todos[k][1]>Date.now()+6e5&&!(k==='segunda'&&seg===1)).map(k=>todos[k]);
+  $('wqAt').innerHTML=l.map((x,i)=>`<button type="button" class="chip" data-q="${i}">${x[0]}</button>`).join('');
+  $('wqAt').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const d=l[+b.dataset.q][1];$('wqD').value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());$('wqH').value=pad(d.getHours())+':'+pad(d.getMinutes());muda()});
+  $('wqD').oninput=$('wqH').oninput=muda}
+const waLerQ=()=>{const d=val('wqD'),h=val('wqH');if(!d||!h)return'';const x=new Date(d+'T'+h);return isNaN(x)?'':x.toISOString()};
+const waQOk=q=>{if(!q){toast('Escolha o dia e a hora.');return false}if(Date.parse(q)<Date.now()+6e4){toast('Esse horário já passou. Escolha um mais à frente.');return false}return true};
+// Grava nova agendada ou muda uma que ainda não saiu. Devolve true se deu certo.
+async function waAgGrava(c,o,id){try{
+    if(DEMO){if(id)Object.assign(waDemoDados.ag.find(a=>a.id===id),o,{status:'agendada',erro:null});else waDemoDados.ag.push({id:'g'+Date.now(),conversa_id:c.id,status:'agendada',criado_por:'você',...o})}
+    else if(id){const r=await sql(`update wa_agendadas set quando=${L(o.quando)},tipo=${L(o.tipo)},texto=${L(o.texto)},modelo=${o.modelo?J(o.modelo):'null'},cancela_se_responder=${L(!!o.cancela_se_responder)},status='agendada',erro=null,processada_em=null,criado_em=now() where id=${L(id)} and status in ('agendada','falhou') returning id`);
+      if(!r.length)throw new Error('Essa mensagem já saiu ou foi cancelada.')}
+    else await sql(`insert into wa_agendadas(conversa_id,quando,tipo,texto,modelo,cancela_se_responder,criado_por) values(${L(c.id)},${L(o.quando)},${L(o.tipo)},${L(o.texto)},${o.modelo?J(o.modelo):'null'},${L(!!o.cancela_se_responder)},${L(await waEu())}) returning id`);
+    await waCarregar();waRender();waMsgs();toast((DEMO?'Modo de exemplo: ':'')+'Agendada para '+waQuando(o.quando)+'. Sai sozinha, mesmo com o CRM fechado.',5000);return true}
+  catch(e){toast(errMsg(e),6000);return false}}
+function waAgendar(c,a){const limite=waLivreAte(c),pago=waCfg().pagos.ligado,mod=a&&a.tipo==='modelo',t0=$('waTxt')&&!a?$('waTxt').value.trim():'';
+  abrirDlg(`${cab(a?'Mudar mensagem agendada':'Agendar mensagem',esc(waNome(c)))}<div class="in">
+    <label>Quando vai sair</label>${waCampoQ(a&&a.status==='agendada'?a.quando:'')}
+    <div id="waGI" style="margin-top:10px"></div>
+    <div id="waGT">${mod?`<label>Mensagem pronta</label><div class="wm-b">${esc(a.texto).replace(/\n/g,'<br>')}</div>`:`<label for="waGX">Mensagem</label><textarea id="waGX" rows="5" maxlength="4096" placeholder="Escreva a mensagem">${esc(a?a.texto:t0)}</textarea>`}</div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:500"><input type="checkbox" id="waGC" style="width:auto;min-height:0" ${a&&a.cancela_se_responder?'checked':''}> Não mandar se o cliente escrever antes</label>
+    <div class="row" style="margin-top:14px"><button class="btn pri" id="waGO" type="button"></button></div></div>`);
+  const livre=()=>{const q=waLerQ();return!q||Date.parse(q)<=limite};
+  const muda=()=>{const q=waLerQ(),lv=livre(),b=$('waGO');$('waGT').hidden=!mod&&!lv;b.disabled=!mod&&!lv&&!pago;
+    $('waGI').innerHTML=mod?`<p class="note">${waCat(a.modelo)==='UTILITY'?'Aviso':'Promoção'}: custa <b>${waCent(waCat(a.modelo))}</b>, só se o cliente receber.</p>`
+      :!q?(limite>Date.now()?`<p class="note">Texto livre e grátis até <b>${esc(waQuando(limite))}</b> (24 h da última mensagem do cliente). Depois disso, só aviso ou promoção.</p>`:'<p class="note">Este cliente não escreve há mais de 24 h: só dá para agendar aviso ou promoção.</p>')
+      :lv?`<p class="note"><i class="ti ti-circle-check" style="color:var(--ok)" aria-hidden="true"></i> Sai <b>${esc(waQuando(q))}</b>, <b>de graça</b>.</p>`
+      :`<div class="warn" style="margin:0">Em <b>${esc(waQuando(q))}</b> já terão passado as 24 h da última mensagem do cliente. ${pago?'Nesse horário só sai <b>aviso</b> (3 centavos e meio) ou <b>promoção</b> (32 centavos).':'Só sairia mensagem paga, e ela está desligada.'} ${limite>Date.now()+6e5?`Para sair de graça, escolha até <b>${esc(waQuando(limite))}</b>.`:'Outra opção é pôr um <b>lembrete</b>.'}</div>`;
+    b.innerHTML=mod||lv?`<i class="ti ti-calendar-clock" aria-hidden="true"></i>${a?'Salvar':'Agendar'}`:'Escolher aviso ou promoção'};
+  waLigaQ(['hora','tarde','amanha','segunda','semana'],muda);muda();
+  $('waGO').onclick=async()=>{const q=waLerQ();if(!waQOk(q))return;const cancela=$('waGC').checked;
+    if(!mod&&!livre()){waModelo(c,null,null,{quando:q,cancela,id:a&&a.id});return}
+    const texto=mod?a.texto:val('waGX');if(!texto){toast('Escreva a mensagem.');$('waGX').focus();return}
+    $('waGO').disabled=true;if(await waAgGrava(c,{quando:q,tipo:mod?'modelo':'texto',texto,modelo:mod?a.modelo:null,cancela_se_responder:cancela},a&&a.id)){if(!a&&$('waTxt')&&$('waTxt').value.trim()===t0)$('waTxt').value='';fechar()}else if($('waGO'))$('waGO').disabled=false}}
+function waAgHtml(a,quem){const st=a.status,mod=a.tipo==='modelo';quem=typeof quem==='string'?quem:'';
+  return`<div class="wa-ag${st==='falhou'?' ruim':st==='cancelada'?' fora':''}">${quem?`<b>${esc(quem)}</b>`:''}<small><i class="ti ti-${st==='falhou'?'alert-triangle':st==='cancelada'?'x':'calendar-clock'}" aria-hidden="true"></i> ${st==='falhou'?'<b style="color:var(--bad)">Não saiu</b> · era para ':st==='cancelada'?'Cancelada · era para ':st==='enviando'?'Saindo agora · ':'Vai sair '}${esc(waQuando(a.quando))} · ${mod?(waCat(a.modelo||{})==='UTILITY'?'aviso, ':'promoção, ')+waCent(waCat(a.modelo||{})):'grátis'}</small>
+    <div>${esc(a.texto).replace(/\n/g,'<br>')}</div>${a.erro?`<small>${esc(a.erro)}</small>`:''}${a.cancela_se_responder&&st==='agendada'?'<small>Não sai se o cliente escrever antes.</small>':''}
+    ${st==='agendada'||st==='falhou'?`<div class="row" style="gap:6px"><button class="btn sm" type="button" data-ge="${esc(a.id)}">${st==='falhou'?'Agendar de novo':'Mudar'}</button><button class="btn sm" type="button" data-gx="${esc(a.id)}">${st==='falhou'?'Dispensar':'Cancelar'}</button></div>`:''}</div>`}
+function waAgLiga(el,depois){const ach=id=>WA.ag.find(a=>a.id===id);
+  el.querySelectorAll('[data-ge]').forEach(b=>b.onclick=()=>{const a=ach(b.dataset.ge),c=a&&WA.conv.find(x=>x.id===a.conversa_id);if(c)waAgendar(c,a);else toast('Conversa não encontrada na lista.')});
+  el.querySelectorAll('[data-gx]').forEach(b=>b.onclick=async()=>{const a=ach(b.dataset.gx);if(!a||(a.status==='agendada'&&!confirm('Cancelar esta mensagem agendada?')))return;b.disabled=true;
+    try{if(DEMO)waDemoDados.ag=waDemoDados.ag.filter(x=>x.id!==a.id);else{const r=await sql(`update wa_agendadas set status='cancelada',erro=null,processada_em=now() where id=${L(a.id)} and status in ('agendada','falhou') returning id`);if(!r.length)toast('Essa mensagem já tinha saído.')}
+      await waCarregar();waRender();waMsgs();if(depois)depois()}catch(e){toast(errMsg(e),6000);b.disabled=false}})}
+function waAgLista(){const l=WA.ag.filter(a=>a.status!=='cancelada').sort((a,b)=>(b.status==='falhou')-(a.status==='falhou')||Date.parse(a.quando)-Date.parse(b.quando));
+  abrirDlg(`${cab('Mensagens agendadas','Saem sozinhas na hora marcada, mesmo com o CRM fechado.')}<div class="in wa-agl">${l.map(a=>{const c=WA.conv.find(x=>x.id===a.conversa_id);return waAgHtml(a,c?waNome(c):'Conversa antiga')}).join('')||'<p class="sub">Nenhuma mensagem agendada. Abra uma conversa, toque no <b>+</b> ao lado da caixa de resposta e escolha <b>Agendar</b>.</p>'}</div>`);
+  waAgLiga($('dlg'),waAgLista)}
+async function waLembGrava(c,o,msg){try{if(DEMO)Object.assign(waDemoDados.conv.find(x=>x.id===c.id)||c,o);else await sql(upd('wa_conversas',c.id,{...o,lembrar_avisado:false}));
+    await waCarregar();waRender();waChatAtual();pushBadge();toast(msg);return true}catch(e){toast(errMsg(e),6000);return false}}
+function waLembrar(c){
+  abrirDlg(`${cab('Me lembre deste cliente',esc(waNome(c)))}<div class="in"><p class="note">Na hora marcada a conversa volta para o topo de Pendentes e chega um aviso no celular. O cliente não recebe nada.</p>
+    <label>Quando</label>${waCampoQ(c.lembrar_em&&!waLemb(c)?c.lembrar_em:'')}
+    <label for="waLN">Lembrar de quê (se quiser)</label><input id="waLN" maxlength="200" value="${esc(c.lembrar_nota||'')}" placeholder="Ex.: perguntar se chegou certinho" autocomplete="off">
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:500"><input type="checkbox" id="waLQ" style="width:auto;min-height:0" ${c.lembrar_em&&c.lembrar_quieto===false?'':'checked'}> Só se o cliente não escrever até lá</label>
+    <div class="row" style="margin-top:14px"><button class="btn pri" id="waLO" type="button"><i class="ti ti-alarm" aria-hidden="true"></i>Salvar lembrete</button></div></div>`);
+  waLigaQ(['amanha','segunda','tres','semana','quinze'],()=>{});
+  $('waLO').onclick=async()=>{const q=waLerQ();if(!waQOk(q))return;$('waLO').disabled=true;
+    if(await waLembGrava(c,{lembrar_em:q,lembrar_nota:val('waLN')||null,lembrar_quieto:$('waLQ').checked},'Combinado: lembro você '+waQuando(q)+'.'))fechar();else $('waLO').disabled=false}}
+function waNotar(c){
+  abrirDlg(`${cab('Anotação interna',esc(waNome(c)))}<div class="in"><p class="note">Fica em amarelo no meio da conversa. <b>O cliente não vê.</b></p><label for="waNX">Anotação</label><textarea id="waNX" rows="4" maxlength="2000"></textarea>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="waNS" type="button"><i class="ti ti-note" aria-hidden="true"></i>Guardar</button></div></div>`);
+  $('waNX').focus();
+  $('waNS').onclick=async()=>{const t=val('waNX');if(!t){toast('Escreva a anotação.');return}$('waNS').disabled=true;
+    try{if(DEMO)waDemoDados.notas.push({id:'n'+Date.now(),conversa_id:c.id,texto:t,autor:'você',em:new Date().toISOString()});else await sql(`insert into wa_notas(conversa_id,texto,autor) values(${L(c.id)},${L(t)},${L(await waEu())}) returning id`);
+      fechar();await waCarregar();waMsgs();$('waMsgs').scrollTop=$('waMsgs').scrollHeight}catch(e){toast(errMsg(e),6000);$('waNS').disabled=false}}}
+// Envia arquivo pelo servidor, que confere a janela de 24 h e o limite grátis
+async function waMandaArq(c,arq,legenda){
+  if(DEMO){const t=arq.type.startsWith('image')?'image':arq.type.startsWith('audio')?'audio':'document';WA.msgs.push({id:'d'+Date.now(),direcao:'out',tipo:t,texto:legenda||null,midia:{id:'x',nome:t==='document'?arq.name:null},em:new Date().toISOString(),status:'enviada'});waMsgs();toast('Modo de exemplo: nada foi enviado de verdade.');return}
+  const f=new FormData();f.set('conversa_id',c.id);f.set('legenda',legenda||'');f.set('arquivo',arq,arq.name);await waFn(f);await waCarregar();waRender();waChatAtual();waMsgs()}
+// Foto: diminui para no máximo 1600 px e vira JPG (o WhatsApp só aceita JPG e PNG até 5 MB)
+async function waReduz(f){let im;try{im=await createImageBitmap(f)}catch(e){throw new Error('Não consegui abrir esta foto. Tente uma em JPG ou PNG.')}
+  const k=Math.min(1,1600/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));
+  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);
+  const b=await new Promise(o=>cv.toBlob(o,'image/jpeg',.85));if(!b)throw new Error('Não consegui preparar a foto.');return new File([b],'foto.jpg',{type:'image/jpeg'})}
+async function waFoto(c,f){const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);let arq;
+  try{if(pdf){if(f.size>16*1048576)throw new Error('PDF grande demais: o limite é 16 MB.');arq=new File([f],f.name,{type:'application/pdf'})}else if(f.type.startsWith('image/'))arq=await waReduz(f);else throw new Error('Mande foto ou PDF.')}catch(e){toast(e.message,6000);return}
+  const u=pdf?'':URL.createObjectURL(arq);
+  abrirDlg(`${cab(pdf?'Mandar PDF':'Mandar foto',esc(waNome(c)))}<div class="in">${pdf?`<div class="wa-pdf"><i class="ti ti-file-type-pdf" aria-hidden="true"></i>${esc(arq.name)} · ${arq.size>1048576?(arq.size/1048576).toFixed(1).replace('.',',')+' MB':Math.ceil(arq.size/1024)+' KB'}</div>`:`<img class="wa-prev" src="${u}" alt="Foto escolhida">`}
+    <label for="waFL">Legenda (se quiser)</label><input id="waFL" maxlength="1024" autocomplete="off"><div class="row" style="margin-top:12px"><button class="btn pri" id="waFO" type="button"><i class="ti ti-send" aria-hidden="true"></i>Enviar</button></div></div>`);
+  if(u)$('dlg').addEventListener('close',()=>URL.revokeObjectURL(u),{once:true});
+  $('waFO').onclick=async()=>{const b=$('waFO');b.disabled=true;b.textContent='Enviando…';try{await waMandaArq(c,arq,val('waFL'));fechar()}catch(e){toast(e.message||String(e),7000);b.disabled=false;b.textContent='Tentar de novo'}}}
+// Áudio: grava no navegador. Chrome grava em WebM; a Meta só aceita voz em OGG, então o mesmo som é reembalado aqui.
+async function waAudio(c){
+  if(!navigator.mediaDevices||!window.MediaRecorder){toast('Este navegador não grava áudio.');return}
+  const tipo=['audio/ogg;codecs=opus','audio/webm;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));if(!tipo){toast('Este navegador não grava áudio.');return}
+  let som;try{som=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})}catch(e){toast('O microfone não foi liberado. Toque no cadeado do site (ou nas configurações do app) e permita o microfone.',8000);return}
+  const gr=new MediaRecorder(som,{mimeType:tipo,audioBitsPerSecond:24000}),ps=[];let ini=Date.now(),arq=null,u='',jogado=false;
+  const solta=()=>{som.getTracks().forEach(t=>t.stop());clearInterval(tm)};
+  abrirDlg(`${cab('Gravar áudio',esc(waNome(c)))}<div class="in"><div class="wa-rec on" id="waRc"><span class="sub">Gravando…</span><b id="waRt">0:00</b><button class="btn pri" id="waRp" type="button"><i class="ti ti-player-stop" aria-hidden="true"></i>Parar</button></div></div>`);
+  const tm=setInterval(()=>{const s=Math.floor((Date.now()-ini)/1000);if($('waRt'))$('waRt').textContent=Math.floor(s/60)+':'+pad(s%60);if(s>=300&&gr.state==='recording')gr.stop()},250);
+  $('dlg').addEventListener('close',()=>{jogado=true;if(gr.state!=='inactive')gr.stop();solta();if(u)URL.revokeObjectURL(u)},{once:true});
+  gr.ondataavailable=e=>{if(e.data.size)ps.push(e.data)};
+  gr.onstop=async()=>{solta();if(jogado)return;
+    try{let b=new Blob(ps,{type:tipo.split(';')[0]});if(tipo.includes('webm'))b=new Blob([waOgg(new Uint8Array(await b.arrayBuffer()))],{type:'audio/ogg'});
+      const m=b.type;arq=new File([b],m==='audio/ogg'?'audio.ogg':'audio.m4a',{type:m});if(jogado)return;u=URL.createObjectURL(b);
+      $('waRc').className='wa-rec';$('waRc').innerHTML=`<audio controls src="${u}"></audio><div class="row" style="gap:8px;justify-content:center"><button class="btn" id="waRd" type="button"><i class="ti ti-refresh" aria-hidden="true"></i>Gravar de novo</button><button class="btn pri" id="waRo" type="button"><i class="ti ti-send" aria-hidden="true"></i>Enviar</button></div>`;
+      $('waRd').onclick=()=>{$('dlg').addEventListener('close',()=>waAudio(c),{once:true});fechar()};
+      $('waRo').onclick=async()=>{const x=$('waRo');x.disabled=true;x.textContent='Enviando…';try{await waMandaArq(c,arq);fechar()}catch(e){toast(e.message||String(e),7000);x.disabled=false;x.textContent='Tentar de novo'}}}
+    catch(e){toast('Não consegui preparar o áudio. Tente de novo.',6000);fechar()}};
+  $('waRp').onclick=()=>gr.stop();gr.start(500)}
+// WebM/Opus → OGG/Opus, sem perder qualidade (só troca a embalagem). Formatos: RFC 3533 (Ogg) e RFC 7845 (Opus no Ogg).
+function waOgg(w){let head=null;const pac=[];
+  const num=(p,tira)=>{let n=1,m=128;while(n<=8&&!(w[p]&m)){n++;m>>=1}let v=tira?w[p]&(m-1):w[p],cheio=tira&&v===m-1;for(let i=1;i<n;i++){v=v*256+w[p+i];if(w[p+i]!==255)cheio=false}return[v,n,cheio]};
+  const abre=new Set([0x18538067,0x1F43B675,0x1654AE6B,0xAE,0xA0]); // Segment, Cluster, Tracks, TrackEntry, BlockGroup
+  const anda=(p,f)=>{while(p<f){const[id,a]=num(p),[t,b,semFim]=num(p+a,true);p+=a+b;const e=semFim?f:Math.min(f,p+t);
+    if(abre.has(id)){if(semFim){continue}anda(p,e)}
+    else if(id===0x63A2)head=w.slice(p,e);
+    else if(id===0xA3||id===0xA1){const n=num(p,true)[1];pac.push(w.subarray(p+n+3,e))}
+    p=e}};
+  anda(0,w.length);if(!pac.length)throw new Error('áudio vazio');
+  const txt=t=>new TextEncoder().encode(t);
+  if(!head||head.length<19)head=Uint8Array.from([...txt('OpusHead'),1,1,56,1,128,187,0,0,0,0,0]);
+  const tab=Uint32Array.from({length:256},(_,i)=>{let r=i<<24;for(let k=0;k<8;k++)r=r&0x80000000?(r<<1)^0x04C11DB7:r<<1;return r>>>0});
+  const saida=[],serie=(Math.random()*4294967295)>>>0;let seq=0;
+  const pag=(pk,gran,tipo)=>{const seg=[];pk.forEach(x=>{let n=x.length;while(n>=255){seg.push(255);n-=255}seg.push(n)});const g=new Uint8Array(27+seg.length+pk.reduce((n,x)=>n+x.length,0)),d=new DataView(g.buffer);
+    g.set(txt('OggS'));g[5]=tipo;d.setUint32(6,gran>>>0,true);d.setUint32(10,Math.floor(gran/4294967296),true);d.setUint32(14,serie,true);d.setUint32(18,seq++,true);g[26]=seg.length;g.set(seg,27);let o=27+seg.length;pk.forEach(x=>{g.set(x,o);o+=x.length});
+    let c=0;for(const b of g)c=((c<<8)^tab[((c>>>24)^b)&255])>>>0;d.setUint32(22,c,true);saida.push(g)};
+  const dur=x=>{const c=x[0]>>3,q=x[0]&3,f=c<12?[480,960,1920,2880][c&3]:c<16?[480,960][c&1]:[120,240,480,960][c&3];return f*(q===0?1:q===3?x[1]&63:2)};
+  pag([head],0,2);const v=txt('Aguiar');pag([Uint8Array.from([...txt('OpusTags'),v.length,0,0,0,...v,0,0,0,0])],0,0);
+  let gran=head[10]+head[11]*256,lote=[],seg=0;
+  pac.forEach((x,i)=>{const n=Math.floor(x.length/255)+1;if(lote.length&&(seg+n>255||lote.length>=50)){pag(lote,gran,0);lote=[];seg=0}lote.push(x);seg+=n;gran+=dur(x);if(i===pac.length-1)pag(lote,gran,4)});
+  return new Blob(saida)}
 const WA_ST={enviando:'⏳',enviada:'✓',entregue:'✓✓',lida:'✓✓',falhou:'⚠'};
+const waMsgSig=()=>[WA.sel,WA.msgs.length,WA.msgs.map(m=>m.status+(m.erro||'')).join(),WA.notas.map(n=>n.id).join(),WA.ag.filter(a=>a.conversa_id===WA.sel).map(a=>a.id+a.status+a.quando+a.texto).join()].join('|');
 function waMsgs(){const box=$('waMsgs');if(!box)return;let dia='';
-  box.innerHTML=WA.msgs.length?WA.msgs.map(m=>{const d=String(m.em).slice(0,10);const sep=d!==dia?(dia=d,`<div class="wa-dia">${fd(new Date(m.em).toISOString().slice(0,10))===fd(hoje())?'Hoje':new Date(m.em).toLocaleDateString('pt-BR')}</div>`):'';
+  // só desce sozinho se já estava no fim (ou trocou de conversa): não atrapalha quem está lendo o histórico
+  const fim=box.dataset.c!==String(WA.sel)||box.scrollHeight-box.scrollTop-box.clientHeight<120,topo=box.scrollTop;box.dataset.c=WA.sel;WA.msgSig=waMsgSig();
+  const ags=WA.ag.filter(a=>a.conversa_id===WA.sel),lin=WA.notas.length?[...WA.msgs,...WA.notas.map(n=>({...n,nota:true}))].sort((a,b)=>Date.parse(a.em)-Date.parse(b.em)):WA.msgs;
+  box.innerHTML=(lin.length?lin.map(m=>{const d=String(m.em).slice(0,10);const sep=d!==dia?(dia=d,`<div class="wa-dia">${fd(new Date(m.em).toISOString().slice(0,10))===fd(hoje())?'Hoje':new Date(m.em).toLocaleDateString('pt-BR')}</div>`):'';
+    if(m.nota)return`${sep}<div class="wa-nt"><small><i class="ti ti-note" aria-hidden="true"></i> Anotação interna (o cliente não vê)</small><div>${esc(m.texto).replace(/\n/g,'<br>')}</div><small class="wa-t">${waHora(m.em)}${m.autor?' · '+esc(String(m.autor).split('@')[0]):''} · <button class="lnk" type="button" data-nx="${esc(m.id)}">Apagar</button></small></div>`;
     const mid=m.midia&&m.midia.id?`<button class="lnk wa-md" data-md="${esc(m.midia.id)}" data-mime="${esc(m.midia.mime||'')}"><i class="ti ti-${m.tipo==='image'?'photo':m.tipo==='audio'?'microphone':m.tipo==='video'?'video':'file'}" aria-hidden="true"></i> ${m.tipo==='image'?'Ver foto':m.tipo==='audio'?'Ouvir áudio':m.tipo==='video'?'Ver vídeo':'Abrir arquivo'}${m.midia.nome?' · '+esc(m.midia.nome):''}</button>`:'';
     const rb=m.enviado_por==='robo';
-    return`${sep}<div class="wa-b ${m.direcao==='out'?'out':'in'}${m.status==='falhou'?' err':''}${rb?' robo':''}">${rb?'<small class="wa-rb">🤖 Pré-atendimento automático</small>':''}${rb&&m.tipo==='document'?'<a class="wa-pdf" href="https://aguiardistribuicao.com.br/loja/catalogo-aguiar.pdf" target="_blank" rel="noopener"><i class="ti ti-file-type-pdf" aria-hidden="true"></i>Catálogo Aguiar (PDF)</a>':''}${m.tipo==='template'?'<small class="sub">Modelo</small><br>':''}${mid}${m.texto&&!(rb&&m.tipo==='document')?`<div>${esc(m.texto).replace(/\n/g,'<br>').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>`:''}<small class="wa-t">${waHora(m.em)}${m.direcao==='out'?` <span class="${m.status==='lida'?'lida':''}" title="${esc(m.status)}">${WA_ST[m.status]||''}</span>`:''}${m.enviado_por&&!rb?' · '+esc(String(m.enviado_por).split('@')[0]):''}</small>${m.erro?`<small class="wa-t" style="color:var(--bad)">${esc(m.erro)}</small>`:''}</div>`}).join(''):'<div class="sub" style="margin:auto">Sem mensagens.</div>';
-  box.scrollTop=box.scrollHeight;
+    return`${sep}<div class="wa-b ${m.direcao==='out'?'out':'in'}${m.status==='falhou'?' err':''}${rb?' robo':''}">${rb?'<small class="wa-rb">🤖 Pré-atendimento automático</small>':''}${rb&&m.tipo==='document'?'<a class="wa-pdf" href="https://aguiardistribuicao.com.br/loja/catalogo-aguiar.pdf" target="_blank" rel="noopener"><i class="ti ti-file-type-pdf" aria-hidden="true"></i>Catálogo Aguiar (PDF)</a>':''}${m.tipo==='template'?'<small class="sub">Modelo</small><br>':''}${mid}${m.texto&&!(rb&&m.tipo==='document')?`<div>${esc(m.texto).replace(/\n/g,'<br>').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}</div>`:''}<small class="wa-t">${waHora(m.em)}${m.direcao==='out'?` <span class="${m.status==='lida'?'lida':''}" title="${esc(m.status)}">${WA_ST[m.status]||''}</span>`:''}${m.enviado_por&&!rb?' · '+esc(String(m.enviado_por).split('@')[0]):''}</small>${m.erro?`<small class="wa-t" style="color:var(--bad)">${esc(m.erro)}</small>`:''}</div>`}).join(''):'<div class="sub" style="margin:auto">Sem mensagens.</div>')+(ags.length?`<div class="wa-dia">Agendadas</div>${ags.map(waAgHtml).join('')}`:'');
+  box.scrollTop=fim?box.scrollHeight:topo;waAgLiga(box);
+  box.querySelectorAll('[data-nx]').forEach(b=>b.onclick=async()=>{if(!confirm('Apagar esta anotação?'))return;try{if(DEMO)waDemoDados.notas=waDemoDados.notas.filter(n=>n.id!==b.dataset.nx);else await sql(`delete from wa_notas where id=${L(b.dataset.nx)}`);await waCarregar();waMsgs()}catch(e){toast(errMsg(e),6000)}});
   box.querySelectorAll('[data-md]').forEach(b=>b.onclick=async()=>{if(DEMO){toast('Modo de exemplo: sem arquivo.');return}if(!sb){toast('Abra pelo app próprio para ver arquivos.');return}
     b.disabled=true;try{const{data:s}=await sb.auth.getSession();const r=await fetch(window.AGUIAR_CONFIG.supabaseUrl+'/functions/v1/whatsapp',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+s.session.access_token,apikey:window.AGUIAR_CONFIG.supabaseKey},body:JSON.stringify({acao:'midia',id:b.dataset.md})});
       if(!r.ok)throw new Error((await r.json().catch(()=>({}))).erro||'Não foi possível baixar');const u=URL.createObjectURL(await r.blob());window.open(u,'_blank')}catch(e){toast(e.message)}b.disabled=false});
@@ -1727,10 +1883,11 @@ function waVincular(c){
 }
 async function waResolver(c){const novo=c.status==='resolvida'?'aberta':'resolvida';
   const semKb=(c.etiquetas||[]).filter(x=>!/^kb:/.test(x));
-  if(DEMO){c.status=novo;c.etiquetas=semKb;waRender();waChat();return}
-  try{const q=[upd('wa_conversas',c.id,{status:novo,nao_lidas:0}),`update wa_conversas set etiquetas=array(select e from unnest(etiquetas) e where e not like 'kb:%') where id=${L(c.id)}`];
+  const lb=novo==='resolvida'&&waLemb(c)?{lembrar_em:null,lembrar_nota:null}:{};
+  if(DEMO){Object.assign(c,lb);c.status=novo;c.etiquetas=semKb;waRender();waChat();return}
+  try{const q=[upd('wa_conversas',c.id,{status:novo,nao_lidas:0,...lb}),`update wa_conversas set etiquetas=array(select e from unnest(etiquetas) e where e not like 'kb:%') where id=${L(c.id)}`];
     if(novo==='resolvida'&&c.cliente_id)q.push(ins('crm_interacoes',{cliente_id:c.cliente_id,tipo:'whatsapp',resumo:'Atendimento pelo WhatsApp: '+String(c.ultima_msg||'').slice(0,120)}).replace(/ returning id$/,''));
-    await sql(q.join(';\n'));c.status=novo;c.nao_lidas=0;c.etiquetas=semKb;waRender();waChat();toast(novo==='resolvida'?'Atendimento concluído. Se o cliente mandar mensagem de novo, ele volta sozinho para Pendentes.':'Atendimento reaberto.',5000);if(novo==='resolvida'&&c.cliente_id)carregar(['int']).catch(()=>{})}catch(e){toast(errMsg(e),6000)}}
+    await sql(q.join(';\n'));Object.assign(c,lb);c.status=novo;c.nao_lidas=0;c.etiquetas=semKb;waRender();waChat();toast(novo==='resolvida'?'Atendimento concluído. Se o cliente mandar mensagem de novo, ele volta sozinho para Pendentes.':'Atendimento reaberto.',5000);if(novo==='resolvida'&&c.cliente_id)carregar(['int']).catch(()=>{})}catch(e){toast(errMsg(e),6000)}}
 async function waMods(criar){
   if(DEMO){const A='Aguiar Representações',t=[['aguiar_retorno','UTILITY','Olá, {{1}}! Aqui é da '+A+'. Você falou com a gente sobre {{2}} e queremos concluir o seu atendimento. Pode responder por aqui?'],['aguiar_pedido_confirmado','UTILITY','Olá, {{1}}! A '+A+' confirmou o seu pedido {{2}}, no valor de {{3}}. A entrega está prevista para {{4}}. Qualquer dúvida, responda esta mensagem.'],['aguiar_entrega','UTILITY','Olá, {{1}}! O seu pedido {{2}} da '+A+' sai para entrega {{3}}. Qualquer dúvida, responda esta mensagem.'],['aguiar_cobranca','UTILITY','Olá, {{1}}! Lembrete da '+A+': a sua conta de {{2}} vence em {{3}}. Se já pagou, desconsidere esta mensagem.'],['aguiar_reposicao','MARKETING','Olá, {{1}}! Aqui é da '+A+'. Como está o seu estoque de doces e biscoitos? Se precisar repor, é só fazer o pedido no nosso site, ou responder esta mensagem se tiver alguma dúvida.'],['aguiar_novidade','MARKETING','Olá, {{1}}! Chegou novidade na '+A+': {{2}}. Veja o preço e faça o seu pedido no nosso site.'],['aguiar_saudade','MARKETING','Olá, {{1}}! Aqui é da '+A+'. Faz um tempinho que você não compra com a gente.']];
     WA.mods=t.map(([nome,categoria,texto])=>({nome,texto,idioma:'pt_BR',status:nome==='aguiar_saudade'?'PENDING':'APPROVED',categoria,botoes:categoria==='MARKETING'?['Ver o site']:[]}));WA.modFaltam=[];return{erros:[]}}
@@ -1749,7 +1906,8 @@ function waModAuto(nome,c){const cli=c&&c.cliente_id&&cliPor(c.cliente_id),p=c&&
   if(/cobranca|vencida/.test(nome))return x?[brl(x.valor),fd(x.vencimento)]:[];
   if(nome==='aguiar_rota_no_bairro')return[cli&&cli.bairro||''];
   return[]}
-async function waModelo(c,telefone,nome){const nomeC=c?waNome(c):(nome||'');
+async function waModelo(c,telefone,nome,ag){ // ag={quando,cancela}: em vez de enviar, agenda
+  const nomeC=c?waNome(c):(nome||'');
   if(!WA.mods||WA.mods.some(m=>m.status==='PENDING')){try{await waMods()}catch(e){toast(e.message||String(e),7000);return}}
   const M=WA.mods.filter(m=>m.status==='APPROVED'&&m.texto);
   if(!M.length){toast(WA.mods.some(m=>m.status==='PENDING')?'As mensagens ainda estão em análise na Meta. Tente de novo mais tarde.':'Nenhuma mensagem aprovada. Crie no quadro "Avisos e promoções", mais abaixo.',7000);return}
@@ -1759,7 +1917,7 @@ async function waModelo(c,telefone,nome){const nomeC=c?waNome(c):(nome||'');
   let k=M.some(m=>waCat(m)==='UTILITY')?'UTILITY':'MARKETING';
   // Passo 1: escolher, já lendo a mensagem inteira com os dados deste cliente
   const lista=()=>{
-    abrirDlg(`${cab('Escolha a mensagem',quem)}<div class="in">${c&&waJanela(c)?`<div class="warn" style="margin:0 0 12px">Este cliente escreveu há menos de 24 h: você pode <b>responder de graça</b> na caixa da conversa. As mensagens daqui são pagas.</div>`:''}
+    abrirDlg(`${cab('Escolha a mensagem',quem)}<div class="in">${ag?`<div class="warn" style="margin:0 0 12px">Vai sair <b>${esc(waQuando(ag.quando))}</b>. Nesse horário só dá para mandar mensagem pronta, que é paga.</div>`:c&&waJanela(c)?`<div class="warn" style="margin:0 0 12px">Este cliente escreveu há menos de 24 h: você pode <b>responder de graça</b> na caixa da conversa. As mensagens daqui são pagas.</div>`:''}
       ${waAbas(M,k)}
       ${waSecoes(M,k).map(([t,g])=>`<h3 class="wm-s">${t}</h3><div class="wm-l">${g.map(m=>`<article class="wm-c"><b class="wm-t">${esc(waModNome(m.nome))}</b>${waModBal(m,auto(m))}<button class="btn sm pri" type="button" data-wm="${M.indexOf(m)}" aria-label="Usar: ${esc(waModNome(m.nome))}">Usar esta</button></article>`).join('')}</div>`).join('')||'<p class="sub">Nenhuma mensagem aprovada neste grupo.</p>'}
       <p class="note"><em class="wm-f">amarelo</em> é o que você preenche no próximo passo. Nada é enviado antes de você confirmar.</p></div>`);
@@ -1772,7 +1930,7 @@ async function waModelo(c,telefone,nome){const nomeC=c?waNome(c):(nome||'');
       ${Array.from({length:n},(_,i)=>`<label for="waV${i}">${esc(waModRot(m,i))}</label><input id="waV${i}" value="${esc(au[i]||'')}" autocomplete="off">${/^Produto/.test(waModRot(m,i))?`<select class="wm-ps" data-ps="${i}" aria-label="Escolher da lista: ${esc(waModRot(m,i))}"><option value="">${waModPed(m,i)?'+ Pôr um produto da lista':'Escolher da lista'}</option>${prods}</select>`:''}`).join('')}
       <label>O cliente vai receber assim</label><div id="waMP"></div>
       <p class="note" id="waMC">${waCat(m)==='UTILITY'?'Aviso':'Promoção'}: custa <b>${waCent(waCat(m))}</b>, só se o cliente receber.</p>
-      <div class="row" style="margin-top:12px"><button class="btn pri" id="waMOk" type="button"><i class="ti ti-send" aria-hidden="true"></i>Enviar por ${waCent(waCat(m))}</button></div></div>`);
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="waMOk" type="button"><i class="ti ti-${ag?'calendar-clock':'send'}" aria-hidden="true"></i>${ag?'Agendar para '+esc(waQuando(ag.quando)):'Enviar'} por ${waCent(waCat(m))}</button></div></div>`);
     $('dlg').scrollTop=0;
     const prev=()=>{$('waMP').innerHTML=waModBal(m,vs())};prev();
     // Na lista: em "Produto do pedido" vai somando; nos outros, troca
@@ -1783,6 +1941,7 @@ async function waModelo(c,telefone,nome){const nomeC=c?waNome(c):(nome||'');
     $('waMVol').onclick=lista;
     $('waMOk').onclick=async()=>{const vars=vs().map((v,i)=>waModVal(m,i,v)),f=vars.findIndex(v=>!v);if(f>=0){toast('Preencha: '+waModRot(m,f).replace(/ \(.*/,'')+'.');$('waV'+f).focus();return}
       $('waMOk').disabled=true;
+      if(ag){if(await waAgGrava(c,{quando:ag.quando,tipo:'modelo',texto:m.texto.replace(/\{\{(\d+)\}\}/g,(_,x)=>vars[x-1]),modelo:{nome:m.nome,idioma:m.idioma||'pt_BR',categoria:m.categoria,variaveis:vars},cancela_se_responder:!!ag.cancela},ag.id))fechar();else $('waMOk').disabled=false;return}
       try{await waFn({acao:'modelo',...(c?{conversa_id:c.id}:{telefone}),nome:m.nome,idioma:m.idioma||'pt_BR',categoria:m.categoria,variaveis:vars,previa:m.texto.replace(/\{\{(\d+)\}\}/g,(_,x)=>vars[x-1])});fechar();toast('Mensagem enviada. Quando o cliente responder, a conversa abre de novo.');await waCarregar();if(!c){const x=WA.conv.find(y=>y.telefone===tel(telefone));if(x)WA.sel=x.id}vAtend()}
       catch(e){toast(e.message||String(e),7000);if($('waMOk'))$('waMOk').disabled=false}}};
   lista();
