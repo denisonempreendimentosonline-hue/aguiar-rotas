@@ -98,3 +98,4 @@ where n.nspname='public' and d.objid is null order by 1;
 - **`loja_proxima_entrega(cliente, bairro)`:** próximo dia de rota, de amanhã até 7 dias, pelos dias do cliente ou do bairro.
 - **`loja_entrega(bairro)`**, **`loja_mais_vendidos()`** (90 dias) e **`loja_resumo()`** (clientes, bairros e pedido mínimo).
 - **`crm_saldos()`:** saldo por conta (security invoker).
+- Atendimento (27/12): `wa_agendadas`, `wa_notas`, colunas `lembrar_*` em `wa_conversas`, `wa_agenda_tick()` e tarefa do pg_cron `whatsapp-agenda` (a cada minuto, via pg_net). Ver `docs/whatsapp-historico.md`.

@@ -62,9 +62,10 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - `waPedProd()` preenche com os itens do pedido mais recente do cliente: até 3 nomes; com mais, 2 nomes "e mais N produtos". O "(50 un.)" sai do nome.
 - Os campos de produto têm uma lista dos produtos ativos: em "Produto do pedido" vai somando, nos outros troca.
 
-## Agendar, lembrete, anotação, foto, PDF e áudio (27/12, cache `aguiar-crm-v46`): PRONTO, FALTA ATIVAR
+## Agendar, lembrete, anotação, foto, PDF e áudio (27/12, cache `aguiar-crm-v46`): NO AR
 - Etapa 1 do "atendimento robusto", pedida pelo Denison. Tudo fica no botão **+** ao lado da caixa de resposta.
-- **Ordem para ativar (com o OK do Denison):** 1) migração `20261227_whatsapp_agenda.sql`; 2) função `whatsapp` (com `verify_jwt` desligado); 3) CRM. O CRM novo sem a migração funciona como antes e esconde o **+** (`WA.mais=false`); a função nova sem a migração também segue igual para o que já existia, menos o número de pendentes do aviso, por isso a migração vai primeiro.
+- **Ativado em 26/12 à tarde** com o OK do Denison: migração `20261227_whatsapp_agenda.sql`, função `whatsapp` v14 (`verify_jwt` desligado) e CRM 46. Relógio conferido (roda a cada minuto e o servidor responde 200). Se as tabelas não existirem, o CRM esconde o **+** (`WA.mais=false`).
+- **Falta:** teste real (agendada, foto, PDF e áudio para o número do Denison) e limpar de tempos em tempos `cron.job_run_details` (uma linha por minuto).
 - **Agendar:** `wa_agendadas`. O pg_cron roda `wa_agenda_tick()` a cada minuto; só quando há algo na hora chama a função `whatsapp` com o cabeçalho `x-agenda` (chave `whatsapp_agenda_chave`, sorteada no cofre pela migração). A função usa o mesmo `mandar()` do CRM: **as travas de custo valem igual** (janela de 24 h, 990 respostas, limite de pagas).
   - Dentro das 24 h da última mensagem do cliente, texto livre e grátis. Depois disso a tela só deixa agendar aviso ou promoção e mostra o preço.
   - Cada mensagem é reservada antes (`agendada` → `enviando`). Se travar no meio, vira `falhou` e **não tenta de novo**, para nunca repetir para o cliente. Com mais de 3 h de atraso também não sai.
