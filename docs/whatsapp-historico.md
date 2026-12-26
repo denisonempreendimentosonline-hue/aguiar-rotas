@@ -121,3 +121,13 @@ Pedido do Denison. Enquanto a pessoa digita, a frase corrigida aparece em cima d
 - Nome de cliente e de produto só recebe sugestão de acento. Palavra nova do ramo: pôr em `NOSSAS`; erro comum: em `CERTO`.
 - Liga e desliga em Ajustes, "Corretor" (vale por aparelho). Trocar a lista ou as regras: subir o cache do CRM.
 - **Falta:** testar foto e áudio de verdade no celular do Denison.
+
+## Mensagens prontas com texto, PDF, áudio e foto (CRM 50, 26/12)
+
+Pedido do Denison: cadastrar as mensagens que ele quiser e mandar PDF e áudio já prontos. Não são modelos da Meta: só valem dentro das 24 h e não custam.
+
+- **Usar:** raio ⚡ na conversa, ou digitar `/` e parte do nome (filtra; Enter pega a primeira). Texto vai para a caixa, dá para mudar antes de mandar; arquivo abre para conferir.
+- **Cadastrar:** "Nova" no próprio ⚡, ou Ajustes, "Mensagens prontas" (mudar, apagar, subir na lista). O áudio pode ser gravado na hora ou escolhido.
+- **Onde fica:** lista em `config` id `whatsapp`, chave `prontas` (`{id,t,x,tipo,arq,nome,mime}`); `waProGrava` relê antes de gravar. Enquanto ninguém mexe, valem as antigas (`WA_RESP`). Arquivos no bucket privado `notas`, pasta `mensagens-prontas/` (sem mudança no banco). **Não apagar essa pasta** ao limpar notas.
+- **Áudio aceito:** OGG do próprio WhatsApp, MP3, M4A e AAC, até 16 MB. WAV e outros são recusados com aviso. Gravado na hora sai como mensagem de voz; MP3 sai como arquivo de áudio.
+- **Falta:** teste real com o celular.
