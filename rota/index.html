@@ -6,7 +6,7 @@
 <title>Aguiar Rota</title>
 <meta name="claude:search" content="Aplicativo de roteirização de visitas e entregas para representante comercial: rota do dia otimizada por proximidade, aviso de chegada por GPS, registro de venda ou sem venda em cada parada, quilometragem e custo de combustível. Cabeçalho azul-marinho com águia dourada. Parecido com apps de pré-venda de distribuidoras.">
 <meta name="theme-color" content="#060F24">
-<link rel="manifest" href="manifest.webmanifest?v=45">
+<link rel="manifest" href="manifest.webmanifest?v=46">
 <link rel="icon" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -94,7 +94,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 .pr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}.pr:last-child{border-bottom:0}.pr.on{background:light-dark(#eaf2ff,#12285a)}
 .pr small{display:block;color:var(--mute);font-size:12px}.qt{display:flex;align-items:center;gap:4px}.qt button{width:40px;height:40px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 20px Inter;cursor:pointer}
 .qt input{width:54px;text-align:center;padding:6px;min-height:40px}
-.cp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.cp b{display:block;font-size:12px;color:var(--mute);font-weight:600}.cp .btn{min-height:38px}
+.cp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.cp b{display:block;font-size:12px;color:var(--mute);font-weight:600}.cp .btn{min-height:38px}.cpb::before{content:'Copiar'}.cp.ok .cpb::before{content:'Copiado ✓'}.cp.ok .cpb{border-color:var(--ok);color:var(--ok)}.cp{cursor:pointer}.cp b,.cp .sub,.cpb{user-select:none;-webkit-user-select:none}.cpv{user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
 .nfm{border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--card);padding:0 12px}.nfm summary{cursor:pointer;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;list-style:none}.nfm summary::-webkit-details-marker{display:none}.nfm summary b::before{content:"▸ ";color:var(--gold)}.nfm[open] summary b::before{content:"▾ "}
 .nfd{font-size:13px;font-weight:600;color:var(--mute);padding:10px 0 2px;border-top:1px solid var(--line)}.nfl{display:flex;align-items:center;gap:8px;padding:4px 0}.nfn{flex:1;min-width:0;text-align:start;background:none;border:0;color:inherit;font:inherit;padding:6px 0;min-height:44px;cursor:pointer}.nfn b{display:block;font-weight:600;overflow-wrap:anywhere}
 .nfc{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:var(--card)}
@@ -352,7 +352,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 <dialog id="dNf"><div class="in">
   <p class="note" style="margin:0" id="nfSub">Dados para a nota</p><h2 id="nfNome" tabindex="-1" autofocus style="outline:none"></h2>
   <details id="nfDados"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center"><b>Dados para emitir a nota</b></summary>
-  <p class="note">Toque em Copiar e cole no campo do portal.</p>
+  <p class="note">Toque na linha ou em Copiar e cole no campo do portal.</p>
   <details class="nfc" id="nfEmp2"><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center"><b>Quem emite: Aguiar</b></summary><div id="nfEmpC2"></div></details>
   <h3>Cliente</h3><div id="nfCampos"></div>
   <h3>Produtos</h3><div id="nfItens"></div>
@@ -448,10 +448,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="../config.js?v=45"></script>
+<script src="../config.js?v=46"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="geo.js?v=45"></script>
-<script src="app.js?v=45"></script>
-<script src="importar.js?v=45"></script>
+<script src="geo.js?v=46"></script>
+<script src="app.js?v=46"></script>
+<script src="importar.js?v=46"></script>
 </body>
 </html>

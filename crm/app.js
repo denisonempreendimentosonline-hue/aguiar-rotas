@@ -1018,10 +1018,14 @@ const EMPDIG=['cnpj','ie','cep','tel'];
 const empV=(e,k)=>e[k]??EMPP[k]??'';
 const empFalta=e=>[!empV(e,'ie')&&'inscrição estadual',(!e.razao_social||/ [A-Z]\./.test(e.razao_social))&&'nome completo (razão social)',!empV(e,'cep')&&'CEP'].filter(Boolean);
 const EMPR=()=>(S.empresa&&!Array.isArray(S.empresa))?S.empresa:{};
-// Tela de copiar: Aguiar, cliente e produtos da nota
+// Copia de verdade ou avisa: tenta o jeito novo e, se o navegador recusar, o antigo (o campo escondido fica dentro da janela aberta)
+async function copiaTexto(t,perto){try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  const x=document.createElement('textarea');x.value=t;x.readOnly=true;x.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';((perto&&perto.closest('dialog'))||document.body).appendChild(x);
+  let ok=false;try{x.focus({preventScroll:true});x.select();x.setSelectionRange(0,t.length);ok=document.execCommand('copy')}catch(e){}x.remove();return ok}
+// Tela de copiar: Aguiar, cliente e produtos da nota. "Copiar" vem do CSS (.cpb), para nunca ir junto na seleção
 function dlgNfDados(p,linhas){
   const dig=v=>String(v||'').replace(/\D/g,''),num=v=>(+v||0).toFixed(2).replace('.',','),e=EMPR(),f=empFalta(e);
-  const cp=(r,v)=>v?`<div class="row sp" style="padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"><div style="min-width:0;overflow-wrap:anywhere"><div class="sub">${esc(r)}</div>${esc(v)}</div><button type="button" class="btn sm" data-cp="${esc(v)}">Copiar</button></div>`:'';
+  const cp=(r,v)=>v?`<div class="row sp cp" data-cp="${esc(v)}" style="padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"><div style="min-width:0;overflow-wrap:anywhere"><div class="sub">${esc(r)}</div><span class="cpv">${esc(v)}</span></div><button type="button" class="btn sm cpb" aria-label="Copiar ${esc(r)}"></button></div>`:'';
   const ncm=l=>{const pr=S.prod.find(x=>x.id===l.produto_id)||{};if(pr.ncm)return pr.ncm;for(const c of S.compras||[]){const i=(c.itens||[]).find(i=>l.produto_id&&i.produto_id===l.produto_id&&i.ncm);if(i)return i.ncm}return''};
   const c=p?(cliPor(p.cliente_id)||{...(p.contato||{}),cnpj:(p.contato||{}).doc}):null;
   abrirDlg(`${cab(p?'Dados para a nota do pedido #'+p.numero:'Dados da Aguiar','Toque em Copiar e cole no campo da Sefaz')}<div class="in" id="nfCp">
@@ -1030,7 +1034,7 @@ function dlgNfDados(p,linhas){
       <button type="button" class="btn sm" id="nfEd" style="margin-top:8px">Completar ou corrigir</button></details>
     ${c?`<h3>Cliente</h3>${cp('CNPJ / CPF',dig(c.cnpj))}${cp('Inscrição estadual',dig(c.ie))}${cp('Nome',c.nome)}${cp('CEP',dig(c.cep))}${cp('Endereço',c.end)}${cp('Bairro',c.bairro)}${cp('Cidade',c.cidade||'Aracaju')}${cp('Telefone',dig(c.tel))}${cp('E-mail',c.email)}${c.cnpj?'':'<div class="warn">Este cliente está sem CNPJ. Complete na ficha dele.</div>'}
     <h3>Produtos</h3>${linhas.length?linhas.map(l=>`<div class="box" style="padding:6px 12px;margin:8px 0">${cp('Produto',l.descricao)}${cp('NCM',ncm(l))}${cp('Quantidade',String(+l.qtd))}${cp('Unidade',(S.prod.find(x=>x.id===l.produto_id)||{}).unidade)}${cp('Valor unitário',num(l.preco))}${cp('Valor total',num(l.qtd*l.preco))}</div>`).join(''):'<div class="warn">Pedido sem produtos detalhados.</div>'}${+p.desconto>0?cp('Desconto',num(p.desconto)):''}${cp('Total da nota',num(p.total))}`:''}</div>`);
-  $('nfCp').onclick=async ev=>{const b=ev.target.closest('[data-cp]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.cp);b.textContent='Copiado ✓'}catch(x){toast('Não consegui copiar. Segure o dedo no texto.')}};
+  $('nfCp').onclick=async ev=>{const b=ev.target.closest('[data-cp]');if(!b)return;if(await copiaTexto(b.dataset.cp,b)){b.classList.add('ok');toast('Copiado: '+b.dataset.cp)}else toast('Não consegui copiar. Segure o dedo no texto.')};
   $('nfEd').onclick=()=>{abrirDlg(`${cab('Dados da Aguiar','Usados para copiar na nota. Nunca coloque senha aqui.')}<form class="in" id="fEmp"><div class="f2">${EMPC.map(([k,l])=>`<div><label for="emp_${k}">${l}</label><input id="emp_${k}" value="${esc(empV(e,k))}"${k==='cfop'?' placeholder="Confirme com o contador"':''}></div>`).join('')}</div><div class="row" style="margin-top:14px"><button class="btn pri">Salvar</button></div></form>`);
     $('fEmp').onsubmit=async ev=>{ev.preventDefault();const o={conferido:hoje()};EMPC.forEach(([k])=>o[k]=val('emp_'+k));
       try{await salvar(`insert into config(id,data) values('empresa',${J(o)}) on conflict (id) do update set data=coalesce(config.data,'{}'::jsonb)||excluded.data`,['empresa'],'Dados da Aguiar salvos');dlgNfDados(p,linhas)}catch(x){}}};

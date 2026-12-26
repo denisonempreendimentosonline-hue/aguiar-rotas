@@ -1029,7 +1029,8 @@ $('nfFil').addEventListener('click',e=>{const b=e.target.closest('[data-nf]');if
 $('nfAtual').onclick=carregarNotas;
 const soDig=v=>String(v||'').replace(/\D/g,'');
 const fmtNum=v=>(+v||0).toFixed(2).replace('.',',');
-function campo(rot,val){return val?`<div class="cp"><div><b>${esc(rot)}</b>${esc(val)}</div><button class="btn" type="button" data-cp="${esc(val)}">Copiar</button></div>`:''}
+// A palavra "Copiar" vem do CSS (.cpb): não existe como texto, então nunca vai junto quando a pessoa seleciona com o dedo
+function campo(rot,val){return val?`<div class="cp" data-cp="${esc(val)}"><div><b>${esc(rot)}</b><span class="cpv">${esc(val)}</span></div><button class="btn cpb" type="button" aria-label="Copiar ${esc(rot)}"></button></div>`:''}
 const empCampos=()=>EMPC.map(([k,l])=>campo(l,EMPDIG.includes(k)?soDig(empV(empresa,k)):empV(empresa,k))).join('');
 function empAviso(){const f=empFalta(empresa);return f.length?`<p class="warn">Falta preencher: ${f.join(', ')}. Está no certificado do MEI (CCMEI) ou no cadastro da Sefaz.</p>`:empresa.conferido?'':'<p class="warn">Confira estes dados uma vez com o certificado do MEI e toque em Salvar.</p>'}
 function renderEmp(){$('nfEmpC').innerHTML=empCampos()+empAviso();$('nfEmpC2').innerHTML=empCampos()+empAviso()}
@@ -1050,7 +1051,11 @@ function abrirNota(x){
   $('nfNum').value=x.nf_numero||'';$('nfPdf').value='';nfQuadro(x);
   renderEmp();$('nfEmp2').open=false;if(!$('dNf').open)$('dNf').showModal();$('dNf').scrollTop=0;
 }
-const copiaCampo=async e=>{const b=e.target.closest('[data-cp]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.cp);b.textContent='Copiado ✓';toast('Copiado: '+esc(b.dataset.cp),1800)}catch(err){toast('Não consegui copiar. Segure o dedo no texto para copiar.')}};
+// Copia de verdade ou avisa: tenta o jeito novo e, se o navegador recusar, o antigo (o campo escondido fica dentro da janela aberta)
+async function copiaTexto(t,perto){try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  const x=document.createElement('textarea');x.value=t;x.readOnly=true;x.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';((perto&&perto.closest('dialog'))||document.body).appendChild(x);
+  let ok=false;try{x.focus({preventScroll:true});x.select();x.setSelectionRange(0,t.length);ok=document.execCommand('copy')}catch(e){}x.remove();return ok}
+const copiaCampo=async e=>{const b=e.target.closest('[data-cp]');if(!b)return;if(await copiaTexto(b.dataset.cp,b)){b.classList.add('ok');toast('Copiado: <b>'+esc(b.dataset.cp)+'</b>',2500)}else toast('Não consegui copiar. Segure o dedo no texto para copiar.')};
 $('dNf').addEventListener('click',copiaCampo);$('nfEmpC').addEventListener('click',copiaCampo);
 $('nfFech').onclick=()=>$('dNf').close();
 // Quadro do PDF: depois de emitida, vem primeiro; antes, fica no fim, depois dos dados
@@ -1424,7 +1429,7 @@ async function iniciar(){
   if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
   if(CONF.google)$('bGoogle').hidden=false;
   const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 45';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 46';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;

@@ -187,3 +187,7 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 ## Receber conta antiga não baixa mais a conta em aberto (Rota 45, 26/12)
 - Erro: as contas em aberto vinham **todas marcadas**, e ao digitar o valor de uma conta antiga o app baixava também as marcadas. Um cliente que só pagou a antiga ficou como se tivesse pago a venda nova. Corrigido no banco (conta reaberta e `dia.receb` acertado).
 - Agora nenhuma conta vem marcada, a conta antiga (`recAntigo`) grava **só** o valor digitado e, antes de gravar, uma confirmação diz quanto entra e quanto continua em aberto.
+
+## Copiar os dados da nota (Rota 46 e CRM v42, 26/12)
+- Reclamação: ao copiar os itens da nota, ia a palavra "Copiar" em vez do conteúdo. O toque no botão gravava o valor certo, mas segurar o dedo selecionava também o texto do botão.
+- Agora "Copiar" é desenhado pelo CSS (`.cpb::before`), então não existe como texto para copiar; a **linha inteira** copia com um toque; segurar o dedo no valor seleciona só ele (`.cpv`). `copiaTexto()` tem um segundo jeito de copiar se o navegador recusar o primeiro. Não voltar a escrever "Copiar" dentro do botão.
