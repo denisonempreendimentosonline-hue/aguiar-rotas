@@ -177,11 +177,11 @@ h3.sec{margin:22px 0 10px;font-size:13px;letter-spacing:.06em;text-transform:upp
 #dlg .wq{flex-wrap:wrap;overflow:visible;margin:4px 0 8px}
 .cpb::before{content:'Copiar'}.cp.ok .cpb::before{content:'Copiado ✓'}.cp.ok .cpb{border-color:var(--ok);color:var(--ok)}.cp{cursor:pointer}.cp b,.cp .sub,.cpb{user-select:none;-webkit-user-select:none}.cpv{user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
 /* Atendimento com a estrutura do WhatsApp (26/12). As cores ficam só nestas variáveis. */
-body{--wh1:#202C33;--wpn:#111B21;--wfd:#0B141A;--win:#202C33;--wout:#005C4B;--wou2:#0F4A40;--wtx:#E9EDEF;--wmu:#9BAAB3;--wac:#21C063;--wat:#0A1F12;--wcp:#2A3942;--wli:rgba(134,150,160,.17);--wck:#53BDEB;--wlk:#53BDEB;--wsel:#2A3942;--wdes:.045;--wch:#103529;--wct:#D9FDD3;--wrob:#24313C}
+body{--wh1:#F0F2F5;--wpn:#FFFFFF;--wfd:#EFEAE2;--win:#FFFFFF;--wout:#D9FDD3;--wou2:#E7F6E3;--wtx:#111B21;--wmu:#5B6970;--wac:#15803D;--wat:#FFFFFF;--wcp:#FFFFFF;--wli:rgba(17,27,33,.12);--wck:#0C83C7;--wlk:#027EB5;--wsel:#F0F2F5;--wch:#D9FDD3;--wct:#0B5A41}
 body.wz-on .main,body.wz-on #dlg{--bg:var(--wfd);--bg2:var(--wpn);--card:var(--wh1);--card2:var(--wcp);--ink:var(--wtx);--mute:var(--wmu);--line:var(--wli);--blue:var(--wac);--blue2:var(--wlk);color:var(--wtx)}
 body.wz-on .main .btn.pri,body.wz-on #dlg .btn.pri{background:var(--wac);color:var(--wat);box-shadow:none}
 body.wz-on .main .chip[aria-pressed=true],body.wz-on #dlg .chip[aria-pressed=true]{background:var(--wch);color:var(--wct);border-color:transparent}
-body.wz-on .main .chip{color:var(--wmu)}
+body.wz-on .main .chip,body.wz-on #dlg .chip,body.wz-on .main .tag:not(.ok,.bad,.g){color:var(--wmu)}body.wz-on .wm-aba{--c:#0B6BA8}body.wz-on .wm-aba.wm-pr{--c:#8A5A00}
 body.wz-on{overflow:hidden}body.wz-on #app{height:var(--wh,100dvh);min-height:0;overflow:hidden}body.wz-on .top{overflow-y:auto;scrollbar-width:thin}body.wz-on .tabs button,body.wz-on .side-foot,body.wz-on #demoSair{flex:none}body.wz-on #toast{bottom:auto;top:70px}body.wz-on .bar-top{display:none}body.wz-on .main{height:var(--wh,100dvh);display:flex;flex-direction:column;background:var(--wpn)}
 body.wz-on main{flex:1;min-height:0;max-width:none;padding:0}body.wz-on #demoBar{margin:0!important;border-radius:0;border-width:0 0 1px;padding:6px 14px;font-size:13px;flex-wrap:nowrap!important}
 #v-atend{height:100%;display:flex;flex-direction:column}#v-atend>.warn{margin:8px;flex:none}#v-atend>.sub{padding:20px}
@@ -244,10 +244,11 @@ body.wz-on main{flex:1;min-height:0;max-width:none;padding:0}body.wz-on #demoBar
  .wa-h{padding:6px 4px 6px 2px;gap:0}.wz-res{width:42px;height:42px;padding:0;justify-content:center;border:0;font-size:0;gap:0}.wz-res i{font-size:25px}.wa-hi .av{width:38px;height:38px;font-size:13px;margin-right:10px}.wa-b{max-width:84%;font-size:15.5px}.wz-emo{display:none}#waTxt{padding-left:14px;font-size:16px}.wa-f{padding-inline:4px 6px}.wa-lin{gap:3px}
  .wa-m{padding-inline:14px}.wz-rol{padding-inline:12px}
 }
-/* modelos de cor (classe no body) */
-body.wz-claro{--wh1:#F0F2F5;--wpn:#FFFFFF;--wfd:#EFEAE2;--win:#FFFFFF;--wout:#D9FDD3;--wou2:#E7F6E3;--wtx:#111B21;--wmu:#5B6970;--wac:#1DAA61;--wat:#FFFFFF;--wcp:#FFFFFF;--wli:rgba(17,27,33,.12);--wck:#0C83C7;--wlk:#027EB5;--wsel:#F0F2F5;--wch:#D9FDD3;--wct:#0B5A41}
-body.wz-claro.wz-on .main,body.wz-claro.wz-on #dlg{color-scheme:light;--bad:#C9252D;--ok:#0B7A4B;--warn:#8A5A00}body.wz-claro .wz-bus input{background:#F0F2F5}body.wz-claro .wz-cl span{border:1px solid var(--wli)}body.wz-claro .wa-et{filter:brightness(.68) saturate(1.3)}body.wz-claro .wz-nav em:not(.v,.r){background:#DDE2E5}body.wz-claro .wz-mm{background:var(--wfd)}body.wz-claro .wa-pdf,body.wz-claro .wz-md{background:rgba(17,27,33,.06)}
-body.wz-aguiar{--wh1:#10244F;--wpn:#0A1733;--wfd:#060F24;--win:#152B5E;--wout:#1D55B8;--wou2:#1A3B7C;--wtx:#EAF0FF;--wmu:#A3B2D2;--wac:#E8AF3D;--wat:#1A1200;--wcp:#1A3064;--wli:rgba(160,185,255,.15);--wck:#7FE3FF;--wlk:#9CC5FF;--wsel:#16305F;--wch:rgba(232,175,61,.2);--wct:#F3DDA6}
+body.wz-on .main,body.wz-on #dlg{color-scheme:light;--bad:#C9252D;--ok:#0B7A4B;--warn:#8A5A00;--gold:#8A5A00;--champ:#6B4A00}
+.wz-bus input{background:#F0F2F5}.wz-cl span{border:1px solid var(--wli)}#v-atend .wa-et{filter:brightness(.68) saturate(1.3)}.wz-nav em:not(.v,.r){background:#DDE2E5}.wz-mm{background:var(--wfd)}.wa-pdf,.wz-md{background:rgba(17,27,33,.06)}.wa-pdf i{color:#C9252D}
+body.wz-on .main label,body.wz-on #dlg label,body.wz-on #dlg .tag:not(.ok,.bad,.g){color:var(--wtx)}body.wz-on #dlg .btn:not(.pri),body.wz-on .main .btn:not(.pri){background:#fff}body.wz-on #dlg,body.wz-on .main .box{background:#fff}
+.wm-b{background:#D9FDD3;color:#111B21}.wm-b b{color:#111B21}.wm-bt{border-color:rgba(17,27,33,.14);color:#027EB5}
+.wz-sg{display:flex;align-items:center;gap:2px;margin:0 0 6px}.wz-sgb{flex:1;min-width:0;display:flex;align-items:center;gap:9px;min-height:44px;border:1px solid var(--wli);border-radius:14px;background:#fff;color:var(--wtx);padding:7px 12px;font-size:14.5px;line-height:1.35;text-align:left;cursor:pointer}.wz-sgb i{font-size:21px;color:var(--wmu)}.wz-sgb span{flex:1;min-width:0;max-height:5.4em;overflow-y:auto;overflow-wrap:anywhere;white-space:pre-wrap}.wz-sgb b{color:#0B7A4B}.wz-sgb em{flex:none;font-style:normal;font-weight:600;color:#0B7A4B}.wz-lg{display:flex!important;align-items:center;gap:10px;min-height:44px;font-size:15px!important}.wz-lg input{width:20px;min-height:20px;height:20px;accent-color:var(--wac)}
 @media(max-width:520px){.wa-cfa{display:grid;grid-template-columns:1fr 1fr}.wa-cfa .chip{min-height:44px;white-space:normal;text-align:left}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -319,6 +320,7 @@ body.wz-aguiar{--wh1:#10244F;--wpn:#0A1733;--wfd:#060F24;--win:#152B5E;--wout:#1
 <datalist id="dlCli"></datalist>
 
 <script>if(!window.claude){document.write('<script src="../config.js"><\/script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>')}</script>
+<script src="corretor.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

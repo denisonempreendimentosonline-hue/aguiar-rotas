@@ -189,7 +189,7 @@ const TIT={atend:'Atendimento',painel:'Visão geral',clientes:'Carteira de clien
 const DESC={dez:'O que foi lançado antes de o sistema começar para valer. Fica guardado para consulta.',atend:'Conversas do WhatsApp da Aguiar: responda os clientes direto daqui. Pedidos continuam pelo site.',compras:'Mercadoria que chegou dos fornecedores: estoque, custo e impostos de cada nota.',painel:'Como estão as vendas, a meta do mês e o dinheiro. Escolha o período e baixe o relatório.',clientes:'Comércios que já compram da Aguiar. Mesma lista do app Rota.',funil:'Comércios que ainda não compram: oportunidades de novos clientes.',dist:'Fornecedores de quem a Aguiar compra, e novas marcas para representar.',pedidos:'Todas as vendas: as registradas no app Rota, as digitadas aqui e, depois, as do site.',produtos:'Catálogo da Aguiar. É daqui que o site vai puxar os produtos.',fin:'Onde está o dinheiro, o que entra e sai nas próximas semanas, despesas.',cobr:'Clientes que estão devendo: quem cobrar, quanto e há quanto tempo.',tarefas:'Lembretes do Aguiar: visitas, ligações, amostras, retornos.'};
 function irPara(v){view=v;WA.cfgOn=false;try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}render();window.scrollTo(0,0)}
 function render(){
-  document.body.classList.toggle('wz-on',view==='atend');waAltura();
+  document.body.classList.toggle('wz-on',view==='atend');document.querySelector('meta[name=theme-color]').content=view==='atend'?'#FFFFFF':'#081A3C';waAltura();
   $('pgTit').textContent=TIT[view]||'';$('pgDesc').textContent=DESC[view]||'';
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===view)));
   VIEWS.forEach(v=>$('v-'+v).hidden=v!==view);
@@ -1576,10 +1576,10 @@ function waFilOk(c,f){return f==='tudo'?true:f==='conc'?c.status==='resolvida'&&
 function waFilChips(){const el=$('waFil');if(!el)return;const rol=el.scrollLeft;el.outerHTML=`<div class="chips" id="waFil">${WA_FIL.map(([v,l])=>{const n=WA.conv.filter(c=>waFilOk(c,v)).length;return`<button class="chip" data-v="${v}" aria-pressed="${v===WA.filtro}">${l}${n&&v!=='tudo'?` <b class="cn${v==='pend'?' hot':''}">${n}</b>`:''}</button>`}).join('')}</div>`;
   $('waFil').scrollLeft=rol;onChips('waFil',v=>{WA.filtro=v;waFilChips();waLista()})}
 // Configurações em tela própria (26/12, pedido do Denison): embaixo das conversas atrapalhava. Cada assunto em uma aba.
-const WA_CFA=[['avisos','Avisos no celular','ti-bell'],['robo','Robô','ti-robot'],['prontas','Mensagens prontas','ti-message-2'],['custo','Custo','ti-coin'],['catalogo','Catálogo','ti-building-store'],['conexao','Conexão','ti-plug-connected']];
+const WA_CFA=[['avisos','Avisos no celular','ti-bell'],['robo','Robô','ti-robot'],['prontas','Mensagens prontas','ti-message-2'],['corretor','Corretor','ti-text-spellcheck'],['custo','Custo','ti-coin'],['catalogo','Catálogo','ti-building-store'],['conexao','Conexão','ti-plug-connected']];
 function waCfgTela(on,aba){WA.cfgOn=on;if(aba)WA.cfgAba=aba;if(!$('waPag2'))return;$('waPag1').hidden=on;$('waPag2').hidden=!on;waCfgMostra();if(!on)waRender();else waNav()}
 function waCfgMostra(){const t=$('waPag2');if(!t)return;if(!WA.cfgAba||!t.querySelector(`#waCfgAbas [data-v="${WA.cfgAba}"]`))WA.cfgAba=APP||DEMO?'avisos':'robo';
-  t.querySelectorAll('[data-cs]').forEach(d=>d.hidden=d.dataset.cs!==WA.cfgAba);$('waCfgBox').hidden=['avisos','prontas'].includes(WA.cfgAba);
+  t.querySelectorAll('[data-cs]').forEach(d=>d.hidden=d.dataset.cs!==WA.cfgAba);$('waCfgBox').hidden=['avisos','prontas','corretor'].includes(WA.cfgAba);
   t.querySelectorAll('#waCfgAbas .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===WA.cfgAba)))}
 async function vAtend(){
   const el=$('v-atend');
@@ -1605,8 +1605,9 @@ async function vAtend(){
     <details class="wz-exp"><summary>Como o funil funciona</summary><p class="note">O quadro anda sozinho: toda conversa em andamento fica em <b>Em atendimento</b> (as que esperam resposta com a etiqueta amarela <b>pendente</b>), e o pedido do cliente (site, Rota ou CRM) leva para <b>Fez o pedido</b>, <b>Pagou</b>, <b>Na rota</b> e <b>Concluídos</b>. Dá para arrastar (ou usar "Mover…") quando precisar ajustar à mão.</p></details></div></div>
   <div id="waPag2" class="wz-pg"${WA.cfgOn?'':' hidden'}><header class="wz-h"><button class="wz-ib" id="waCfgVolta" type="button" aria-label="Voltar às conversas"><i class="ti ti-arrow-left" aria-hidden="true"></i></button><h2>Ajustes</h2></header><div class="wz-rol">
     <div class="chips wa-cfa" id="waCfgAbas">${WA_CFA.filter(a=>a[0]!=='avisos'||APP||DEMO).map(([v,l,i])=>`<button class="chip" data-v="${v}" type="button"><i class="ti ${i}" aria-hidden="true"></i> ${l}</button>`).join('')}</div>
-    ${APP||DEMO?'<div id="waPushBox" data-cs="avisos"></div>':''}<div class="box" id="waRespBox" data-cs="prontas"></div><div class="box" id="waCfgBox"></div></div></div>
+    ${APP||DEMO?'<div id="waPushBox" data-cs="avisos"></div>':''}<div class="box" id="waRespBox" data-cs="prontas"></div><div class="box" data-cs="corretor"><h3>Corretor de mensagens</h3><p class="note">Enquanto você digita, a frase corrigida aparece em cima da caixa. Só muda se você tocar em <b>Corrigir</b>. Funciona neste aparelho, de graça, e a conversa não sai daqui.</p><label class="wz-lg"><input type="checkbox" id="waCorL"> Mostrar as correções neste aparelho</label></div><div class="box" id="waCfgBox"></div></div></div>
   </div></div>`;
+  $('waCorL').checked=waCorOn();$('waCorL').onchange=e=>{try{localStorage.setItem('aguiar-corretor',e.target.checked?'1':'0')}catch(x){}waSugere()};
   $('waCfgVolta').onclick=()=>waCfgTela(false);onChips('waCfgAbas',v=>{WA.cfgAba=v;waCfgMostra()});
   $('waBusca').oninput=e=>{WA.busca=e.target.value;$('waBuscaQ').value=WA.busca;waLista()};$('waBuscaQ').value=WA.busca;
   $('waBuscaQ').oninput=e=>{WA.busca=e.target.value;$('waBusca').value=WA.busca;waQuadro()};
@@ -1708,6 +1709,22 @@ function waDados(c){const{cli,pro,deve}=waQuem(c),p=waPedido(c),k=waKbC(c),n=waN
     <ul class="wz-dl">${li('ti-progress','Situação',k[1])}${li('ti-user','Cadastro',cli?'Cliente'+(cli.bairro?' · '+esc(cli.bairro):''):pro?'Novo cadastro':'Não vinculado')}${p?li('ti-receipt','Pedido','#'+esc(p.numero)+' · '+brl(p.total)):''}${cli&&cli.ultVenda?li('ti-shopping-bag','Última compra',fd(cli.ultVenda)):''}${cli?li('ti-wallet','Em aberto',deve>0?`<span style="color:var(--bad)">${brl(deve)}</span>`:'nada'):''}${li('ti-clock','Resposta grátis',waJanela(c)?'por mais '+waResta(c):'fechada: passou de 24 h')}</ul>
     <div class="wz-df">${WA.vend?ac('promo',c.sem_promo_em?'ti-speakerphone':'ti-ban',c.sem_promo_em?'Voltar a mandar promoções':'Parar de mandar promoções'):''}${ac('res',fim?'ti-arrow-back-up':'ti-circle-check',fim?'Reabrir atendimento':'Concluir atendimento')}</div></div>`);
   $('dlg').querySelectorAll('[data-dc]').forEach(b=>b.onclick=()=>({ficha:()=>waAbreFicha(c),vinc:()=>waVincular(c),agendar:()=>waAgendar(c),lembrar:()=>waLembrar(c),nota:()=>waNotar(c),promo:()=>{fechar();waPromo(c)},res:()=>{fechar();waResolver(c)}})[b.dataset.dc]())}
+// Corretor: enquanto a pessoa digita, aparece em cima da caixa a frase corrigida. Só troca se ela tocar em "Corrigir";
+// o X guarda as palavras como certas até fechar o CRM. Liga e desliga em Ajustes › Corretor (vale para este aparelho).
+const waCorOn=()=>{try{return localStorage.getItem('aguiar-corretor')!=='0'}catch(e){return true}},waCerto=new Set();
+let waSgT=0,waSgN=null,waSabe=null;
+function waCorNomes(){if(!waSabe||waSabe.n!==S.cli.length+S.prod.length){waSabe=new Set();waSabe.n=S.cli.length+S.prod.length;
+  for(const t of [...S.cli.flatMap(c=>[c.nome,c.bairro]),...S.pro.map(p=>p.nome),...S.prod.map(p=>p.nome),...WA.conv.map(c=>c.nome)])for(const w of String(t||'').toLowerCase().match(/\p{L}{3,}/gu)||[])waSabe.add(w)}return waSabe}
+const waCorrige=(t,dig)=>{const n=waCorNomes();return window.AguiarCorretor.corrige(t,{digitando:dig,sabe:w=>waCerto.has(w),nomes:w=>n.has(w)})};
+function waSugere(){clearTimeout(waSgT);const T=$('waTxt'),b=$('waSg'),K=window.AguiarCorretor;if(!T||!b||!K)return;if(!T.value.trim()||T.value[0]==='/'||!waCorOn()){b.hidden=true;return}
+  if(!K.pronto()){waSgN=waSgN||fetch('corretor.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{K.carrega(t);waSugere()}).catch(()=>{waSgN=null});return}
+  const ve=dig=>{if($('waTxt')!==T)return;const m=$('waMsgs'),fim=m.scrollHeight-m.scrollTop-m.clientHeight<120,r=waCorrige(T.value,dig);b.hidden=!r.trocas.length;if(!r.trocas.length)return;
+    b.innerHTML=`<button type="button" class="wz-sgb"><i class="ti ti-text-spellcheck" aria-hidden="true"></i><span>${r.partes.map(([t,x])=>x?`<b>${esc(t)}</b>`:esc(t)).join('')}</span><em>Corrigir</em></button><button type="button" class="wz-ib" aria-label="Está certo assim" title="Está certo assim"><i class="ti ti-x" aria-hidden="true"></i></button>`;
+    const[ok,nao]=b.querySelectorAll('button');b.onpointerdown=e=>e.preventDefault(); // o teclado do celular continua aberto
+    ok.onclick=()=>{const x=waCorrige(T.value).texto;T.focus();T.select();if(!document.execCommand||!document.execCommand('insertText',false,x))T.value=x;T.setSelectionRange(T.value.length,T.value.length);T.cresce();b.hidden=true};
+    nao.onclick=()=>{waCorrige(T.value).trocas.forEach(w=>waCerto.add(w.toLowerCase()));b.hidden=true;T.focus()};if(fim)m.scrollTop=m.scrollHeight};
+  // a palavra que ainda está sendo digitada só entra depois de uma pausa
+  waSgT=setTimeout(()=>{ve(/[\p{L}]$/u.test(T.value));waSgT=setTimeout(()=>ve(false),1100)},350)}
 function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x.id===WA.sel);WA.chatSig=waChatSig(c);
   if(!c){box.innerHTML=`<div class="wa-vazio"><img src="aguia.png" alt="" onerror="this.remove()"><h3>Atendimento Aguiar</h3><p>Escolha uma conversa ao lado para responder. O reloginho amarelo mostra quem está esperando resposta.</p></div>`;return}
   const{cli,pro,deve}=waQuem(c),jan=waJanela(c),R=waCfg(),fim=c.status==='resolvida',pago=R.pagos.ligado;
@@ -1720,14 +1737,14 @@ function waChat(){const box=$('waChat');if(!box)return;const c=WA.conv.find(x=>x
   <div class="wz-mm"><div class="wa-m" id="waMsgs"></div><button class="wz-fimb" id="waDesce" type="button" aria-label="Ir para a última mensagem" hidden><i class="ti ti-chevron-down" aria-hidden="true"></i></button></div>
   <div class="wa-f">
     ${jan?(waPouco(c)?`<div class="wz-av"><i class="ti ti-clock" aria-hidden="true"></i> Resposta grátis por mais <span id="waRest">${waResta(c)}</span></div>`:''):`<div class="wz-24"><p><b>Passou de 24 h sem o cliente escrever.</b> ${pago?'Mande uma mensagem pronta ou convide pelo seu WhatsApp. Quando ele responder, você volta a escrever de graça.':'Convide pelo seu WhatsApp, sem custo. Quando ele responder aqui, você volta a escrever de graça.'}</p></div>`}
-    <div class="wz-pn" id="waPn" hidden></div><input type="file" id="waArq" hidden>
+    <div class="wz-sg" id="waSg" role="status" hidden></div><div class="wz-pn" id="waPn" hidden></div><input type="file" id="waArq" hidden>
     <div class="wa-lin"><button class="wz-ib" id="waMais" type="button" aria-expanded="false" aria-controls="waPn" aria-label="Anexar e ferramentas" title="Foto, documento, catálogo, agendar, lembrete…"><i class="ti ti-plus" aria-hidden="true"></i></button>
-    ${jan?`<div class="wz-cx"><button class="wz-ib wz-emo" id="waEmo" type="button" aria-label="Emojis" title="Emojis"><i class="ti ti-mood-smile" aria-hidden="true"></i></button><textarea id="waTxt" rows="1" placeholder="Mensagem" aria-label="Mensagem"></textarea><button class="wz-ib" id="waRap" type="button" aria-label="Respostas prontas" title="Respostas prontas (ou digite /)"><i class="ti ti-bolt" aria-hidden="true"></i></button></div>
+    ${jan?`<div class="wz-cx"><button class="wz-ib wz-emo" id="waEmo" type="button" aria-label="Emojis" title="Emojis"><i class="ti ti-mood-smile" aria-hidden="true"></i></button><textarea id="waTxt" rows="1" placeholder="Mensagem" aria-label="Mensagem" lang="pt-BR" spellcheck="true" autocapitalize="sentences" autocorrect="on"></textarea><button class="wz-ib" id="waRap" type="button" aria-label="Respostas prontas" title="Respostas prontas (ou digite /)"><i class="ti ti-bolt" aria-hidden="true"></i></button></div>
     <button class="wz-go" id="waEnv" type="button" aria-label="Enviar"><i class="ti ti-send-2" aria-hidden="true"></i></button>${WA.mais?'<button class="wz-go" id="waMic" type="button" aria-label="Gravar áudio" title="Gravar áudio"><i class="ti ti-microphone" aria-hidden="true"></i></button>':''}`
     :`<div class="wz-fe">${pago?'<button class="btn pri" id="waMod" type="button"><i class="ti ti-speakerphone" aria-hidden="true"></i>Aviso ou promoção</button>':''}<button class="btn${pago?'':' pri'}" id="waConv" type="button" title="Abre o seu WhatsApp com um convite pronto (grátis)"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>Convidar grátis</button></div>`}</div></div>`;
   waMsgs();
   const T=$('waTxt'),pn=$('waPn');
-  const cresce=()=>{if(!T)return;T.style.height='auto';T.style.height=Math.min(T.scrollHeight,132)+'px';const tem=!!T.value.trim();if($('waMic')){$('waMic').hidden=tem;$('waEnv').hidden=!tem}};
+  const cresce=()=>{if(!T)return;T.style.height='auto';T.style.height=Math.min(T.scrollHeight,132)+'px';const tem=!!T.value.trim();if($('waMic')){$('waMic').hidden=tem;$('waEnv').hidden=!tem}waSugere()};
   const poe=(t,junto)=>{if(!T)return;const a=T.selectionStart,b=T.selectionEnd,v=T.value;if(junto){T.value=v.slice(0,a)+t+v.slice(b);T.focus();T.setSelectionRange(a+t.length,a+t.length)}else{T.value=(v.trim()?v.trimEnd()+(t.includes('?pagar=')?'\n':' '):'')+t;T.focus()}cresce()};
   const painel=q=>{const ab=!pn.hidden&&pn.dataset.q===q?'':q||'';pn.hidden=!ab;pn.dataset.q=ab;$('waMais').setAttribute('aria-expanded',String(ab==='clipe'));$('waMais').classList.toggle('on',ab==='clipe');if(!ab)return;const Mm=$('waMsgs'),noFim=Mm.scrollHeight-Mm.scrollTop-Mm.clientHeight<120;if(noFim)requestAnimationFrame(()=>{Mm.scrollTop=Mm.scrollHeight});
     if(ab==='clipe'){pn.innerHTML=`<div class="wz-cl">${waClipe(c,jan).map(([k,i,t,cor,j])=>`<button type="button" data-mn="${k}"${j&&!jan?' data-off':''}><span style="--c:${cor}"><i class="ti ${i}" aria-hidden="true"></i></span>${t}</button>`).join('')}</div>`;
@@ -2209,7 +2226,7 @@ function waBoxResp(){const b=$('waRespBox');if(!b)return;const R=waCfg(),P=R.pag
     ${WA.mods?(l.length?waAbas(l,k)+waSecoes(l,k).map(([t,g],i)=>`<details class="wm-q" ${i?'':'open'}><summary><b>${t}</b> <small>(${g.length})</small></summary>${g.map(m=>`<div class="wm-qi"><b>${esc(waModNome(m.nome))}</b> ${m.status==='APPROVED'?'':waModSt(m)}${waModBal(m)}${m.status==='REJECTED'&&m.motivo&&m.motivo!=='NONE'?`<small style="color:var(--bad)">Motivo da Meta: ${esc(m.motivo)}</small>`:''}</div>`).join('')}</details>`).join(''):'<p class="sub">Nenhuma mensagem criada ainda.</p>'):`<p class="sub" id="waModMsg">${sb||DEMO?'Conferindo os modelos na Meta…':'Abra o CRM pelo app próprio para ver os modelos.'}</p>`}
     ${sb||DEMO?`<div class="row" style="margin-top:10px;gap:8px">${!on||falta?`<button class="btn pri" id="waModCria" type="button">${on?`Criar os ${falta} que faltam`:'Criar modelos e ligar (até 30 por mês)'}</button>`:''}<button class="btn" id="waModVer" type="button">Atualizar situação</button>${WA.modSemB?`<button class="btn" id="waModBt" type="button">Pôr o botão "Não quero promoção" (${WA.modSemB})</button>`:''}</div>
     ${on?'':'<p class="note">Criar os modelos é grátis. Com 30 por mês, o gasto máximo é R$ 9,65. Nada é enviado sozinho: cada mensagem sai só quando você manda.</p>'}`:''}
-    <h3 style="margin-top:16px">Respostas prontas</h3><p class="note">Aparecem como botões em cima da caixa de texto (dentro das 24 h).</p>
+    <h3 style="margin-top:16px">Respostas prontas</h3><p class="note">Aparecem ao tocar no raio ⚡ ou digitar / na conversa (dentro das 24 h).</p>
     <ul class="mlist">${R.respostas.map(t=>`<li><span>${esc(t)}</span></li>`).join('')}</ul>
     <div class="row" style="margin-top:10px"><button class="btn" id="waREd">Editar</button></div>`;
   const ver=async bt=>{if(bt)bt.disabled=true;try{await waMods();waBoxResp()}catch(e){if($('waModMsg'))$('waModMsg').textContent=e.message||String(e);else toast(e.message||String(e),7000);if(bt)bt.disabled=false}};

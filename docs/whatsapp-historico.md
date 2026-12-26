@@ -101,13 +101,23 @@ Pedido do Denison, com vídeo: embaixo das conversas ficava "muita informação 
 - "Voltar às conversas", tocar em Atendimento no menu ou abrir uma conversa sai da tela.
 - A explicação "O quadro anda sozinho" aparece só no Quadro do funil.
 
-## Estrutura igual à do WhatsApp (26/12): EM TESTE, só na branch `claude/great-davinci-c5blx6`
+## Estrutura igual à do WhatsApp (26/12) (CRM 49): NO AR
 
-Pedido do Denison: quem usa o WhatsApp tem que se identificar com a tela, principalmente no celular, e achar fácil as nossas ferramentas. Foram mandados três modelos; **falta ele escolher para publicar** (aí sim subir o cache do `sw.js` e a versão no CLAUDE.md).
+Pedido do Denison: quem usa o WhatsApp tem que se identificar com a tela, principalmente no celular, e achar fácil as nossas ferramentas. De três modelos, ele escolheu o 2 (**WhatsApp claro**) para celular e computador.
 
 - O Atendimento ocupa a tela toda (`body.wz-on`). No celular o menu do CRM vira o ☰.
 - **Barra de ferramentas** `#waNav`: Conversas, Para chamar, Agendadas, Funil e Ajustes, com contadores. Embaixo no celular, na lateral no computador.
 - **Lista:** filtro novo "Tudo" (o inicial) antes de Pendentes, Em atendimento e Concluídos; a pesquisa procura em todas.
 - **Conversa:** tocar no nome abre "Dados do contato" (`waDados`); ✓ conclui; ⋮ tem o resto; **+** abre o clipe (`waClipe`); ⚡ ou "/" abre as respostas prontas; microfone vira enviar ao digitar. Foto aparece dentro da conversa, áudio toca ali. *negrito* e _itálico_ aparecem formatados.
 - O botão voltar do celular volta para a lista. `waAltura` desconta o teclado.
-- Cores só nas variáveis `--w*` do `crm/index.html`: padrão (WhatsApp escuro), `body.wz-claro` e `body.wz-aguiar`. Apagar as que ele não escolher.
+- Cores só nas variáveis `--w*` do `crm/index.html`. O resto do CRM continua escuro; as janelas abertas a partir do Atendimento ficam claras.
+
+## Corretor na hora de digitar (CRM 49, 26/12): NO AR
+
+Pedido do Denison. Enquanto a pessoa digita, a frase corrigida aparece em cima da caixa, com o botão **Corrigir**. **Nunca troca sozinho**, para não estragar nome de cliente e de produto. O X diz "está certo assim".
+
+- Grátis e no próprio aparelho: `crm/corretor.js` (regras) e `crm/corretor.txt` (45 mil palavras, gerado por `tools/corretor/gera.py`). A conversa não vai para nenhum serviço.
+- Corrige acento, letra trocada, abreviação (vc, tb, hj) e maiúscula no começo. **Não** corrige concordância ("vocês quer"); isso pediria IA paga.
+- Nome de cliente e de produto só recebe sugestão de acento. Palavra nova do ramo: pôr em `NOSSAS`; erro comum: em `CERTO`.
+- Liga e desliga em Ajustes, "Corretor" (vale por aparelho). Trocar a lista ou as regras: subir o cache do CRM.
+- **Falta:** testar foto e áudio de verdade no celular do Denison.
