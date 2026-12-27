@@ -1,7 +1,7 @@
 # Atendimento pelo WhatsApp Business no CRM
 
 Montado em 19/12/2026 com a **API oficial da Meta** (escolha do Denison: a mais segura, sem risco de banimento).
-**Banco e servidor já ativados em 19/12** (tabelas criadas, função `whatsapp` publicada). Falta só a conta da Meta e colar os dados no CRM.
+**Banco e servidor já ativados em 19/12** (tabelas criadas, função `whatsapp` publicada). **O número novo já está ligado na Meta e funcionando** (Denison confirmou em 27/12; há mensagens reais entrando e saindo desde 20/12). Mensagens pagas liberadas com limite de 30 por mês. Como usar no dia a dia: vídeo e PDF `midia/treinamento/treinamento-whatsapp`.
 
 ## Custo zero (decisão do Denison, 19/12)
 - Uso principal: **receptivo** (o cliente chama, a Aguiar responde). Responder em até 24 h é grátis até 1.000 respostas por mês.

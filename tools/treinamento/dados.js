@@ -103,3 +103,15 @@ window.__mkDados = () => {
 // O CRM no modo de exemplo usa este formato
 window.__demoCRM = () => { const d = window.__mkDados();
   return { cli: d.clientes, pro: d.prospects, dist: d.dist, prod: d.produtos, ped: d.pedidos, fin: d.fin, tar: d.tarefas, int: d.interacoes, vis: d.visitas, contas: d.contas, transf: d.transf, itens: d.itens.map(i => ({ p: i.pedido_id, pr: i.produto_id, d: i.descricao, q: i.qtd, v: i.subtotal })), meta: d.metas, fincfg: d.financeiro, geral: d.geral, empresa: d.empresa, compras: d.compras, ccfg: {}, avar: d.avar, nfant: {} } };
+// O Atendimento de exemplo, ajustado para o treinamento: aviso e promoção ligados e uma conversa inteira do robô.
+window.__demoWA = (d, WA) => {
+  WA.cfg = { pagos: { ligado: true, limite: 30 }, numero: '79900000000' };
+  const m = n => new Date(Date.now() - n * 6e4).toISOString(), por = id => d.conv.find(c => c.id === id), R = (id, texto, n, x) => ({ id, direcao: 'out', texto, em: m(n), status: 'lida', enviado_por: 'robo', ...x }), C = (id, texto, n, x) => ({ id, direcao: 'in', texto, em: m(n), status: 'recebida', ...x });
+  d.msgs.w6 = [C('f1', 'Bom dia, vocês vendem paçoca?', 9), ...d.msgs.w6.slice(1, 4).map((x, i) => ({ ...x, em: m(9) })),
+    C('f5', 'Dia da entrega', 7, { tipo: 'interactive' }), R('f6', 'Me diga o nome do seu *bairro* (ou da sua *cidade*, se for fora de Aracaju) que eu te falo o dia em que a nossa rota passa aí. 📍', 7), C('f7', 'Luzia', 6),
+    R('f8', 'A nossa rota passa em *Luzia* de 15 em 15 dias. A próxima passagem é *segunda-feira, 01/02*. 🚚\n\nFazendo o pedido pelo site, ele é entregue na próxima passagem: https://aguiardistribuicao.com.br/loja/', 6),
+    R('f9', 'Posso te ajudar com mais alguma coisa?', 6), C('f10', 'Falar com atendente', 3, { tipo: 'interactive' }), R('f11', 'Certo! Já avisei a nossa equipe e logo um atendente te responde por aqui. 😊', 2)];
+  d.msgs.w4 = [C('h1', 'Fiz o pedido no site agora, chega quinta?', 130)]; d.msgs.w5 = [C('i1', 'Pix feito ✅', 300)];
+  por('w2').ultima_msg = d.msgs.w2[0].texto = 'Vocês entregam no Santa Maria?';
+  return d;
+};

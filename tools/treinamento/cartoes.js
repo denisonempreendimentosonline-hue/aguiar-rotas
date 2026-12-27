@@ -1,4 +1,4 @@
-// node cartoes.js rota|crm -> fundo, abertura, listas, capítulos e fim do vídeo (saida/<app>/c-*.png, 720x1280)
+// node cartoes.js rota|crm|whatsapp -> fundo, abertura, listas, capítulos e fim do vídeo (saida/<app>/c-*.png, 720x1280)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const app = process.argv[2], R = require('./roteiro-' + app + '.js'), D = path.join(__dirname, 'saida', app), b64 = f => fs.readFileSync(path.join(__dirname, '../..', f)).toString('base64');
 const css = `@font-face{font-family:Cinzel;src:url(data:font/woff2;base64,${b64('tools/social/fontes/cinzel.woff2')});font-weight:400 900}@font-face{font-family:Mont;src:url(data:font/woff2;base64,${b64('tools/social/fontes/montserrat.woff2')});font-weight:100 900}

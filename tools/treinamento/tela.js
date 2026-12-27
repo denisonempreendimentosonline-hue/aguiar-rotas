@@ -8,20 +8,20 @@ async function abrir(app, { w = 390, h = 640, quando = QUANDO, semLogin = false 
   const srv = await servir(), base = 'http://localhost:' + srv.address().port;
   const px = process.env.HTTPS_PROXY || process.env.https_proxy;
   const b = await chromium.launch(px ? { env: { ...process.env, LANGUAGE: 'pt_BR', LANG: 'pt_BR.UTF-8' }, args: ['--lang=pt-BR'], proxy: { server: px, bypass: 'localhost,127.0.0.1' } } : {});
-  const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Maceio', colorScheme: 'dark', permissions: ['geolocation'], geolocation: { latitude: -10.9245, longitude: -37.0790 }, serviceWorkers: 'block', ignoreHTTPSErrors: true });
+  const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Maceio', colorScheme: 'dark', permissions: ['geolocation', 'notifications'], geolocation: { latitude: -10.9245, longitude: -37.0790 }, serviceWorkers: 'block', ignoreHTTPSErrors: true });
   const p = await c.newPage(); p.on('pageerror', e => console.log('ERRO na página:', e.message)); p.on('dialog', d => d.accept());
   await p.clock.install({ time: quando });
   await p.addInitScript(`window.__ROTEIRO=${ler('docs/roteiro.json')};window.__FERIADOS=${ler('docs/feriados.json')};window.__SEM_LOGIN=${semLogin};`);
   await p.addInitScript(() => { let onde = { latitude: -10.9245, longitude: -37.0790, accuracy: 8 }; const cbs = {}; let n = 0; const po = () => ({ coords: onde, timestamp: Date.now() });
     Object.defineProperty(navigator, 'geolocation', { value: { watchPosition: cb => { cbs[++n] = cb; setTimeout(() => cb(po()), 50); return n }, clearWatch: i => { delete cbs[i] }, getCurrentPosition: cb => setTimeout(() => cb(po()), 50) } });
     window.__gps = (latitude, longitude) => { onde = { ...onde, latitude, longitude }; Object.values(cbs).forEach(cb => cb(po())) } });
-  await p.addInitScript(ler('tools/treinamento/dados.js'));
+  await p.addInitScript(ler('tools/treinamento/dados.js')); await p.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch (e) { } });
   await p.route('**/rota/supabase.js*', r => r.fulfill({ contentType: 'text/javascript', body: ler('tools/treinamento/banco.js') }));
   await p.route('**/supabase-js@*/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
-  await p.route('**/crm/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: ler('crm/app.js').replace('function demoData(){', 'function demoData(){if(window.__demoCRM)return window.__demoCRM();') }));
+  await p.route('**/crm/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: ler('crm/app.js').replace('function demoData(){', 'function demoData(){if(window.__demoCRM)return window.__demoCRM();').replace('waDemoDados=waDemo()', 'waDemoDados=window.__demoWA(waDemo(),WA)') }));
   await p.route('**/*.supabase.co/**', r => r.abort());
-  await p.goto(base + '/' + app + '/');
-  if (app === 'crm') { await p.waitForTimeout(1500); await p.evaluate(() => document.getElementById('gateDemo').click()); await p.addStyleTag({ content: '#demoBar{display:none!important}' }) }
+  await p.goto(base + '/' + (app === 'rota' ? 'rota' : 'crm') + '/');
+  if (app !== 'rota') { await p.waitForTimeout(1500); await p.evaluate(() => document.getElementById('gateDemo').click()); await p.addStyleTag({ content: '#demoBar{display:none!important}' + (app === 'whatsapp' ? '#toast{display:none!important}' : '') }) }
   await p.waitForTimeout(2500); await p.evaluate(() => document.fonts.ready);
   return { p, fechar: async () => { await b.close(); srv.close() } };
 }

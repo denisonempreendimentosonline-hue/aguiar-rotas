@@ -1,4 +1,4 @@
-# python3 video.py rota|crm [quadro t1 t2 ...] -> midia/treinamento/treinamento-<app>.mp4 (720x1280, H.264 + AAC, próprio para WhatsApp)
+# python3 video.py rota|crm|whatsapp [quadro t1 t2 ...] -> midia/treinamento/treinamento-<app>.mp4 (720x1280, H.264 + AAC, próprio para WhatsApp)
 import json, sys, os, subprocess, wave, functools, bisect
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
@@ -111,7 +111,7 @@ if len(sys.argv) > 2 and sys.argv[2] == 'quadro':
     o.save(f'{D}quadros.png'); print('duração', round(FIM / 60, 2)); sys.exit()
 if len(sys.argv) > 2 and sys.argv[2] == 'parte':
     a, b, f = int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-threads', '1', '-preset', 'slow', '-crf', '31', '-tune', 'animation', '-g', '250', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', f], stdin=subprocess.PIPE)
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-threads', '1', '-preset', 'slow', '-crf', '33' if app == 'rota' else '31', '-tune', 'animation', '-g', '250', '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', f], stdin=subprocess.PIPE)
     u = None; dados = b''
     for n in range(a, b):
         c = chave(n / FPS)
@@ -138,5 +138,5 @@ N = int(FIM * FPS); P = 4; cort = [N * k // P for k in range(P + 1)]
 ps = [subprocess.Popen([sys.executable, __file__, app, 'parte', str(cort[k]), str(cort[k+1]), f'{D}p{k}.mp4']) for k in range(P)]
 assert not any([p.wait() for p in ps]); open(D + 'partes.txt', 'w').write(''.join(f"file 'p{k}.mp4'\n" for k in range(P)))
 out = f'{SAI}/treinamento-{app}.mp4'
-subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-i', D + 'partes.txt', '-i', D + 'som.wav', '-c:v', 'copy', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '64k', '-ac', '1', '-movflags', '+faststart', '-shortest', out])
+subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-i', D + 'partes.txt', '-i', D + 'som.wav', '-c:v', 'copy', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '56k' if app == 'rota' else '64k', '-ac', '1', '-movflags', '+faststart', '-shortest', out])
 idx = '\n'.join(f'{int(a)//60}:{int(a)%60:02} {c}' for a, c in IND); open(D + 'capitulos.txt', 'w').write(idx); print(out, round(os.path.getsize(out) / 1e6, 1), 'MB', round(FIM / 60, 2), 'min'); print(idx)

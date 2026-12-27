@@ -1,7 +1,7 @@
-// node grava.js rota|crm  ->  saida/<app>/linha.json + imagens: executa o roteiro no aplicativo de verdade e fotografa cada passo
+// node grava.js rota|crm|whatsapp  ->  saida/<app>/linha.json + imagens: executa o roteiro no aplicativo de verdade e fotografa cada passo
 const { abrir } = require('./tela.js'), fs = require('fs'), path = require('path');
 const app = process.argv[2], R = require('./roteiro-' + app + '.js'), OUT = path.join(process.env.SAIDA || path.join(__dirname, 'saida'), app); fs.mkdirSync(OUT, { recursive: true }); fs.readdirSync(OUT).filter(f => /^t\d+\.jpg$/.test(f)).forEach(f => fs.unlinkSync(path.join(OUT, f)));
-const CAB = app === 'rota' ? 112 : 104;
+const CAB = { rota: 112, crm: 104, whatsapp: 60 }[app];
 (async () => {
   let S = await abrir(app, { semLogin: !!R.login }), p = S.p, n = 0, erros = 0; const linha = [], fotos = {};
   const tira = async () => { const f = `t${String(++n).padStart(4, '0')}.jpg`; await p.screenshot({ path: path.join(OUT, f), type: 'jpeg', quality: 93 }); return f };
@@ -20,7 +20,7 @@ const CAB = app === 'rota' ? 112 : 104;
     const [a, b] = alvo; if (Math.abs(a - b) < 3) return []; const q = [], N = 11; for (let i = 1; i <= N; i++) { const t = i / N, z = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; await p.evaluate(y => { window.__s.scrollTo({ top: y, behavior: 'instant' }) }, a + (b - a) * z); if (i === N) await p.waitForTimeout(120); q.push(await tira()) } return q };
   const tampa = r => { const x = Math.max(4, r[0]), y = Math.max(4, r[1]); return [x, y, Math.min(386, r[0] + r[2]) - x, Math.min(636, r[1] + r[3]) - y] };
   // no CRM, destacar um título destaca o quadro inteiro que ele nomeia
-  const quadro = h => h.evaluateHandle(e => { if (/^(BUTTON|A|SELECT|INPUT|LABEL)$/.test(e.tagName)) return e; const c = e.closest('.kc,li.bm,#limEmp,tr.res,.col,.box'); if (c && (/^(H3|SPAN|B|TD|SUMMARY)$/.test(e.tagName))) return c; if (e.closest('dialog,#dlg')) return e.tagName !== 'H3' && e.innerText.startsWith('Comprou') ? e.parentElement : e; return e.tagName === 'H3' && e.nextElementSibling ? e.nextElementSibling : e });
+  const quadro = h => h.evaluateHandle(e => { const w = e.tagName !== 'BUTTON' && e.closest('.wa-b,.wz-cx,.wz-dl li,.wa-nt,.kb-h'); if (w) return w; if (/^(BUTTON|A|SELECT|INPUT|LABEL)$/.test(e.tagName)) return e; const c = e.closest('.kc,li.bm,#limEmp,tr.res,.col,.box'); if (c && (/^(H3|SPAN|B|TD|SUMMARY)$/.test(e.tagName))) return c; if (e.closest('dialog,#dlg')) return e.tagName !== 'H3' && e.innerText.startsWith('Comprou') ? e.parentElement : e; return e.tagName === 'H3' && e.nextElementSibling ? e.nextElementSibling : e });
   const faz = async c => { const [k, s, v] = c; const ev = { k };
     if (k === 'sem') { await S.fechar(); S = await abrir(app, { semLogin: false }); p = S.p; ev.img = await tira(); return ev }
     if (k === 'x') { ev.img = await tira(); return ev }
@@ -30,13 +30,13 @@ const CAB = app === 'rota' ? 112 : 104;
     if (k === 'gps') { await p.evaluate(a => window.__gps(...a), [s, v]); await p.waitForTimeout(700); ev.img = await tira(); return ev }
     if (k === 'some') { await p.waitForTimeout(100); await p.evaluate(() => { const t = document.getElementById('toast'); if (t) t.style.display = 'none' }); ev.img = await tira(); return ev }
     if (k === 'foto') { // enquadra todos os pontos numerados, fotografa e volta a tela para onde estava
-      const hs = []; for (const q of v || []) { let h = (await acha(q)).asElement(); if (h && app === 'crm') h = (await quadro(h)).asElement(); if (!h) { console.log('  foto: não achei', q); erros++ } hs.push(h) }
+      const hs = []; for (const q of v || []) { let h = (await acha(q)).asElement(); if (h && app !== 'rota') h = (await quadro(h)).asElement(); if (!h) { console.log('  foto: não achei', q); erros++ } hs.push(h) }
       const mede = async () => { const o = []; for (const h of hs) o.push(h ? await ret(h) : null); return o }; let rs = await mede(); const ok = rs.filter(Boolean);
       const volta = await hs.find(Boolean).evaluate((e, [a, b, CAB]) => { if (e.closest('header,.top,.tabs')) return 0; let s = e.parentElement; while (s && s !== document.body && s !== document.documentElement) { const c = getComputedStyle(s); if (/auto|scroll/.test(c.overflowY) && s.scrollHeight > s.clientHeight + 4) break; s = s.parentElement } if (!s || s === document.body) s = document.scrollingElement; window.__f = s; const d = s === document.scrollingElement, top = (d ? CAB : s.getBoundingClientRect().top + 64) + 14, bot = (d ? innerHeight : s.getBoundingClientRect().bottom) - 12; if (a >= top && b <= bot) return 0; const y = s.scrollTop; const alt = Math.min(b - a, bot - top); s.scrollTo({ top: y + a - top - (bot - top - alt) / 2, behavior: 'instant' }); window.__y = y; return 1 }, [Math.min(...ok.map(r => r[1])), Math.max(...ok.map(r => r[1] + r[3])), CAB]);
-      if (volta) { await p.waitForTimeout(150); rs = await mede() } rs.forEach((r, i) => { if (r && (r[1] < 40 || r[1] + Math.min(r[3], 60) > 638) && !/tabs/.test(v[i])) console.log('  foto', s, 'fora:', v[i], r.map(Math.round)) });
+      if (volta) { await p.waitForTimeout(150); rs = await mede() } rs.forEach((r, i) => { if (r && (r[1] < (app === 'whatsapp' ? 4 : 40) || r[1] + Math.min(r[3], 60) > 638) && !/tabs/.test(v[i])) console.log('  foto', s, 'fora:', v[i], r.map(Math.round)) });
       fotos[s] = { img: await tira(), rs: rs.map(r => r && tampa(r)) }; if (volta) { await p.evaluate(() => window.__f.scrollTo({ top: window.__y, behavior: 'instant' })); await p.waitForTimeout(100) } return null }
     let h = (await acha(s)).asElement(); if (!h) { console.log(`  [${linha.length}] não achei: ${s}`); erros++; ev.img = await tira(); return ev }
-    if (k === 'v' && app === 'crm') h = (await quadro(h)).asElement();
+    if (k === 'v' && app !== 'rota') h = (await quadro(h)).asElement();
     ev.rola = await rola(h); ev.antes = ev.rola.length ? ev.rola[ev.rola.length - 1] : await tira();
     if (k === 'r') { ev.img = ev.antes; return ev }
     if (!(await h.evaluate(e => e.isConnected))) h = (await acha(s)).asElement(); // a tela pode ter sido redesenhada durante a rolagem

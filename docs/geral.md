@@ -52,7 +52,7 @@ Tudo é publicado pelo GitHub Pages a partir da branch `main`. Fazer push public
    - painel do dia, da semana e do mês por forma de pagamento;
    - lembrete no fim do dia;
    - alertas do extrato do Inter.
-6. **WhatsApp Business no CRM (19/12): API oficial, banco e função ativados** (avisos no celular desde 20/12). Falta a conta da Meta (chip novo fora do app WhatsApp) e colar o token no CRM. Custo zero: mensagens pagas desligadas. Ver `docs/whatsapp.md`.
+6. **WhatsApp Business no CRM (19/12): API oficial, banco e função ativados** (avisos no celular desde 20/12). **Número novo já ligado na Meta e funcionando** (27/12). Mensagens pagas com limite de 30 por mês. Ver `docs/whatsapp.md`.
 7. **Sugestão ainda aberta:** consultar um contador sobre as atividades do CNPJ, antes da NF-e.
 
 ## Regras que não podem ser quebradas
@@ -89,10 +89,11 @@ Detalhes do banco: `docs/banco.md`.
 
 ## Treinamento em vídeo e PDF (27/12/2026)
 - Pedido do Denison: treinamento completo narrado, um vídeo da Rota e outro do CRM, para mandar no WhatsApp, mais um PDF em slides de cada um.
-- Prontos em `midia/treinamento/`: `treinamento-rota.mp4`, `treinamento-crm.mp4` e os dois `.pdf`. Vídeo em pé, 720x1280, H.264 com AAC.
+- No mesmo dia o Denison pediu mais detalhe: o **WhatsApp ganhou um treinamento só dele** (`whatsapp`, roteiro em `roteiro-whatsapp.js`), e Rota e CRM receberam o que faltava (instalar na tela do celular, desconto, conta antiga, impressora, rota da noite, enviar nota, venda do site, pagamento de uma parte, pedido ao fornecedor e outros).
+- Prontos em `midia/treinamento/`: `treinamento-rota`, `treinamento-crm` e `treinamento-whatsapp`, cada um em `.mp4` e `.pdf`. Vídeo em pé, 720x1280, H.264 com AAC.
 - As telas são dos aplicativos de verdade, com **clientes, valores e metas inventados** (`tools/treinamento/dados.js`). Nunca gravar com dados reais: o repositório é público.
 - Voz: Thalita, da Microsoft (`edge-tts`, grátis). Nada pago foi usado.
-- **Mudou uma tela? Para refazer**, em `tools/treinamento/` (trocar `rota` por `crm`):
+- **Mudou uma tela? Para refazer**, em `tools/treinamento/` (trocar `rota` por `crm` ou `whatsapp`):
   1. acertar a fala em `roteiro-rota.js` (cada `{}` é o instante do passo) e o slide em `slides.js`;
   2. `pip install edge-tts fonttools brotli numpy pillow`;
   3. `node grava.js rota`, `python3 voz.py rota`, `node cartoes.js rota`, `python3 video.py rota`;

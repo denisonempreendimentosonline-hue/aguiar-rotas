@@ -1,4 +1,4 @@
-# python3 voz.py rota|crm -> saida/<app>/voz/*.mp3 + voz.json (duração, instante de cada {} e das legendas). Voz grátis da Microsoft (edge-tts).
+# python3 voz.py rota|crm|whatsapp -> saida/<app>/voz/*.mp3 + voz.json (duração, instante de cada {} e das legendas). Voz grátis da Microsoft (edge-tts).
 import asyncio, edge_tts, ssl, json, sys, os, re, subprocess, edge_tts.communicate as ec
 if os.path.exists('/root/.ccr/ca-bundle.crt'): ec.SSL_CTX = ssl.create_default_context(cafile='/root/.ccr/ca-bundle.crt')
 app = sys.argv[1]; D = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'saida', app); V = D + '/voz'; os.makedirs(V, exist_ok=True)
