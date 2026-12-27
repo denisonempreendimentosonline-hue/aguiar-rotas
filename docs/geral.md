@@ -90,6 +90,7 @@ Detalhes do banco: `docs/banco.md`.
 ## Treinamento em vídeo e PDF (27/12/2026)
 - Pedido do Denison: treinamento completo narrado, um vídeo da Rota e outro do CRM, para mandar no WhatsApp, mais um PDF em slides de cada um.
 - No mesmo dia o Denison pediu mais detalhe: o **WhatsApp ganhou um treinamento só dele** (`whatsapp`, roteiro em `roteiro-whatsapp.js`), e Rota e CRM receberam o que faltava (instalar na tela do celular, desconto, conta antiga, impressora, rota da noite, enviar nota, venda do site, pagamento de uma parte, pedido ao fornecedor e outros).
+- A Rota foi refeita no mesmo dia com "Adiantar a rota de outro dia" e "Outro dia" (Rota 49).
 - Prontos em `midia/treinamento/`: `treinamento-rota`, `treinamento-crm` e `treinamento-whatsapp`, cada um em `.mp4` e `.pdf`. Vídeo em pé, 720x1280, H.264 com AAC.
 - **Só o WhatsApp da Aguiar (27/12, Denison):** os clientes estão migrando do número pessoal do Vlamir para o da Aguiar. O treinamento **não fala do WhatsApp pessoal**. Desde o CRM 53 e a Rota 49 os aplicativos também só usam o número da Aguiar.
 - As telas são dos aplicativos de verdade, com **clientes, valores e metas inventados** (`tools/treinamento/dados.js`). Nunca gravar com dados reais: o repositório é público.
