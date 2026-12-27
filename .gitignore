@@ -3,3 +3,4 @@ prospects.json
 __pycache__/
 tools/catalogo.html
 tools/catalogo-impressao.html
+tools/treinamento/saida/

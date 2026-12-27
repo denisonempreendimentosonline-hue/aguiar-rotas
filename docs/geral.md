@@ -86,3 +86,18 @@ Detalhes do banco: `docs/banco.md`.
 
 ## Pesquisa de mercado e fornecedores
 - Mudou para `docs/pesquisa.md`.
+
+## Treinamento em vídeo e PDF (27/12/2026)
+- Pedido do Denison: treinamento completo narrado, um vídeo da Rota e outro do CRM, para mandar no WhatsApp, mais um PDF em slides de cada um.
+- Prontos em `midia/treinamento/`: `treinamento-rota.mp4`, `treinamento-crm.mp4` e os dois `.pdf`. Vídeo em pé, 720x1280, H.264 com AAC.
+- As telas são dos aplicativos de verdade, com **clientes, valores e metas inventados** (`tools/treinamento/dados.js`). Nunca gravar com dados reais: o repositório é público.
+- Voz: Thalita, da Microsoft (`edge-tts`, grátis). Nada pago foi usado.
+- **Mudou uma tela? Para refazer**, em `tools/treinamento/` (trocar `rota` por `crm`):
+  1. acertar a fala em `roteiro-rota.js` (cada `{}` é o instante do passo) e o slide em `slides.js`;
+  2. `pip install edge-tts fonttools brotli numpy pillow`;
+  3. `node grava.js rota`, `python3 voz.py rota`, `node cartoes.js rota`, `python3 video.py rota`;
+  4. `node slides.js rota` e `python3 pdf.py rota`.
+  - Não regravar enquanto o `video.py` do mesmo aplicativo estiver rodando: ele usa as mesmas imagens.
+  - `python3 video.py rota quadro 30 60` mostra só os instantes pedidos, para conferir rápido.
+  - Se o `video.py` avisar "passos passaram da fala", a tela está mais lenta que a voz: alongar a fala.
+  - Música da abertura: `saida/musica.wav`, feita com `tools/trilha_forro.py 45 musica.wav 7` (sem ela o vídeo sai só com a voz).
