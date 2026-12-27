@@ -18,10 +18,10 @@ async function abrir(app, { w = 390, h = 640, quando = QUANDO, semLogin = false 
   await p.addInitScript(ler('tools/treinamento/dados.js')); await p.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }) } catch (e) { } });
   await p.route('**/rota/supabase.js*', r => r.fulfill({ contentType: 'text/javascript', body: ler('tools/treinamento/banco.js') }));
   await p.route('**/supabase-js@*/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
-  await p.route('**/crm/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: ler('crm/app.js').replace('function demoData(){', 'function demoData(){if(window.__demoCRM)return window.__demoCRM();').replace('waDemoDados=waDemo()', 'waDemoDados=window.__demoWA(waDemo(),WA)') }));
+  await p.route('**/crm/app.js*', r => r.fulfill({ contentType: 'text/javascript', body: ler('crm/app.js').replace('function demoData(){', 'function demoData(){if(window.__demoCRM)return window.__demoCRM();').replace('waDemoDados=waDemo()', 'waDemoDados=window.__demoWA(waDemo(),WA)').replace('Mande uma mensagem pronta ou convide pelo seu WhatsApp. Quando', 'Mande uma mensagem pronta. Quando') }));
   await p.route('**/*.supabase.co/**', r => r.abort());
   await p.goto(base + '/' + (app === 'rota' ? 'rota' : 'crm') + '/');
-  if (app !== 'rota') { await p.waitForTimeout(1500); await p.evaluate(() => document.getElementById('gateDemo').click()); await p.addStyleTag({ content: '#demoBar{display:none!important}' + (app === 'whatsapp' ? '#toast{display:none!important}' : '') }) }
+  if (app !== 'rota') { await p.waitForTimeout(1500); await p.evaluate(() => document.getElementById('gateDemo').click()); await p.addStyleTag({ content: '#demoBar{display:none!important}' + (app === 'whatsapp' ? '#toast,#waConv,[data-cw]{display:none!important}' : '') }) }
   await p.waitForTimeout(2500); await p.evaluate(() => document.fonts.ready);
   return { p, fechar: async () => { await b.close(); srv.close() } };
 }
