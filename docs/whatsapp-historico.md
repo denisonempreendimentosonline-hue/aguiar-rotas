@@ -156,4 +156,4 @@ Pedido do Denison. Em "Agendar" agora se escolhe Mensagem, PDF, Áudio ou Foto. 
 - Vale para o texto grátis (`waChLista`) e para o pago. Quando a visita é no dia seguinte, sai "amanhã, segunda-feira, 28/12" (`waQdVis`).
 - A Meta não deixa trocar o texto pelo CRM: o modelo novo é `aguiar_visita_rota` (nome e quando). O antigo `aguiar_rota_no_bairro` saiu da lista e o CRM o esconde. Continua sendo promoção (32 centavos).
 - Pedido feito no site na véspera entra na visita: `rota_proxima` conta a partir de amanhã.
-- **Para valer a mensagem paga:** publicar `whatsapp-modelos` (verify_jwt desligado), criar o modelo na Meta (Ajustes, Mensagens prontas, "Criar os que faltam") e esperar a aprovação. Até lá, o botão avisa e não envia.
+- **No ar em 27/12:** CRM 54 e `whatsapp-modelos` v5 (verify_jwt desligado). **Falta** o Denison criar o modelo na Meta (Ajustes, Mensagens prontas, "Criar os que faltam") e a Meta aprovar. Até lá, o botão pago avisa e não envia.
