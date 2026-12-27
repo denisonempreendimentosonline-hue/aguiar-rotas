@@ -86,3 +86,6 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 
 ## Meta que acumula com folga e feriado (CRM v41, 26/12)
 - O cartão da meta mostra a meta de hoje já somada com os dias parados e lista as folgas e os feriados do mês. Regra completa em `docs/rota.md`, "Folga em vermelho e meta que acumula".
+
+## Cópia de segurança (CRM v52, 27/12)
+- Quadro `#copBox` no fim da Visão geral (`boxCopia`, `baixaCopia`): data da última cópia, aviso se passar de 36 horas, botão para baixar o arquivo e lembrete depois de 7 dias (`localStorage aguiar-copia-baixada`, por aparelho). Não aparece no CRM do claude.ai. Ver `docs/banco.md`.

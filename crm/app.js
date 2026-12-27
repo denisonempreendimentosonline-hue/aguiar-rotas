@@ -428,8 +428,10 @@ function vPainel(){
       <li><span class="ic g"><i class="ti ti-percentage" aria-hidden="true"></i></span><span>Comissão no período<div class="sub">pedidos com distribuidor</div></span><b>${brl(pv.reduce((s,p)=>{const pc=p.comissao_pct??(distPor(p.distribuidor_id)||{}).comissao_pct;return s+(+p.total||0)*(+pc||0)/100},0))}</b></li>
       <li><span class="ic"><i class="ti ti-filter" aria-hidden="true"></i></span><span>Novos cadastros no funil<div class="sub">${S.dist.filter(d=>['oportunidade','contato','negociando'].includes(d.situacao)).length} distribuidores em prospecção</div></span><b>${S.pro.filter(p=>!['cliente','sem_interesse'].includes(etapa(p))).length}</b></li>
     </ul></div>
-  </div>`;
+  </div>
+  ${APP||DEMO?'<div class="box" id="copBox" style="margin-top:14px"></div>':''}`;
   const root=$('v-painel');
+  boxCopia();
   root.querySelectorAll('#pPer [data-p]').forEach(b=>b.onclick=()=>{dP=b.dataset.p;if(dP==='custom'&&!dA){dA=addDias(h,-29);dB=h}vPainel()});
   if($('pA')){$('pA').onchange=()=>{dA=$('pA').value;vPainel()};$('pB').onchange=()=>{dB=$('pB').value;vPainel()}}
   root.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{gPer=b.dataset.per;root.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));desenhaVendas()});
@@ -438,6 +440,39 @@ function vPainel(){
   desenhaVendas();
   bindComuns(root);
   root.querySelectorAll('tr[data-cli]').forEach(tr=>tr.onclick=()=>fichaCliente(tr.dataset.cli));
+}
+
+// ---------- cópia de segurança (27/12): o banco copia tudo às 2h40 (copia.fazer) e daqui se baixa o arquivo, que é a cópia fora do Supabase
+let COP=null;
+async function boxCopia(){
+  const el=$('copBox');if(!el)return;
+  const pinta=()=>{const e=$('copBox');if(!e)return;const c=COP,l=c&&c.l||{};
+    if(!c){e.innerHTML='<h3>Cópia de segurança</h3><p class="sub">Conferindo…</p>';return}
+    if(c.erro){e.innerHTML='<h3>Cópia de segurança</h3><p class="sub">Não consegui conferir a cópia agora.</p>';return}
+    if(!c.em){e.innerHTML='<h3>Cópia de segurança</h3><div class="warn">Ainda não existe nenhuma cópia do banco.</div>';return}
+    const velha=Date.now()-new Date(c.em)>36*36e5;let bx='';try{bx=localStorage.getItem('aguiar-copia-baixada')||''}catch(_){}
+    const nb=bx?diasEntre(bx,hoje()):null;
+    e.innerHTML=`<div class="row sp"><h3 style="margin:0">Cópia de segurança</h3><button class="btn pri" id="copBaixa" type="button">Baixar cópia</button></div>
+    ${velha?'<div class="warn"><b>A cópia automática está atrasada.</b> Avise o Claude para conferir.</div>':''}
+    <p class="sub">Última: <b>${esc(new Date(c.em).toLocaleString('pt-BR',{timeZone:'America/Maceio',dateStyle:'short',timeStyle:'short'}))}</b> · ${+l.clientes||0} clientes, ${+l.crm_pedidos||0} pedidos, ${+l.crm_financeiro||0} lançamentos · ${+c.n||0} cópia(s) guardada(s)</p>
+    ${nb==null||nb>=7?`<p><span class="tag g">${nb==null?'Nunca baixada neste aparelho':'Baixada há '+nb+' dias'}</span> Baixe uma vez por semana e guarde no Google Drive.</p>`:`<p class="sub">Baixada neste aparelho ${nb===0?'hoje':nb===1?'ontem':'há '+nb+' dias'}.</p>`}
+    <p class="note" style="margin-bottom:0">O arquivo tem dados de clientes e do financeiro: não mande para ninguém. Os PDFs das notas não entram.</p>`;
+    $('copBaixa').onclick=baixaCopia};
+  pinta();
+  if(DEMO){COP={em:new Date().toISOString(),n:12,l:{clientes:S.cli.length,crm_pedidos:S.ped.length,crm_financeiro:S.fin.length}};pinta();return}
+  if(COP&&!COP.erro&&Date.now()-COP.lido<6e5)return;
+  try{const r=await one('select feita_em em, linhas l, (select count(*) from copia.diaria) n from copia.diaria order by dia desc limit 1');COP={...(r||{}),lido:Date.now()}}catch(e){COP={erro:1}}
+  pinta();
+}
+async function baixaCopia(){
+  if(DEMO){toast('Modo de exemplo: não há cópia para baixar.');return}
+  const b=$('copBaixa');b.disabled=true;b.textContent='Baixando…';
+  try{const r=await one('select dia, feita_em, linhas, dados from copia.diaria order by dia desc limit 1');if(!r||!r.dados)throw new Error('sem cópia');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r)],{type:'application/json'}));a.download='Copia Aguiar '+r.dia+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+    try{localStorage.setItem('aguiar-copia-baixada',hoje())}catch(_){}
+    toast('Cópia baixada. Guarde o arquivo no Google Drive.',6000);
+  }catch(e){toast('Não consegui baixar a cópia. Confira a internet e tente de novo.',6000)}
+  boxCopia();if($('copBaixa')){$('copBaixa').disabled=false;$('copBaixa').textContent='Baixar cópia'}
 }
 
 // ---------- faturamento x lucro
