@@ -197,3 +197,11 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Sábado e domingo o app abre na segunda-feira (`diaAbre()`), a não ser que o sábado já tenha visita marcada ou rota montada. O quadro da semana mostra "Semana que vem" com os 5 dias abertos.
 - De segunda a sexta fica fechado em "Ver os próximos dias de rota", para não empurrar as paradas de hoje.
 - `proxRotas()` usa a mesma conta da tela do dia (`rotaDoDia` e `kmPlano`) e respeita rota montada à mão, troca de região, folga e feriado. Tocar no dia (`data-ir`) abre a rota dele. Não grava nada.
+
+## Venda sem sinal não se perde mais (Rota 48, 27/12)
+- Erro: sem internet, a venda ficava só na tela e sumia ao reabrir; o aviso de falha era coberto por "Registrado". Se só a leitura do dia falhasse ao abrir, o próximo registro apagava as vendas do dia no banco (o gatilho apaga os pedidos que somem de `res`).
+- **Fila de envio:** `guarda(tabela,id,doc)` grava primeiro no celular (`localStorage`, `aguiar-fila:<tabela>|<id>` e `aguiar-fila-nf`) e `envia()` manda primeiro o cliente, depois oportunidades, visitas e rotas montadas, e por fim a situação da nota. Tenta de novo a cada 20 s, quando o sinal volta e ao abrir o app. Faixa amarela `#filaBar` "Falta enviar N visita(s)".
+- **Nunca gravar o dia inteiro direto em `dias`:** use `store.saveDia()` ou `guarda()`. Antes de gravar, `juntar(base, celular, banco)` manda só o que mudou neste celular. Dois celulares no mesmo dia somam; "não visitado" automático não apaga visita marcada; km soma só a diferença.
+- Se qualquer leitura falhar ou não houver sessão (`exigeSessao()`: sem sessão o banco responde vazio, sem erro), fica a cópia do celular, nunca um dia vazio.
+- O app abre sem internet: a biblioteca do banco (supabase-js 2.45.4) fica em `rota/supabase.js`, no cache do `sw.js`. Com sinal fraco, depois de 5 s abre com a cópia guardada.
+- **Ainda precisam de internet:** receber conta em aberto, saídas, depósitos, abastecimento, folga, pedido ao fornecedor e PDF da nota. Eles avisam que não gravou.

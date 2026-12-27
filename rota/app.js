@@ -69,31 +69,151 @@ const CONF=window.AGUIAR_CONFIG||{};
 let sb=null;
 if(CONF.supabaseUrl&&CONF.supabaseKey&&window.supabase)sb=window.supabase.createClient(CONF.supabaseUrl,CONF.supabaseKey);
 const LS='aguiar-v2';
+// ---------- fila de envio (versão 48): toda visita, cliente, oportunidade e rota montada é guardada primeiro no celular e só sai da fila quando o banco confirma.
+// fila[k] = {b: última cópia do banco em que a mudança se baseou (texto ou null), d: como está no celular, env: última tentativa}. k = 'tabela|id'. Cada item tem a própria chave no localStorage.
+// Ao enviar, lê o banco e junta campo a campo (juntar): só vai o que mudou neste celular. Assim, sem sinal ou com dois celulares, um não apaga o outro.
+const comBanco=!!(CONF.supabaseUrl&&CONF.supabaseKey),FL='aguiar-fila:',LB='aguiar-base',ESP=6000;
+const isoDia=id=>/^\d{4}-\d{2}-\d{2}$/.test(id),chv=(t,id)=>t+'|'+id,parK=k=>{const i=k.indexOf('|');return[k.slice(0,i),k.slice(i+1)]},copia=x=>JSON.parse(JSON.stringify(x));
+const canon=x=>x==null?'null':Array.isArray(x)?'['+x.map(canon).join(',')+']':typeof x==='object'?'{'+Object.keys(x).filter(k=>x[k]!=null).sort().map(k=>JSON.stringify(k)+':'+canon(x[k])).join(',')+'}':JSON.stringify(x);
+let fila={},base={},nfFila={},filaFalhou=false,enviando=null,carregou=false;
+function juntar(b,l,s,ehDia){
+  const semB=!b;b=b||{};l=l||{};s=s||{};const o={...s};
+  for(const k of new Set([...Object.keys(b),...Object.keys(l)])){
+    if(ehDia&&(k==='res'||k==='receb')){
+      const r={...(s[k]||{})},bb=b[k]||{},ll=l[k]||{};
+      for(const c of new Set([...Object.keys(bb),...Object.keys(ll)])){
+        if(canon(bb[c])===canon(ll[c]))continue;
+        if(ll[c]===undefined)delete r[c];
+        else if(ll[c].r==='nao_vis'&&ll[c].auto&&r[c])continue; // "não visitado" automático nunca apaga uma visita marcada em outro celular
+        else r[c]=ll[c]}
+      if(l[k]||s[k])o[k]=r;
+    }else if(ehDia&&(k==='gpsKm'||k==='kmEstim')){
+      const S=+s[k]||0,L=+l[k]||0,B=+b[k]||0;if(L!==B)o[k]=semB?Math.max(S,L):S===L?L:Math.max(0,S+L-B);
+    }else if(canon(b[k])!==canon(l[k])){if(l[k]===undefined)delete o[k];else o[k]=l[k]}
+  }
+  return o;
+}
+const poeFila=k=>{try{if(fila[k])localStorage.setItem(FL+k,JSON.stringify(fila[k]));else localStorage.removeItem(FL+k)}catch(e){}};
+const poeNf=()=>{try{Object.keys(nfFila).length?localStorage.setItem('aguiar-fila-nf',JSON.stringify(nfFila)):localStorage.removeItem('aguiar-fila-nf')}catch(e){}};
+// A base dos dias fica gravada; a dos clientes, oportunidades e rotas é a própria cópia do celular
+function poeBase(k,v){base[k]=v==null?null:JSON.stringify(v);if(k.startsWith('dias|')&&isoDia(k.slice(5)))try{const o={};Object.keys(base).filter(x=>x.startsWith('dias|')&&isoDia(x.slice(5))&&base[x]).sort().slice(-20).forEach(x=>{o[x]=base[x]});localStorage.setItem(LB,JSON.stringify(o))}catch(e){}}
+const lerBase=k=>base[k]?JSON.parse(base[k]):null;
+function lerFila(){try{for(let i=0;i<localStorage.length;i++){const n=localStorage.key(i);if(n.startsWith(FL))try{fila[n.slice(FL.length)]=JSON.parse(localStorage.getItem(n))}catch(e){}}
+  base=JSON.parse(localStorage.getItem(LB)||'{}')||{};nfFila=JSON.parse(localStorage.getItem('aguiar-fila-nf')||'{}')||{}}catch(e){}}
+const nFila=()=>Object.keys(fila).length+Object.keys(nfFila).length;
+const nVisitas=()=>Object.keys(fila).reduce((n,k)=>{const[t,id]=parK(k);if(t!=='dias'||!isoDia(id))return n;const b=(JSON.parse(fila[k].b||'null')||{}).res||{},l=fila[k].d.res||{};return n+[...new Set([...Object.keys(b),...Object.keys(l)])].filter(c=>canon(b[c])!==canon(l[c])).length},0);
+// Chegou uma cópia do banco: junta com o que ainda não foi enviado e devolve o que vai para a tela
+function recebe(t,id,srv){const k=chv(t,id),p=fila[k],d=srv?copia(srv):{};
+  if(p){if(p.env&&srv&&canon(srv)===p.env.m)p.b=p.env.s;const j=juntar(JSON.parse(p.b||'null'),p.d,d,isoDia(id));p.d=copia(j);p.b=srv?JSON.stringify(srv):null;delete p.env;poeFila(k);poeBase(k,srv);return j}
+  poeBase(k,srv);return d}
+// Linhas do banco + o que foi criado aqui e ainda não subiu. Quem foi excluído no banco sai da fila
+function recebeLista(t,rows){const l=rows.map(r=>({...recebe(t,r.id,{...r.data,id:r.id}),id:r.id})),tem=new Set(rows.map(r=>r.id));
+  Object.keys(fila).forEach(k=>{const[a,id]=parK(k);if(a!==t||tem.has(id))return;if(fila[k].b){delete fila[k];poeFila(k)}else l.push(copia(fila[k].d))});return l}
+function naTela(t,id){if(t==='clientes')return clientes.find(x=>x.id===id);if(t==='prospects')return prospects.find(x=>x.id===id);if(!isoDia(id))return rotas[id.slice(5)];return id===dataReg?dia:recentes[id]}
+function guarda(t,id,d){
+  if(!comBanco)return Promise.resolve(true);
+  const k=chv(t,id),p=fila[k];if(p)p.d=copia(d);else fila[k]={b:base[k]||null,d:copia(d)};poeFila(k);
+  return Promise.race([envia(),new Promise(r=>setTimeout(()=>r(false),ESP))]).then(ok=>{if(!ok&&nFila()){filaFalhou=true;mostraFila()}return ok});
+}
+// Sem sessão o banco responde vazio, sem erro. Vazio assim não pode virar "dia sem vendas" nem "cliente excluído"
+async function exigeSessao(){const{data}=await sb.auth.getSession();if(!data||!data.session)throw new Error('sem sessão')}
+const prazoRede=q=>typeof AbortSignal!=='undefined'&&AbortSignal.timeout?q.abortSignal(AbortSignal.timeout(20000)):q;
+async function enviaUm(k){
+  const p=fila[k],[t,id]=parK(k),ehDia=t==='dias'&&isoDia(id);
+  const{data:row,error}=await prazoRede(sb.from(t).select('data').eq('id',id)).maybeSingle();if(error)throw error;
+  if(fila[k]!==p)return;
+  const srv=row?(t==='dias'?row.data:{...row.data,id}):null;
+  if(!srv)await exigeSessao();if(fila[k]!==p)return;
+  if(!srv&&p.b&&t!=='dias'){delete fila[k];poeFila(k);return} // foi excluído no banco
+  if(p.env&&srv&&canon(srv)===p.env.m)p.b=p.env.s; // a tentativa anterior chegou, só a resposta se perdeu
+  const env=copia(p.d),m=juntar(JSON.parse(p.b||'null'),env,srv,ehDia);
+  p.env={s:JSON.stringify(env),m:canon(m)};poeFila(k);
+  if(!srv||canon(srv)!==canon(m)){const{error:e2}=await prazoRede(sb.from(t).upsert({id,data:m,...(t==='clientes'?{updated_at:new Date().toISOString()}:{})}));if(e2)throw e2}
+  if(fila[k]!==p)return;
+  poeBase(k,m);
+  if(canon(p.d)===canon(env))delete fila[k];else{p.d=juntar(env,p.d,m,ehDia);p.b=JSON.stringify(m);delete p.env}
+  poeFila(k);
+  const doc=naTela(t,id);if(!doc)return;
+  const novo=juntar(env,doc,m,ehDia);if(canon(novo)===canon(doc))return;
+  Object.keys(doc).forEach(x=>{if(!(x in novo)&&doc[x]!=null)delete doc[x]});Object.assign(doc,copia(novo));if(ehDia&&!doc.res)doc.res={};
+  return true;
+}
+function envia(){
+  if(!nFila())return Promise.resolve(true);if(!sb)return Promise.resolve(false);
+  if(enviando)return enviando.then(()=>nFila()?envia():true,()=>false);
+  enviando=(async()=>{
+    let mudou=false,erro=null;
+    try{await exigeSessao();
+      const ord=k=>k.startsWith('clientes|')?0:k.startsWith('dias|')?2:1; // cliente antes da visita: o banco só cria a venda se o cliente existir
+      for(const k of Object.keys(fila).sort((a,b)=>ord(a)-ord(b)))if(fila[k])try{if(await enviaUm(k))mudou=true}catch(e){erro=e}
+      for(const v of Object.keys(nfFila)){if(fila['dias|'+v.slice(0,10)])continue;const st=nfFila[v];
+        const{error}=await prazoRede(sb.from('crm_pedidos').update({nf_status:st}).eq('visita_id',v).in('nf_status',['pendente','dispensada']));if(error)erro=error;else if(nfFila[v]===st){delete nfFila[v];poeNf()}}
+    }catch(e){erro=e}
+    enviando=null;filaFalhou=!!erro;cacheSave();mostraFila();if(mudou)render();
+    if(erro){console.warn('fila de envio',erro);throw erro}
+  })();
+  return enviando.then(()=>nFila()?envia():true,()=>false);
+}
+function mostraFila(){
+  const b=$('filaBar');if(!b)return;const n=nFila(),v=nVisitas(),mostra=n>0&&filaFalhou;b.hidden=!mostra;
+  if(mostra){$('filaTxt').innerHTML=`<b>Falta enviar${v?' '+v+(v===1?' visita':' visitas'):' uma alteração'}.</b> Está guardado neste celular e vai sozinho quando o sinal voltar.`;$('status').textContent='Falta enviar'}
+  else if(carregou)$('status').textContent='Sincronizado';
+}
+let tentando=false;
+async function tentaDeNovo(){
+  if(!sb||tentando||$('app').hidden||arr)return;tentando=true;
+  try{const havia=filaFalhou&&nFila();
+    if(!carregou){try{await store.load();await store.loadRecentes();$('status').textContent='Sincronizado';fillCfg();render();carregarNotas();carregarAbertos();carregarMetas(true)}catch(e){}}
+    if(nFila()){const ok=await envia();if(ok&&havia){toast('Sinal de volta: <b>tudo foi enviado</b>.',5000);atualizaProdutos();carregarNotas()}}
+  }finally{tentando=false}
+}
+setInterval(()=>{if(!carregou||nFila())tentaDeNovo()},20000);
+window.addEventListener('online',()=>tentaDeNovo());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!carregou||nFila()))tentaDeNovo()});
 const cacheSave=()=>{try{localStorage.setItem(LS,JSON.stringify({clientes,prospects,cfg,rotas,produtos,dias:passado()?{}:{[hoje()]:dia}}))}catch(e){}};
-const cacheLoad=()=>{try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){clientes=d.clientes||[];cfg={...cfg,...d.cfg};dia={...dia,...((d.dias||{})[hoje()]||{})};rotas=d.rotas||{};prospects=d.prospects||[];produtos=d.produtos||[]}}catch(e){}};
+const diaVazio=()=>({kmIni:null,kmFim:null,gpsKm:0,res:{}});
+// Dia sem leitura do banco: o que falta enviar, senão a última cópia do banco, senão vazio (vazio e sem base: ao salvar, só acrescenta)
+const diaGuardado=iso=>{const k='dias|'+iso;return fila[k]?copia(fila[k].d):lerBase(k)};
+const cacheLoad=()=>{lerFila();try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){clientes=d.clientes||[];cfg={...cfg,...d.cfg};dia={...dia,...((d.dias||{})[hoje()]||{})};rotas=d.rotas||{};prospects=d.prospects||[];produtos=d.produtos||[]}
+  if(!comBanco)return;
+  const g=diaGuardado(hoje());if(g)dia={...diaVazio(),...g};
+  for(const[t,l]of[['clientes',clientes],['prospects',prospects]]){l.forEach((x,i)=>{const p=fila[chv(t,x.id)];if(p)l[i]=copia(p.d);else base[chv(t,x.id)]=JSON.stringify(x)});
+    Object.keys(fila).forEach(k=>{const[a,id]=parK(k);if(a===t&&!l.some(x=>x.id===id))l.push(copia(fila[k].d))})}
+  Object.keys(rotas).forEach(i=>{const k='dias|rota-'+i;if(!fila[k])base[k]=JSON.stringify(rotas[i])});
+  Object.keys(fila).forEach(k=>{if(k.startsWith('dias|rota-'))rotas[k.slice(10)]=copia(fila[k].d)});
+}catch(e){}};
 const store={
   async load(){
-    if(!sb){cacheLoad();if(!clientes.length){try{const r=await fetch('clientes.json');if(r.ok){clientes=await r.json();cacheSave()}}catch(e){}}if(!prospects.length){try{const r=await fetch('prospects.json');if(r.ok){prospects=await r.json();cacheSave()}}catch(e){}}return}
-    const [a,b,c,d,e]=await Promise.all([sb.from('clientes').select('id,data'),sb.from('config').select('data').eq('id','geral').maybeSingle(),sb.from('dias').select('data').eq('id',dataReg).maybeSingle(),sb.from('dias').select('id,data').gte('id','rota-'+hoje()).lt('id','rota-9'),sb.from('prospects').select('id,data')]);
-    if(a.error)throw a.error;
-    clientes=a.data.map(r=>({...r.data,id:r.id}));
+    if(!comBanco){cacheLoad();if(!clientes.length){try{const r=await fetch('clientes.json');if(r.ok){clientes=await r.json();cacheSave()}}catch(e){}}if(!prospects.length){try{const r=await fetch('prospects.json');if(r.ok){prospects=await r.json();cacheSave()}}catch(e){}}return}
+    if(!sb)throw new Error('sem conexão');
+    await exigeSessao();
+    const iso=dataReg,[a,b,c,d,e]=await Promise.all([sb.from('clientes').select('id,data'),sb.from('config').select('data').eq('id','geral').maybeSingle(),sb.from('dias').select('data').eq('id',iso).maybeSingle(),sb.from('dias').select('id,data').gte('id','rota-'+hoje()).lt('id','rota-9'),sb.from('prospects').select('id,data')]);
+    const er=[a,b,c,d,e].find(x=>x.error);if(er)throw er.error;await exigeSessao(); // faltou uma parte: fica com a cópia do celular, nunca com o dia vazio
+    clientes=recebeLista('clientes',a.data);
     if(b.data)cfg={...cfg,...b.data.data};
-    dia={kmIni:null,kmFim:null,gpsKm:0,res:{},...(c.data?c.data.data:{})};
-    rotas={};(d.data||[]).forEach(x=>rotas[x.id.slice(5)]=x.data);
-    prospects=(e.data||[]).map(x=>({...x.data,id:x.id}));
+    if(iso===dataReg)dia={...diaVazio(),...recebe('dias',iso,c.data?c.data.data:null)};
+    const rt={};(d.data||[]).forEach(x=>{rt[x.id.slice(5)]=recebe('dias',x.id,x.data)});Object.keys(fila).forEach(k=>{if(k.startsWith('dias|rota-')&&!rt[k.slice(10)])rt[k.slice(10)]=copia(fila[k].d)});rotas=rt;
+    prospects=recebeLista('prospects',e.data||[]);
+    carregou=true;
     try{const em=await sb.from('config').select('data').eq('id','empresa').maybeSingle();if(em.data)empresa=em.data.data||{}}catch(err){}
     try{const pr=await sb.from('crm_produtos').select('id,nome,unidade,preco,custo,ncm,estoque,distribuidor_id').eq('ativo',true).order('nome');if(!pr.error)produtos=pr.data||[]}catch(err){}
     cacheSave();
   },
-  async saveCliente(c){const i=clientes.findIndex(x=>x.id===c.id);if(i<0)clientes.push(c);else clientes[i]=c;cacheSave();if(sb){const{error}=await sb.from('clientes').upsert({id:c.id,data:c,updated_at:new Date().toISOString()});if(error)throw error}},
-  async saveMany(list){list.forEach(c=>{const i=clientes.findIndex(x=>x.id===c.id);if(i<0)clientes.push(c);else clientes[i]=c});cacheSave();if(sb){for(let i=0;i<list.length;i+=200){const{error}=await sb.from('clientes').upsert(list.slice(i,i+200).map(c=>({id:c.id,data:c,updated_at:new Date().toISOString()})));if(error)throw error}}},
-  async delCliente(id){clientes=clientes.filter(c=>c.id!==id);cacheSave();if(sb){const{error}=await sb.from('clientes').delete().eq('id',id);if(error)throw error}},
+  // saveCliente, saveProspect, saveRota e saveDia devolvem true (o banco confirmou) ou false (guardado no celular, vai sozinho depois)
+  async saveCliente(c){const i=clientes.findIndex(x=>x.id===c.id);if(i<0)clientes.push(c);else clientes[i]=c;cacheSave();return guarda('clientes',c.id,c)},
+  async saveMany(list){list.forEach(c=>{const i=clientes.findIndex(x=>x.id===c.id);if(i<0)clientes.push(c);else clientes[i]=c});cacheSave();if(sb){for(let i=0;i<list.length;i+=200){const{error}=await sb.from('clientes').upsert(list.slice(i,i+200).map(c=>({id:c.id,data:c,updated_at:new Date().toISOString()})));if(error)throw error}list.forEach(c=>{const k=chv('clientes',c.id);delete fila[k];poeFila(k);poeBase(k,c)})}else if(comBanco)throw new Error('sem conexão')},
+  async delCliente(id){if(!sb&&comBanco)throw new Error('sem conexão');if(sb){const{error}=await sb.from('clientes').delete().eq('id',id);if(error)throw error}clientes=clientes.filter(c=>c.id!==id);const k=chv('clientes',id);delete fila[k];poeFila(k);cacheSave()},
   async saveCfg(){cacheSave();if(sb){const{error}=await sb.from('config').upsert({id:'geral',data:cfg});if(error)throw error}},
-  async saveProspect(p){const i=prospects.findIndex(x=>x.id===p.id);if(i<0)prospects.push(p);else prospects[i]=p;cacheSave();if(sb){const{error}=await sb.from('prospects').upsert({id:p.id,data:p});if(error)throw error}},
-  async saveRota(dt){cacheSave();if(sb){const{error}=await sb.from('dias').upsert({id:'rota-'+dt,data:rotas[dt]||{}});if(error)throw error}},
-  async saveDia(){if(!passado()&&!modoNoite&&isHojeSel()&&ordem.length)dia.plano=planoIds();cacheSave();if(passado())recentes[dataReg]=dia;if(sb){const{error}=await sb.from('dias').upsert({id:dataReg,data:dia});if(error)throw error}},
-  async loadRecentes(){if(!sb)return;const o=new Date();o.setDate(o.getDate()-14);const ini=o.getFullYear()+'-'+pad(o.getMonth()+1)+'-'+pad(o.getDate());const{data,error}=await sb.from('dias').select('id,data').gte('id',ini).lt('id',hoje());if(error)throw error;recentes={};(data||[]).forEach(x=>{if(x.data&&x.data.res&&Object.keys(x.data.res).length)recentes[x.id]=x.data})},
-  async loadDia(){let d={};if(sb){const{data,error}=await sb.from('dias').select('data').eq('id',dataReg).maybeSingle();if(error)throw error;d=data?data.data:{}}else if(!passado()){try{d=(JSON.parse(localStorage.getItem(LS)||'{}').dias||{})[hoje()]||{}}catch(e){}}dia={kmIni:null,kmFim:null,gpsKm:0,res:{},...d}}
+  async saveProspect(p){const i=prospects.findIndex(x=>x.id===p.id);if(i<0)prospects.push(p);else prospects[i]=p;cacheSave();return guarda('prospects',p.id,p)},
+  async saveRota(dt){cacheSave();return guarda('dias','rota-'+dt,rotas[dt]||{})},
+  async saveDia(){if(!passado()&&!modoNoite&&isHojeSel()&&ordem.length)dia.plano=planoIds();cacheSave();if(passado())recentes[dataReg]=dia;return guarda('dias',dataReg,dia)},
+  async loadRecentes(){if(!sb)return;const o=new Date();o.setDate(o.getDate()-14);const ini=o.getFullYear()+'-'+pad(o.getMonth()+1)+'-'+pad(o.getDate());const{data,error}=await sb.from('dias').select('id,data').gte('id',ini).lt('id',hoje());if(error)throw error;await exigeSessao();const n={};(data||[]).forEach(x=>{if(x.id===dataReg){n[x.id]=dia;return}const d=recebe('dias',x.id,x.data);if(d.res&&Object.keys(d.res).length)n[x.id]=d});Object.keys(fila).forEach(k=>{const i=k.slice(5);if(k.startsWith('dias|')&&isoDia(i)&&i>=ini&&i<hoje()&&!n[i])n[i]=copia(fila[k].d)});recentes=n},
+  async loadDia(){const iso=dataReg;
+    if(!comBanco){let d={};if(!passado()){try{d=(JSON.parse(localStorage.getItem(LS)||'{}').dias||{})[hoje()]||{}}catch(e){}}dia={...diaVazio(),...d};return}
+    dia={...diaVazio(),...(diaGuardado(iso)||{})}; // sem internet, nunca fica na tela o dia que estava aberto antes
+    if(!sb)throw new Error('sem conexão');
+    const{data,error}=await sb.from('dias').select('data').eq('id',iso).maybeSingle();if(error)throw error;await exigeSessao();
+    if(iso===dataReg)dia={...diaVazio(),...recebe('dias',iso,data?data.data:null)}}
 };
 const falha=e=>toast('Não foi possível salvar agora. Confira a internet e tente de novo.'+(e&&e.message?' ('+e.message+')':''));
 
@@ -181,9 +301,10 @@ async function setData(iso){
   if(iso!==hoje()&&watchId!=null)stopGps();
   dataReg=iso;editRota=false;modoNoite=false;avisados=new Set();
   diaSem=passado()?dowISO(iso):diaAbre();
-  try{await store.loadDia()}catch(e){falha(e)}
+  let leu=true;try{await store.loadDia()}catch(e){leu=false}
   render();window.scrollTo(0,0);
-  if(passado())toast('Agora você está preenchendo a '+rotuloData()+'.',5000);
+  if(!leu)toast('Sem internet: mostrando a última cópia deste dia. O que você marcar fica guardado e vai depois.',7000);
+  else if(passado())toast('Agora você está preenchendo a '+rotuloData()+'.',5000);
 }
 function render(){
   if(arr){arrRender=true;return}
@@ -809,7 +930,7 @@ function fechaExpediente(){
 async function fechaDiasAnteriores(){
   if(!sb)return;
   for(const iso of Object.keys(recentes)){const d=recentes[iso];if(d.fechado||!reais(d)||!Array.isArray(d.plano))continue;
-    marcaNaoVis(d,d.plano);try{await sb.from('dias').upsert({id:iso,data:d})}catch(e){}}
+    marcaNaoVis(d,d.plano);await guarda('dias',iso,d)}
 }
 function fimExp(){const n=new Date();return !passado()&&(n.getHours()*60+n.getMinutes()>=FIM_EXP||!!dia.fim)}
 function renderKm(){
@@ -937,12 +1058,14 @@ async function registrar(r,valor){
   if($('aSave').checked&&pos){c.lat=+pos.lat.toFixed(6);c.lng=+pos.lng.toFixed(6);c.aprox=false;mudouCli=true}
   $('dArr').close();render();
   const resumo=r==='venda'?'Venda de <b>'+brl(valor)+'</b>'+(its.length?' · '+its.map(i=>i.q+'× '+esc(i.n)).join(', '):'')+' · '+(nfR==='1'?'foi para Notas':'sem nota')+'. ':'';
-  try{if(mudouCli)await store.saveCliente(c);await store.saveDia();
-    if(r==='venda'&&sb){await sb.from('crm_pedidos').update({nf_status:nfR==='1'?'pendente':'dispensada'}).eq('visita_id',dataReg+':'+c.id).in('nf_status',['pendente','dispensada'])}
+  let foi=true;
+  try{if(r==='venda'&&comBanco){nfFila[dataReg+':'+c.id]=nfR==='1'?'pendente':'dispensada';poeNf()}
+    if(mudouCli)store.saveCliente(c);foi=await store.saveDia();
     if(r==='venda'){setTimeout(carregarNotas,800);if(pg.it)setTimeout(()=>atualizaProdutos().then(()=>avisaEstoque(pg.it.map(i=>i.p))),800)}}catch(e){falha(e)}
   if(r==='venda')abrirImp(c.id);
   const nx=proxima();
-  toast(resumo+(nx?`Registrado. Próxima parada: <b>${esc(nx.nome)}</b> <a class="btn pri" style="margin-left:8px" href="${wazeUrl(nx)}" target="_blank" rel="noopener">Ir</a>`:'Registrado. Todas as paradas '+(passado()?'desse dia':'de hoje')+' foram visitadas.'),9000);
+  const reg=foi?'Registrado.':'<b>Sem sinal: ficou guardado no celular</b> e vai sozinho quando a internet voltar.';
+  toast(resumo+(nx?`${reg} Próxima parada: <b>${esc(nx.nome)}</b> <a class="btn pri" style="margin-left:8px" href="${wazeUrl(nx)}" target="_blank" rel="noopener">Ir</a>`:reg+' Todas as paradas '+(passado()?'desse dia':'de hoje')+' foram visitadas.'),9000);
 }
 document.querySelector('#dArr .res').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;if(b.dataset.r==='venda'){$('aVenda').hidden=false;$('aValor').focus();return}registrar(b.dataset.r)});
 $('aOk').onclick=()=>registrar('venda',+$('aValor').value||0);
@@ -1156,7 +1279,7 @@ $('fCli').addEventListener('submit',e=>{e.preventDefault();
   if(loc){c.lat=loc.lat;c.lng=loc.lng;c.aprox=false}else if(!hasLoc(old)||old.aprox){const ap=window.AGUIAR_APROX?window.AGUIAR_APROX({nome:c.nome,bairro:c.bairro,cidade:c.cidade||'Aracaju'}):null;if(ap&&ap.lat!=null){c.lat=ap.lat;c.lng=ap.lng;c.aprox=true;if(!c.dias.length&&ap.dia)c.dias=[ap.dia]}else if(!old.id){c.lat=null;c.lng=null;c.aprox=false}}
   {const r=regiaoDe({...c,regiao:null});if(r){c.regiao=r.id;c.dias=r.tipo==='semana'?[+r.dia]:[]}else delete c.regiao}
   if(c.noite)c.dias=[];else delete c.noite;
-  if(!c.nome)return;$('dlg').close();store.saveCliente(c).then(()=>{toast('Cliente salvo.');render()}).catch(falha)});
+  if(!c.nome)return;$('dlg').close();store.saveCliente(c).then(ok=>{toast(ok?'Cliente salvo.':'Sem sinal: o cliente ficou guardado no celular e vai sozinho quando a internet voltar.');render()}).catch(falha)});
 $('bNovo').onclick=()=>abrir(null);
 $('busca').addEventListener('input',renderLista);
 $('filtros').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;renderLista()}});
@@ -1434,18 +1557,23 @@ const sp=$('splash');setTimeout(()=>sp.classList.add('off'),1500);sp.addEventLis
 async function entrar(){
   $('v-login').hidden=true;$('app').hidden=false;$('status').textContent='Carregando…';
   cacheLoad();fillCfg();render();
-  try{await store.load();$('status').textContent=sb?'Sincronizado':'Prévia: dados só neste aparelho'}catch(e){$('status').textContent='Sem internet: mostrando a última cópia'}
+  try{await store.load();$('status').textContent=comBanco?'Sincronizado':'Prévia: dados só neste aparelho'}catch(e){$('status').textContent='Sem internet: mostrando a última cópia'}
+  if(nFila())envia();
   if(!passado()&&new Date().getHours()>=16&&nNoite(hoje())){modoNoite=true;diaSem=new Date().getDay()}
   else if(new Date().getDay()===6&&!passado()&&(Object.keys(dia.res||{}).length||rotas[hoje()]))diaSem=6; // sábado com visita marcada ou rota montada
   carregarNotas();carregarUltVis();carregarGiro();carregarAbertos();carregarMetas(true);
   try{await store.loadRecentes();await fechaDiasAnteriores()}catch(e){}
   fillCfg();render();fechaExpediente();avisoEstoqueDia();
 }
+// Já entrou neste celular antes? Sem internet o login não se renova, mas o app abre com a cópia guardada
+const jaEntrou=()=>{try{return Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k))}catch(e){return false}};
 async function iniciar(){
-  if(!sb){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
+  if(!comBanco){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
+  if(!sb){$('who').textContent='Sem internet · versão 48';if(jaEntrou())return entrar();$('v-login').hidden=false;$('lMsg').textContent='Sem internet. Feche e abra o app quando o sinal voltar.';return}
   if(CONF.google)$('bGoogle').hidden=false;
-  const{data}=await sb.auth.getSession();
-  if(data.session){$('who').textContent='Conectado como '+data.session.user.email+' · versão 47';await entrar();if(!clientes.length)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  let ses=null;const tinha=jaEntrou();
+  try{const r=await Promise.race([sb.auth.getSession(),...(tinha?[new Promise(ok=>setTimeout(()=>ok(null),5000))]:[])]);ses=r&&r.data&&r.data.session}catch(e){}
+  if(ses||(tinha&&jaEntrou())){$('who').textContent=(ses?'Conectado como '+ses.user.email:'Sem internet')+' · versão 48';await entrar();if(!clientes.length&&carregou)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
@@ -1456,7 +1584,7 @@ $('fLogin').addEventListener('submit',async e=>{e.preventDefault();const em=$('l
   if(criando){if(pw.length<6){$('lMsg').textContent='A senha precisa ter pelo menos 6 caracteres.';return}$('lMsg').textContent='Criando…';const{data,error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:volta}});if(error){$('lMsg').textContent=/registered|exists/i.test(error.message)?'Esse e-mail já tem senha. Use "Já tenho senha: entrar" ou "Esqueci a senha".':'Não foi possível criar: '+error.message;return}if(data.session)return location.reload();$('lMsg').textContent='Pronto! Enviamos um e-mail de confirmação para '+em+'. Abra, toque no link e depois entre aqui com sua senha.';return}
   $('lMsg').textContent='Entrando…';const{error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error){$('lMsg').textContent=/confirm/i.test(error.message)?'Confirme seu e-mail primeiro (veja a caixa de entrada do Gmail).':'E-mail ou senha incorretos.';return}location.reload()});
 $('bGoogle').onclick=()=>sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});
-$('bSair').onclick=async()=>{if(sb)await sb.auth.signOut();try{localStorage.removeItem(LS)}catch(e){}location.reload()};
+$('bSair').onclick=async()=>{if(nFila()&&!(await envia())&&!confirm('Ainda falta enviar visitas deste celular. Elas ficam guardadas aqui e só vão para o CRM quando você entrar de novo. Sair mesmo assim?'))return;if(sb)await sb.auth.signOut();try{localStorage.removeItem(LS);localStorage.removeItem(LB)}catch(e){}location.reload()};
 // Waze: abre direto o aplicativo instalado (Android: intent do Chrome; iPhone: waze://), com o site como reserva
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="https://waze.com/ul"]');if(!a)return;const ua=navigator.userAgent,qs=a.href.split('?')[1]||'';
   if(/Android/i.test(ua)){e.preventDefault();location.href='intent://?'+qs+'#Intent;scheme=waze;package=com.waze;S.browser_fallback_url='+encodeURIComponent(a.href)+';end'}
