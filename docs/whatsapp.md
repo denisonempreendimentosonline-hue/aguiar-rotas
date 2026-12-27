@@ -6,7 +6,7 @@ Montado em 19/12/2026 com a **API oficial da Meta** (escolha do Denison: a mais 
 ## Custo zero (decisão do Denison, 19/12)
 - Uso principal: **receptivo** (o cliente chama, a Aguiar responde). Responder em até 24 h é grátis até 1.000 respostas por mês.
 - **Trava no servidor:** o CRM para de responder em 990 no mês (folga antes da 1.001ª, que seria paga). Volta no dia 1º.
-- **Mensagens pagas (modelos) vêm desligadas.** Para chamar um cliente que não escreveu nas últimas 24 h, o CRM mostra **"Convidar pelo meu WhatsApp"**: abre o WhatsApp pessoal de quem está usando, com um convite pronto e o link do número da Aguiar. O cliente chama, e a conversa segue grátis pelo CRM.
+- **Mensagens pagas (modelos)** são o jeito de chamar um cliente que não escreveu nas últimas 24 h. Estão ligadas, com limite de 30 por mês. Desde o CRM 53 não existe mais o convite pelo WhatsApp pessoal: tudo sai pelo número da Aguiar.
 - Se um dia quiser mandar aviso de entrega ou cobrança fora das 24 h: Atendimento, engrenagem, aba "Custo", marcar **"Permitir mensagens pagas"** e pôr um limite por mês (R$ 0,035 o aviso, R$ 0,32 a promoção). O servidor confere o limite. Fica em `config` id `whatsapp` → `pagos {ligado, limite}`.
 - O contador "Custo deste mês" mostra respostas usadas (de 1.000) e mensagens pagas.
 
@@ -85,7 +85,7 @@ Regra do negócio que continua valendo: **pedido é pelo site**. A resposta pron
 - No artifact do claude.ai a aba só mostra as conversas; responder e salvar o token exige o app próprio (o token passaria pelo chat).
 
 ## Ideias para depois
-- Botão "Conversar" na ficha do cliente e nas Cobranças abrindo o Atendimento em vez do wa.me.
+- (Feito no CRM 53) WhatsApp da ficha e das Cobranças abre o Atendimento em vez do wa.me.
 - Aviso automático de entrega no dia da rota (modelo `aguiar_entrega`) e lembrete de vencimento (`aguiar_cobranca`).
 - Mensagem automática fora do horário ("Respondemos de seg a sex, 8h às 18h").
 - Aviso no celular quando chega mensagem (notificação do PWA).

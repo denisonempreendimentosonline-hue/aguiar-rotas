@@ -205,3 +205,13 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Se qualquer leitura falhar ou não houver sessão (`exigeSessao()`: sem sessão o banco responde vazio, sem erro), fica a cópia do celular, nunca um dia vazio.
 - O app abre sem internet: a biblioteca do banco (supabase-js 2.45.4) fica em `rota/supabase.js`, no cache do `sw.js`. Com sinal fraco, depois de 5 s abre com a cópia guardada.
 - **Ainda precisam de internet:** receber conta em aberto, saídas, depósitos, abastecimento, folga, pedido ao fornecedor e PDF da nota. Eles avisam que não gravou.
+
+## Mudar cliente de dia, adiantar rota e WhatsApp da Aguiar (Rota 49, 27/12)
+- Pedido do Denison: dava para trazer um cliente para hoje, mas não para mandar o de hoje para terça, quarta ou quinta, nem para adiantar a rota inteira de outro dia.
+- **Outro dia** (`data-passa`, na parada, e `data-passa-cli`, na aba Clientes): escolhe um dos próximos 9 dias de trabalho ou outra data (`#dPassa`). **Vale só daquela vez**; o dia normal do cliente continua vindo do bairro.
+- **Adiantar a rota de outro dia** (`data-adi-abrir`, embaixo de "Incluir um cliente"): escolhe o dia, já vem todo mundo marcado, desmarca quem fica (`#dAdi`). Eles entram depois das paradas que já estavam.
+- As duas usam `passar(ids, de, para, fim)`: tira de um dia (`fora`) e põe no outro (`extra`, ou `prosp` para prospecção). `veio = {id: data de origem}` serve para a etiqueta "era de…" e para trazer de volta. Tem **Desfazer** na hora e **Trazer de volta** depois, no dia de onde saíram.
+- Trocar a região do dia ou "Voltar à original" usa `limpaDia()`: quem foi passado de um dia para outro não some. Não voltar a zerar `extra` e `fora` direto.
+- Pedido do site já pago de cliente **cadastrado** muda de dia junto (`entrega_prevista`). Pedido sem cliente ligado continua no dia dele: usar Remarcar. Funciona sem internet, menos essa parte do pedido, que avisa.
+- Não aparece na rota da noite nem ao preencher dia que já passou.
+- **WhatsApp do cliente** (`urlZap`, `zapA`, `abreZap`): paradas, entregas, remarcar, novos negócios, pedido e nota abrem a conversa no Atendimento do CRM, pelo número da Aguiar. **Não voltar a usar `wa.me` para cliente.** Continuam no aparelho, por não serem atendimento: fornecedor, lista de estoque e resumo do dia.

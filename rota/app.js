@@ -327,11 +327,11 @@ function render(){
   const nx=proxima();
   $('stops').innerHTML=ordem.length?ordem.map((c,i)=>{
     const r=dia.res[c.id],tel=String(c.tel||'').replace(/\D/g,'').replace(/^0/,''),isNx=nx&&c.id===nx.id;
-    if(c._p)return `<li data-sid="${r?'':esc(c.id)}" class="stop prosp${r?' done':isNx?' next':''}">${numPar(c,i,r)}<div><div class="pbadge">Prospecção · ainda não é cliente</div><div class="nm">${esc(c.nome)} <span class="tag g">${esc(c.tipo||'Comércio')}</span>${isNx?' <span class="tag g">próxima</span>':''}</div><div class="sub">${esc([c.end,c.bairro,c.cidade&&c.cidade!=='Aracaju'?c.cidade:''].filter(Boolean).join(' · '))}${horaTx(c)?'<br>'+horaTx(c):''}</div><div>${r?`<span class="tag ok">${esc(PST[r.s]||'Visitado')} · ${esc(r.h)}</span>`:''}</div>${editRota&&!r?`<div class="acts"><button class="btn" data-up="${esc(c.id)}">▲ Subir</button><button class="btn" data-down="${esc(c.id)}">▼ Descer</button><button class="btn" data-fora="${esc(c.id)}">Tirar desta rota</button></div>`:''}<div class="acts"${editRota?' hidden':''}>${r?`${r.r==='venda'?`<button class="btn" data-imp="${esc(c.id)}">Imprimir pedido</button>`:''}<button class="btn" data-undo="${esc(c.id)}">Desfazer</button>`:`<button class="btn${isNx?' pri':''}" data-pv="${esc(c.id)}">Cheguei</button>`}<a class="btn dark" href="${wazeUrl(c)}" target="_blank" rel="noopener">Waze</a><a class="btn" href="${gmapsUrl(c)}" target="_blank" rel="noopener">Maps</a>${tel?`<a class="btn" href="https://wa.me/${tel.length<=11?'55'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div></div></li>`;
+    if(c._p)return `<li data-sid="${r?'':esc(c.id)}" class="stop prosp${r?' done':isNx?' next':''}">${numPar(c,i,r)}<div><div class="pbadge">Prospecção · ainda não é cliente</div><div class="nm">${esc(c.nome)} <span class="tag g">${esc(c.tipo||'Comércio')}</span>${isNx?' <span class="tag g">próxima</span>':''}</div><div class="sub">${esc([c.end,c.bairro,c.cidade&&c.cidade!=='Aracaju'?c.cidade:''].filter(Boolean).join(' · '))}${horaTx(c)?'<br>'+horaTx(c):''}</div><div>${r?`<span class="tag ok">${esc(PST[r.s]||'Visitado')} · ${esc(r.h)}</span>`:''}${veioDe(c.id)?`<span class="tag g">era de ${esc(diaCurto(veioDe(c.id)))}</span>`:''}</div>${editRota&&!r?`<div class="acts"><button class="btn" data-up="${esc(c.id)}">▲ Subir</button><button class="btn" data-down="${esc(c.id)}">▼ Descer</button><button class="btn" data-fora="${esc(c.id)}">Tirar desta rota</button></div>`:''}<div class="acts"${editRota?' hidden':''}>${r?`${r.r==='venda'?`<button class="btn" data-imp="${esc(c.id)}">Imprimir pedido</button>`:''}<button class="btn" data-undo="${esc(c.id)}">Desfazer</button>`:`<button class="btn${isNx?' pri':''}" data-pv="${esc(c.id)}">Cheguei</button>`}<a class="btn dark" href="${wazeUrl(c)}" target="_blank" rel="noopener">Waze</a><a class="btn" href="${gmapsUrl(c)}" target="_blank" rel="noopener">Maps</a>${tel?`<a class="btn" ${zapA(tel,c.nome)}>WhatsApp</a>`:''}${!r&&!modoNoite&&!passado()?`<button class="btn" data-passa="${esc(c.id)}">Outro dia</button>`:''}</div></div></li>`;
     const dsc=diasDesde(c.ultVenda);
-    const ep=entPend(c.id),dv=devido(c.id);const tags=(dv>0?`<span class="tag" style="border-color:var(--gold);color:var(--gold)">em aberto ${brl(dv)}</span>`:'')+(ep?`<span class="tag" style="border-color:var(--blue);color:var(--blue)">levar pedido ${ep.numero} do site (já pago)</span>`:'')+(c.aprox?'<span class="tag">local aproximado</span>':'')+(dsc!=null&&dsc>=60?`<span class="tag g">${dsc} dias sem comprar</span>`:'');
+    const ep=entPend(c.id),dv=devido(c.id);const tags=(dv>0?`<span class="tag" style="border-color:var(--gold);color:var(--gold)">em aberto ${brl(dv)}</span>`:'')+(ep?`<span class="tag" style="border-color:var(--blue);color:var(--blue)">levar pedido ${ep.numero} do site (já pago)</span>`:'')+(veioDe(c.id)?`<span class="tag g">era de ${esc(diaCurto(veioDe(c.id)))}</span>`:'')+(c.aprox?'<span class="tag">local aproximado</span>':'')+(dsc!=null&&dsc>=60?`<span class="tag g">${dsc} dias sem comprar</span>`:'');
     const res=r?`<span class="tag ${r.r==='venda'?'ok':'no'}">${esc(RES[r.r])}${r.v?' · '+brl(r.v):''}${r.f?' · '+esc(FNOME[r.f]||r.f):''} · ${esc(r.h)}</span>`:'';
-    return `<li data-sid="${r?'':esc(c.id)}" class="stop${r?' done'+(r.r==='venda'?'':' miss'):isNx?' next':''}">${numPar(c,i,r)}<div><div class="nm">${esc(c.nome)}${isNx?' <span class="tag g">próxima</span>':''}</div><div class="sub">${esc([c.end,c.bairro,c.cidade&&c.cidade!=='Aracaju'?c.cidade:''].filter(Boolean).join(' · '))}${c.obs?'<br>'+esc(c.obs):''}</div><div>${res}${tags}</div>${editRota&&!r?`<div class="acts"><button class="btn" data-up="${esc(c.id)}" aria-label="Subir">▲ Subir</button><button class="btn" data-down="${esc(c.id)}" aria-label="Descer">▼ Descer</button><button class="btn" data-fora="${esc(c.id)}">Tirar desta rota</button></div>`:''}<div class="acts"${editRota?' hidden':''}>${r?`${r.r==='venda'?`<button class="btn" data-imp="${esc(c.id)}">Imprimir pedido</button>`:''}<button class="btn" data-undo="${esc(c.id)}">Desfazer</button>`:`<button class="btn${isNx?' pri':''}" data-arr="${esc(c.id)}">Cheguei</button>`}<a class="btn dark" href="${wazeUrl(c)}" target="_blank" rel="noopener">Waze</a><a class="btn" href="${gmapsUrl(c)}" target="_blank" rel="noopener">Maps</a>${tel?`<a class="btn" href="https://wa.me/${tel.length<=11?'55'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="btn" data-ed="${esc(c.id)}">Editar</button></div></div></li>`}).join(''):livre(dataSel())&&!passado()?`<li class="empty">Dia livre, sem visitas (${esc(livre(dataSel()))}).</li>`:`<li class="empty">Nenhum cliente ativo marcado para ${DN[diaSem].toLowerCase()}. Marque os dias de visita na ficha de cada cliente.</li>`;
+    return `<li data-sid="${r?'':esc(c.id)}" class="stop${r?' done'+(r.r==='venda'?'':' miss'):isNx?' next':''}">${numPar(c,i,r)}<div><div class="nm">${esc(c.nome)}${isNx?' <span class="tag g">próxima</span>':''}</div><div class="sub">${esc([c.end,c.bairro,c.cidade&&c.cidade!=='Aracaju'?c.cidade:''].filter(Boolean).join(' · '))}${c.obs?'<br>'+esc(c.obs):''}</div><div>${res}${tags}</div>${editRota&&!r?`<div class="acts"><button class="btn" data-up="${esc(c.id)}" aria-label="Subir">▲ Subir</button><button class="btn" data-down="${esc(c.id)}" aria-label="Descer">▼ Descer</button><button class="btn" data-fora="${esc(c.id)}">Tirar desta rota</button></div>`:''}<div class="acts"${editRota?' hidden':''}>${r?`${r.r==='venda'?`<button class="btn" data-imp="${esc(c.id)}">Imprimir pedido</button>`:''}<button class="btn" data-undo="${esc(c.id)}">Desfazer</button>`:`<button class="btn${isNx?' pri':''}" data-arr="${esc(c.id)}">Cheguei</button>`}<a class="btn dark" href="${wazeUrl(c)}" target="_blank" rel="noopener">Waze</a><a class="btn" href="${gmapsUrl(c)}" target="_blank" rel="noopener">Maps</a>${tel?`<a class="btn" ${zapA(tel,c.nome)}>WhatsApp</a>`:''}${!r&&!modoNoite&&!passado()?`<button class="btn" data-passa="${esc(c.id)}">Outro dia</button>`:''}<button class="btn" data-ed="${esc(c.id)}">Editar</button></div></div></li>`}).join(''):livre(dataSel())&&!passado()?`<li class="empty">Dia livre, sem visitas (${esc(livre(dataSel()))}).</li>`:`<li class="empty">Nenhum cliente ativo marcado para ${DN[diaSem].toLowerCase()}. Marque os dias de visita na ficha de cada cliente.</li>`;
   const pts=ordem.filter(c=>hasLoc(c)&&!dia.res[c.id]),f=p=>p===cfg||p===pos?p.lat+','+p.lng:dest(p);let gm='';
   if(pts.length){const o=pos&&isHojeSel()?pos:start;const all=o?[o,...pts]:pts.slice();if(start&&cfg.volta)all.push(start);let parts=[],i=0;while(i<all.length-1){const ch=all.slice(i,i+10);parts.push(ch);i+=ch.length-1}
     gm=parts.map((p,k)=>{const a=p[0],d=p[p.length-1],wp=p.slice(1,-1).map(f).join('%7C');return `<a class="btn pri" href="https://www.google.com/maps/dir/?api=1&origin=${f(a)}&destination=${f(d)}${wp?'&waypoints='+wp:''}&travelmode=driving" target="_blank" rel="noopener">${parts.length>1?'Trecho '+(k+1)+' no Google Maps':'Rota inteira no Google Maps'}</a>`}).join('')}
@@ -345,6 +345,11 @@ let siteEnt=[],siteKey='',siteAt=0,siteLoad=false,remPed=null;
 const DNX=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
 const isoAdd=(iso,n)=>{const[y,m,d]=iso.split('-').map(Number);const o=new Date(y,m-1,d+n);return o.getFullYear()+'-'+pad(o.getMonth()+1)+'-'+pad(o.getDate())};
 const dm=iso=>iso?iso.split('-').reverse().slice(0,2).join('/'):'';
+// WhatsApp do cliente: sempre a conversa no Atendimento do CRM (número da Aguiar), nunca o WhatsApp de quem está com o celular (versão 49, decisão do Denison).
+// Os dados vão depois do # para não saírem do aparelho. o: x=texto pronto, m=aviso da Meta fora das 24 h, v=dados do aviso, p=pedido, nota=1 manda o PDF
+const urlZap=(t,n,o)=>'../crm/#zap='+encodeURIComponent(JSON.stringify({t:telZap(t),n:n||'',...o})).replace(/'/g,'%27');
+const zapA=(t,n,o)=>`href="${urlZap(t,n,o)}" target="aguiar-crm"`;
+const abreZap=(t,n,o)=>window.open(urlZap(t,n,o),'aguiar-crm');
 const telZap=t=>{t=String(t||'').replace(/\D/g,'').replace(/^0/,'');return t?(t.length<=11?'55'+t:t):''};
 async function carregarEntregas(force){
   if(!sb||siteLoad)return;const d=dataSel(),k=d+'|'+hoje();
@@ -416,7 +421,7 @@ function renderSite(){
     <div style="font-weight:700;margin-top:6px">${esc(nome||'Cliente')}</div><div class="sub">${esc(end)}</div>
     <div class="it">${(x.crm_pedido_itens||[]).map(i=>`${+i.qtd}× ${esc(i.descricao)}`).join(' · ')} · <b>${brl(x.total)}</b></div>
     ${atr?`<div><span class="tag no">atrasada · era para ${dm(x.entrega_prevista)}</span></div>`:x.entrega_original?`<div><span class="tag g">remarcada · era ${dm(x.entrega_original)}</span></div>`:''}
-    <div class="acts">${ok?`<button class="btn" data-se-volta="${x.id}">Desfazer</button>`:`<button class="btn pri" data-se-ok="${x.id}">Entregue</button><button class="btn" data-se-rem="${x.id}">Remarcar</button>`}${tel?`<a class="btn" href="https://wa.me/${tel}" target="_blank" rel="noopener">WhatsApp</a>`:''}${!cli&&c.end?`<a class="btn dark" href="https://waze.com/ul?q=${encodeURIComponent([c.end,c.bairro,'Aracaju'].filter(Boolean).join(', '))}" target="_blank" rel="noopener">Waze</a>`:''}</div></div>`}).join('');
+    <div class="acts">${ok?`<button class="btn" data-se-volta="${x.id}">Desfazer</button>`:`<button class="btn pri" data-se-ok="${x.id}">Entregue</button><button class="btn" data-se-rem="${x.id}">Remarcar</button>`}${tel?`<a class="btn" ${zapA(tel,nome)}>WhatsApp</a>`:''}${!cli&&c.end?`<a class="btn dark" href="https://waze.com/ul?q=${encodeURIComponent([c.end,c.bairro,'Aracaju'].filter(Boolean).join(', '))}" target="_blank" rel="noopener">Waze</a>`:''}</div></div>`}).join('');
   box.innerHTML=h;
 }
 async function setEntrega(id,campos,msg){
@@ -439,7 +444,8 @@ $('remOk').addEventListener('click',async()=>{
   const d=$('remData').value,x=remPed;if(!x)return;
   if(!d||d<hoje()){toast('Escolha o novo dia da entrega.');return}
   $('dRem').close();
-  if($('remAvisa').checked){const t=telZap((x.contato||{}).tel);if(t)window.open('https://wa.me/'+t+'?text='+encodeURIComponent(`Olá! Aqui é da Aguiar. A entrega do seu pedido nº ${x.numero} ficou para ${DNX[dowISO(d)]}, ${dm(d)}. Qualquer coisa, é só chamar.`),'_blank')}
+  if($('remAvisa').checked){const cl=clientes.find(k=>k.id===x.cliente_id),t=telZap((x.contato||{}).tel||(cl&&cl.tel)),n=(cl&&cl.nome)||(x.contato||{}).nome||'',qd=DNL[dowISO(d)]+', '+dm(d);
+    if(t)abreZap(t,n,{x:`Olá! Aqui é da Aguiar. A entrega do seu pedido nº ${x.numero} ficou para ${qd}. Qualquer coisa, é só chamar.`,m:'aguiar_entrega_remarcada',v:[n,'@pedido',qd],p:x.id})}
   await setEntrega(x.id,{entrega_prevista:d},'Entrega remarcada para '+DNX[dowISO(d)]+', '+dm(d)+'.');
 });
 
@@ -513,20 +519,20 @@ const pendIds=()=>ordem.filter(c=>!(dia.res[c.id]&&isHojeSel())).map(c=>c.id);
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='bReg'){trocaReg=!trocaReg;render();return}
-  if(t.dataset.reg){const id=t.dataset.reg,r=regioes().find(x=>x.id===id),rD=regDoDia(diaSem);trocaReg=false;mudaRota(cu=>{delete cu.ordem;cu.fora=[];cu.extra=[];if(rD&&rD.id===id)delete cu.regiao;else cu.regiao=id});if(r)toast('Rota de '+DN[diaSem].toLowerCase()+' trocada para <b>'+esc(r.nome)+'</b>.');return}
-  if(t.id==='bRegVolta'){mudaRota(cu=>{delete cu.regiao;delete cu.ordem;cu.fora=[];cu.extra=[]});return}
+  if(t.dataset.reg){const id=t.dataset.reg,r=regioes().find(x=>x.id===id),rD=regDoDia(diaSem);trocaReg=false;mudaRota(cu=>{delete cu.ordem;limpaDia(cu);if(rD&&rD.id===id)delete cu.regiao;else cu.regiao=id});if(r)toast('Rota de '+DN[diaSem].toLowerCase()+' trocada para <b>'+esc(r.nome)+'</b>.');return}
+  if(t.id==='bRegVolta'){mudaRota(cu=>{delete cu.regiao;delete cu.ordem;limpaDia(cu)});return}
   if(t.id==='bTrab'){setFolga(dataSel(),false);toast('Certo: os clientes deste dia voltaram para a rota, e a meta voltou ao normal.');return}
   if(t.id==='bFolga'){const d=dataSel();
     if(isHojeSel()&&Object.keys(dia.res||{}).length){toast('Este dia já tem visita marcada, então conta como dia trabalhado.',5000);return}
     if(confirm(`Marcar ${DNL[dowISO(d)]}, ${dm(d)}, como folga? Vale só para este dia. Os clientes ficam para a próxima passagem e a meta passa para o próximo dia de trabalho.`)){setFolga(d,'Folga').then(()=>scrollTo({top:0,behavior:'smooth'}));toast('Folga marcada, só neste dia.')}return}
   if(t.id==='bEdit'){editRota=true;render();return}
   if(t.id==='bFim'){editRota=false;render();toast('Rota salva.');return}
-  if(t.id==='bReset'){mudaRota(cu=>{delete cu.ordem;cu.fora=[];cu.extra=[]});return}
+  if(t.id==='bReset'){mudaRota(cu=>{delete cu.ordem;limpaDia(cu)});return}
   if(t.id==='bOtim'){mudaRota(cu=>{delete cu.ordem});return}
   if(t.id==='bAdd'){const v=$('addCli').value.trim().toLowerCase();if(!v)return;const c=clientes.find(c=>(c.nome+(c.cod?' · '+c.cod:'')).toLowerCase()===v)||clientes.find(c=>c.nome.toLowerCase().includes(v.split(' · ')[0]));if(!c){toast('Cliente não encontrado.');return}
     mudaRota(cu=>{cu.extra=[...new Set([...(cu.extra||[]),c.id])];cu.fora=(cu.fora||[]).filter(x=>x!==c.id);cu.ordem=[...pendIds().filter(x=>x!==c.id),c.id]});toast(esc(c.nome)+' entrou no fim da rota.');return}
-  if(t.dataset.volta){const id=t.dataset.volta;mudaRota(cu=>{cu.fora=(cu.fora||[]).filter(x=>x!==id);if(cu.ordem)cu.ordem=[...cu.ordem,id]});return}
-  if(t.dataset.fora){const id=t.dataset.fora;mudaRota(cu=>{cu.prosp=(cu.prosp||[]).filter(x=>x!==id);cu.fora=[...new Set([...(cu.fora||[]),id])];cu.extra=(cu.extra||[]).filter(x=>x!==id);cu.ordem=pendIds().filter(x=>x!==id)});return}
+  if(t.dataset.volta){const id=t.dataset.volta,onde=foiPara(id,dataSel());if(onde&&!modoNoite){passar([id],onde,dataSel());return}mudaRota(cu=>{cu.fora=(cu.fora||[]).filter(x=>x!==id);if(cu.ordem)cu.ordem=[...cu.ordem,id]});return}
+  if(t.dataset.fora){const id=t.dataset.fora;mudaRota(cu=>{cu.prosp=(cu.prosp||[]).filter(x=>x!==id);cu.fora=[...new Set([...(cu.fora||[]),id])];cu.extra=(cu.extra||[]).filter(x=>x!==id);if(cu.veio){cu.veio={...cu.veio};delete cu.veio[id]}cu.ordem=pendIds().filter(x=>x!==id)});return}
   if(t.dataset.up||t.dataset.down){const id=t.dataset.up||t.dataset.down,ids=pendIds(),i=ids.indexOf(id),j=t.dataset.up?i-1:i+1;if(i<0||j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];mudaRota(cu=>{cu.ordem=ids});return}
 });
 $('days').addEventListener('click',()=>{editRota=false},true);
@@ -581,7 +587,7 @@ function renderIncBox(){
   const bx=$('incBox');if(!bx)return;
   if(editRota){bx.innerHTML='';return}
   const dn=isHojeSel()&&!passado()?'de hoje':passado()?'desse dia':'de '+DNL[diaSem];
-  bx.innerHTML=`<button class="btn dark big incBt" data-inc-abrir="1"><span class="plus" aria-hidden="true">+</span>Incluir um cliente na rota ${dn}</button><p class="note" style="margin-top:4px">Cliente de outra região pediu? Toque aqui, procure pelo nome e ele entra na rota ${dn}.</p>`;
+  bx.innerHTML=`<button class="btn dark big incBt" data-inc-abrir="1"><span class="plus" aria-hidden="true">+</span>Incluir um cliente na rota ${dn}</button><p class="note" style="margin-top:4px">Cliente de outra região pediu? Toque aqui, procure pelo nome e ele entra na rota ${dn}.</p>${passado()||modoNoite?'':`<button class="btn dark big incBt" data-adi-abrir="1"><span class="plus" aria-hidden="true">»</span>Adiantar a rota de outro dia</button><p class="note" style="margin-top:4px">Sobrou tempo? Traga a rota inteira de terça, quarta ou outro dia para a rota ${dn}. Para mandar um cliente para outro dia, toque em <b>Outro dia</b> na parada dele.</p>${avisoFoi()}`}`;
 }
 let incBusca='';
 function abrirIncCli(){incBusca='';$('icBusca').value='';renderIncCli();$('dIncCli').showModal();setTimeout(()=>$('icBusca').focus(),50)}
@@ -619,6 +625,98 @@ document.addEventListener('click',async e=>{
   modoNoite=false;const hj=new Date().getDay();diaSem=hj||1;editRota=false;render();
   document.querySelector('.tabs [data-v="rota"]').click();await incluirNaRota(b.dataset.incCli,false);
 });
+// ---------- passar cliente para outro dia e adiantar a rota inteira de outro dia (versão 49, pedido do Denison)
+// Vale só para aquela data: o roteiro normal do cliente não muda. Fica em rotas[data]: 'fora' no dia de onde saiu, 'extra' (ou 'prosp') no dia para onde foi
+// e veio={id:data de origem}, para mostrar de onde veio e para trazer de volta.
+const diaCurto=iso=>iso===hoje()?'hoje':DN[dowISO(iso)].toLowerCase()+' '+dm(iso);
+const diaLongo=iso=>iso===hoje()?'hoje':DNL[dowISO(iso)]+', '+dm(iso);
+const veioDe=id=>modoNoite?'':((rotas[dataSel()]||{}).veio||{})[id]||'';
+const estaEm=(cu,id)=>(cu.extra||[]).includes(id)||(cu.prosp||[]).includes(id);
+const foiPara=(id,iso)=>Object.keys(rotas).filter(d=>d>=hoje()&&d!==iso&&(rotas[d].veio||{})[id]===iso&&estaEm(rotas[d],id)).sort()[0]||'';
+const marcado=id=>Object.keys(rotas).filter(d=>d>=hoje()&&(rotas[d].extra||[]).includes(id)).sort()[0]||'';
+// Trocar a região ou voltar para a rota original não pode sumir com quem foi passado de um dia para o outro
+function limpaDia(cu){const iso=dataSel(),v=cu.veio||{};cu.extra=(cu.extra||[]).filter(id=>v[id]);cu.fora=(cu.fora||[]).filter(id=>foiPara(id,iso))}
+// Clientes de um dia qualquer, na ordem de visita, sem mexer na tela
+function rotaEm(iso){const cu=rotas[iso]||{},fora=new Set(cu.fora||[]),ex=new Set(cu.extra||[]),rT=cu.regiao&&regioes().find(r=>r.id===cu.regiao);
+  let l=clientes.filter(c=>!fora.has(c.id)&&((!cu.soProsp&&ativo(c)&&(rT?regiaoDe(c)===rT:noDia(c,dowISO(iso),iso)))||ex.has(c.id)));
+  l=l.concat((cu.prosp||[]).map(id=>prospects.find(p=>p.id===id)).filter(Boolean).map(p=>locProsp({...p,_p:true})));
+  if(iso===hoje()&&!passado())l=l.filter(c=>!dia.res[c.id]);
+  const o=porBairro(l.filter(hasLoc),hasLoc(cfg)?cfg:null,cfg.volta).concat(l.filter(c=>!hasLoc(c)));
+  return cu.ordem?[...cu.ordem.map(id=>o.find(c=>c.id===id)).filter(Boolean),...o.filter(c=>!cu.ordem.includes(c.id))]:o}
+const regEm=iso=>{const cu=rotas[iso]||{},r=cu.regiao&&regioes().find(x=>x.id===cu.regiao)||(livre(iso)?null:regBruta(iso));return r?nomeReg(r,iso):''};
+const diasRota=(fora,n)=>{const l=[];for(let i=0;i<40&&l.length<n;i++){const d=isoAdd(hoje(),i);if(d!==fora&&!livre(d))l.push(d)}return l};
+// Pedido do site já pago vai junto com o cliente. Devolve o que mudou, para o Desfazer
+async function pedidosVao(ids,de,para){if(!sb||!de)return[];
+  let q=sb.from('crm_pedidos').select('id,cliente_id,entrega_prevista').eq('origem','site').eq('status','confirmado').in('cliente_id',ids);
+  const{data,error}=await(de===hoje()?q.gte('entrega_prevista',isoAdd(de,-30)).lte('entrega_prevista',de):q.eq('entrega_prevista',de));if(error)throw error;
+  const l=(data||[]).filter(x=>x.entrega_prevista!==para);
+  for(const x of l){const{error}=await sb.from('crm_pedidos').update({entrega_prevista:para}).eq('id',x.id);if(error)throw error}
+  return l}
+async function gravaRotas(ds){for(const d of ds)try{await store.saveRota(d)}catch(e){falha(e)}
+  if(ds.includes(hoje())&&!passado()&&dia.plano&&isHojeSel()&&!modoNoite)try{await store.saveDia()}catch(e){}} // o plano do dia não pode marcar como "não visitado" quem foi para outro dia
+let passaDesf=null;
+// de vazio = o cliente não estava em nenhuma rota. fim = lista de paradas para pôr na frente (adiantar)
+async function passar(ids,de,para,fim){
+  ids=ids.filter(id=>!(para===hoje()&&!passado()&&dia.res[id]));if(!ids.length||de===para)return;
+  const st=new Set(ids),antes={},ds=[de,para].filter(Boolean),ehP=id=>!clientes.some(c=>c.id===id);ds.forEach(d=>{antes[d]=rotas[d]?copia(rotas[d]):null});
+  const veio={...((rotas[de]||{}).veio||{})},ped=ids.filter(id=>!ehP(id));
+  if(de){const cu={...(rotas[de]||{})},sai=l=>(l||[]).filter(x=>!st.has(x));cu.extra=sai(cu.extra);cu.prosp=sai(cu.prosp);if(cu.ordem)cu.ordem=sai(cu.ordem);
+    cu.fora=[...new Set([...(cu.fora||[]),...ped])];const v={...veio};ids.forEach(id=>delete v[id]);cu.veio=v;rotas[de]=cu}
+  const pj=rotaEm(para).map(c=>c.id),cu={...(rotas[para]||{})},v={...(cu.veio||{})};
+  ids.forEach(id=>{const o=veio[id]||de;if(o&&o!==para)v[id]=o;else delete v[id]});
+  cu.veio=v;cu.fora=(cu.fora||[]).filter(x=>!st.has(x));
+  cu.extra=[...new Set([...(cu.extra||[]),...ped])];cu.prosp=[...new Set([...(cu.prosp||[]),...ids.filter(ehP)])];
+  if(fim||cu.ordem)cu.ordem=[...(fim||pj).filter(x=>!st.has(x)),...ids];
+  rotas[para]=cu;render();
+  const nm=ids.length===1?(clientes.find(c=>c.id===ids[0])||prospects.find(p=>p.id===ids[0])||{}).nome:ids.length+' clientes';
+  const eu=passaDesf={antes,ped:[],para},fr=`<b>${esc(nm)}</b> ${fim?(ids.length>1?'entraram':'entrou')+` na rota de <b>${esc(diaLongo(para))}</b>, depois das paradas que já estavam.`:(ids.length>1?'passaram':'passou')+` para <b>${esc(diaLongo(para))}</b>.`}`,bt=' <button type="button" class="btn" data-passa-desf="1" style="margin-left:6px;min-height:40px">Desfazer</button>';
+  toast(fr+bt,9000);await gravaRotas(ds);
+  if(ped.length&&de)try{const l=await pedidosVao(ped,de,para);if(l.length){eu.ped=l;if(passaDesf===eu)toast(fr+` A entrega do pedido do site foi junto.`+bt,9000);await carregarEntregas(true)}}
+    catch(e){if(ped.some(entPend))toast('A rota mudou, mas a entrega do pedido do site ficou no dia antigo. Toque em <b>Remarcar</b> no pedido.',9000)}
+}
+async function passaDesfaz(){const x=passaDesf;if(!x)return;passaDesf=null;$('toast').style.display='none';
+  Object.keys(x.antes).forEach(d=>{rotas[d]=x.antes[d]||{}});render();await gravaRotas(Object.keys(x.antes));
+  try{for(const p of x.ped){const{error}=await sb.from('crm_pedidos').update({entrega_prevista:p.entrega_prevista}).eq('id',p.id);if(error)throw error}if(x.ped.length)await carregarEntregas(true)}catch(e){falha(e)}
+  toast('Desfeito: voltou como estava.')}
+// Aviso no dia de onde saíram clientes, com o caminho de volta
+function foram(){const iso=dataSel(),m={};((rotas[iso]||{}).fora||[]).forEach(id=>{const d=foiPara(id,iso);if(d)(m[d]=m[d]||[]).push(id)});
+  Object.keys(rotas).forEach(d=>{if(d>=hoje()&&d!==iso)(rotas[d].prosp||[]).forEach(id=>{if((rotas[d].veio||{})[id]===iso)(m[d]=m[d]||[]).push(id)})});
+  if(m[hoje()]&&!passado()){m[hoje()]=m[hoje()].filter(id=>!dia.res[id]);if(!m[hoje()].length)delete m[hoje()]}return m}
+function avisoFoi(){const m=foram();return Object.keys(m).sort().map(d=>`<div class="warn row sp" style="margin-top:8px"><span><b>${m[d].length} ${m[d].length>1?'clientes desta rota foram':'cliente desta rota foi'} para ${esc(diaLongo(d))}.</b></span><button class="btn" data-traz="${d}">Trazer de volta</button></div>`).join('')}
+let pasId='',pasDe='';
+function abrePassa(id,de){const c=clientes.find(x=>x.id===id)||prospects.find(x=>x.id===id);if(!c)return;pasId=id;pasDe=de;
+  const ep=entPend(id),cp=clientes.includes(c);let nat='';if(cp&&!c.noite)for(let i=1;i<45&&!nat;i++){const d=isoAdd(de||hoje(),i);if(d>hoje()&&noDia(c,dowISO(d),d))nat=d}
+  $('pasTit').textContent=c.nome;$('pasSub').innerHTML=(de?`Está na rota de <b>${esc(diaLongo(de))}</b>. `:'')+'Para qual dia ele vai? Vale só desta vez: o dia normal dele não muda.'+(nat?` A próxima passagem normal é <b>${esc(diaLongo(nat))}</b>.`:'')+(ep?` <b>O pedido nº ${ep.numero} do site vai junto.</b>`:'');
+  $('pasOps').innerHTML=diasRota(de,9).map(d=>{const l=rotaEm(d),ja=l.some(x=>x.id===id);return`<button type="button" class="prx" data-pas="${d}"${ja&&!de?' disabled':''}><b>${DN[dowISO(d)]} ${dm(d)}</b><span><b>${d===hoje()?'Hoje · ':''}${esc(regEm(d)||'Sem região')}</b><small>${ja?'já está neste dia':l.length+' parada'+(l.length===1?'':'s')}</small></span></button>`}).join('');
+  $('pasData').value='';$('pasData').min=hoje();$('dPassa').showModal();$('dPassa').scrollTop=0}
+$('dPassa').addEventListener('click',e=>{const b=e.target.closest('[data-pas]');if(e.target.id==='pasCan'||e.target===$('dPassa')){$('dPassa').close();return}if(b){$('dPassa').close();passar([pasId],pasDe,b.dataset.pas)}});
+$('pasOk').onclick=()=>{const d=$('pasData').value;if(!d||d<hoje()){toast('Escolha uma data de hoje em diante.');return}if(d===pasDe){toast('Ele já está neste dia.');return}
+  if(livre(d)&&!confirm(diaLongo(d)+' é dia livre ('+livre(d)+'). Colocar assim mesmo?'))return;$('dPassa').close();passar([pasId],pasDe,d)};
+// Adiantar: escolhe o dia, confere os clientes e traz para a rota que está na tela
+let adiDe='',adiSel=new Set();
+function abreAdi(){adiDe='';const para=dataSel();$('adiTit').textContent='Adiantar a rota de outro dia';
+  $('adiSub').innerHTML=`De qual dia você quer trazer os clientes para a rota de <b>${esc(diaLongo(para))}</b>?`;
+  const l=diasRota(para,10).filter(d=>d>para||d===hoje()).map(d=>[d,rotaEm(d)]);
+  $('adiOps').innerHTML=l.map(([d,r])=>`<button type="button" class="prx" data-adi="${d}"${r.length?'':' disabled'}><b>${DN[dowISO(d)]} ${dm(d)}</b><span><b>${esc(regEm(d)||'Sem região')}</b><small>${r.length?r.length+' cliente'+(r.length>1?'s':'')+' · '+esc([...new Set(r.map(c=>c.bairro||c.cidade).filter(Boolean))].join(', ')):'nenhum cliente neste dia'}</small></span></button>`).join('');
+  $('adiOk').hidden=true;$('adiVolta').hidden=true;$('adiPe').className='acts';if(!$('dAdi').open)$('dAdi').showModal();$('dAdi').scrollTop=0}
+function adiBt(){const n=adiSel.size;$('adiOk').disabled=!n;$('adiOk').textContent=n?`Trazer ${n} cliente${n>1?'s':''} para ${dataSel()===hoje()?'hoje':DNL[dowISO(dataSel())]}`:'Marque pelo menos um'}
+function adiLista(d){adiDe=d;const r=rotaEm(d);adiSel=new Set(r.map(c=>c.id));$('adiTit').textContent='Rota de '+diaLongo(d);
+  $('adiSub').innerHTML=`Já vai todo mundo marcado. Desmarque quem deve continuar em ${esc(DNL[dowISO(d)])}. Eles entram <b>depois</b> das paradas que você já tem.`;
+  $('adiOps').innerHTML=`<div class="row" style="gap:6px;margin:4px 0"><button type="button" class="btn" data-adi-t="1">Marcar todos</button><button type="button" class="btn" data-adi-t="0">Desmarcar</button></div>`+r.map(c=>`<label class="psi"><input type="checkbox" data-adc="${esc(c.id)}" checked><span><b>${esc(c.nome)}</b>${c._p?' <span class="tag g">prospecção</span>':''}<br><small>${esc([c.end,c.bairro].filter(Boolean).join(' · '))}</small></span></label>`).join('');
+  $('adiOk').hidden=false;$('adiVolta').hidden=false;$('adiPe').className='acts fixo';adiBt();$('dAdi').scrollTop=0}
+$('dAdi').addEventListener('change',e=>{const k=e.target.closest('[data-adc]');if(k){k.checked?adiSel.add(k.dataset.adc):adiSel.delete(k.dataset.adc);adiBt()}});
+$('dAdi').addEventListener('click',async e=>{const b=e.target.closest('[data-adi]'),t=e.target.closest('[data-adi-t]');
+  if(e.target.id==='adiCan'||e.target===$('dAdi')){$('dAdi').close();return}
+  if(e.target.id==='adiVolta'){abreAdi();return}
+  if(b){adiLista(b.dataset.adi);return}
+  if(t){const on=t.dataset.adiT==='1';adiSel=new Set();$('adiOps').querySelectorAll('[data-adc]').forEach(k=>{k.checked=on;if(on)adiSel.add(k.dataset.adc)});adiBt();return}
+  if(e.target.id==='adiOk'){const ids=rotaEm(adiDe).map(c=>c.id).filter(id=>adiSel.has(id));if(!ids.length)return;$('dAdi').close();await passar(ids,adiDe,dataSel(),pendIds())}});
+document.addEventListener('click',e=>{const q=a=>e.target.closest('['+a+']');let b;
+  if(q('data-passa-desf')){passaDesfaz();return}
+  if(q('data-adi-abrir')){abreAdi();return}
+  if((b=q('data-traz'))){const d=b.dataset.traz,ids=foram()[d]||[];if(ids.length&&confirm('Trazer de volta '+(ids.length>1?'os '+ids.length+' clientes':'este cliente')+' para '+diaLongo(dataSel())+'?'))passar(ids,d,dataSel());return}
+  if((b=q('data-passa'))){abrePassa(b.dataset.passa,dataSel());return}
+  if((b=q('data-passa-cli'))){const id=b.dataset.passaCli;abrePassa(id,naRotaHoje(id)&&!modoNoite?hoje():marcado(id))}});
 // ---------- oportunidades de novos clientes
 const PST={novo:'Ainda não visitado',interessado:'Interessado',sem_interesse:'Sem interesse',cliente:'Virou cliente'};
 const normN=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
@@ -628,7 +726,7 @@ function oppsDaRota(){
   const out=[];const naRota=new Set(ordem.map(c=>c.id));prospects.forEach(p=>{if(naRota.has(p.id)||!!p.noite!==modoNoite||!hasLoc(p)||p.status==='cliente'||p.status==='sem_interesse'||jaCliente(p))return;let best=null,bd=1e9;st.forEach(c=>{const d=reta(p,c);if(d<bd){bd=d;best=c}});if(bd<=1.0)out.push({p,c:best,d:bd})});
   return out.sort((a,b)=>ordem.indexOf(a.c)-ordem.indexOf(b.c)||a.d-b.d);
 }
-function cartaoOpp(p,extra){const tel=String(p.tel||'').replace(/\D/g,'');return `<div class="cl"><div><div class="nm">${esc(p.nome)} <span class="tag g">${esc(p.tipo||'Comércio')}</span>${p.desde&&diasDesde(p.desde)<=5?' <span class="tag ok">novo</span>':''}</div><div class="sub">${esc([p.end,p.bairro,p.cidade&&p.cidade!=='Aracaju'?p.cidade:''].filter(Boolean).join(' · '))}${horaTx(p)?'<br>'+horaTx(p):''}${extra?'<br>'+extra:''}</div><div><span class="tag${p.status==='interessado'?' ok':''}">${esc(PST[p.status||'novo'])}</span>${p.obs?'<span class="sub"> '+esc(p.obs)+'</span>':''}</div><div class="acts"><a class="btn dark" href="${wazeUrl(p)}" target="_blank" rel="noopener">Waze</a>${tel?`<a class="btn" href="https://wa.me/${tel.length<=11?'55'+tel:tel}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="tel:${tel}">Ligar</a>`:''}<button class="btn pri" data-inc="${esc(p.id)}">Incluir na rota</button><button class="btn" data-pv="${esc(p.id)}">Visitei</button></div></div></div>`}
+function cartaoOpp(p,extra){const tel=String(p.tel||'').replace(/\D/g,'');return `<div class="cl"><div><div class="nm">${esc(p.nome)} <span class="tag g">${esc(p.tipo||'Comércio')}</span>${p.desde&&diasDesde(p.desde)<=5?' <span class="tag ok">novo</span>':''}</div><div class="sub">${esc([p.end,p.bairro,p.cidade&&p.cidade!=='Aracaju'?p.cidade:''].filter(Boolean).join(' · '))}${horaTx(p)?'<br>'+horaTx(p):''}${extra?'<br>'+extra:''}</div><div><span class="tag${p.status==='interessado'?' ok':''}">${esc(PST[p.status||'novo'])}</span>${p.obs?'<span class="sub"> '+esc(p.obs)+'</span>':''}</div><div class="acts"><a class="btn dark" href="${wazeUrl(p)}" target="_blank" rel="noopener">Waze</a>${tel?`<a class="btn" ${zapA(tel,p.nome)}>WhatsApp</a><a class="btn" href="tel:${tel}">Ligar</a>`:''}<button class="btn pri" data-inc="${esc(p.id)}">Incluir na rota</button><button class="btn" data-pv="${esc(p.id)}">Visitei</button></div></div></div>`}
 function renderOpp(){
   const o=oppsDaRota();
   $('opp').innerHTML=o.length?`<details class="box" ${oppAberto?'open':''} id="oppD"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700">Oportunidades nesta rota: ${o.length} comércio(s) perto das suas paradas</summary><p class="note">Mercadinhos, mercearias, restaurantes e outros comércios que ainda não são clientes, a menos de 1 km de alguma parada de hoje.</p>${o.map(x=>cartaoOpp(x.p,`perto da parada ${ordem.indexOf(x.c)+1} (${esc(x.c.nome)}) · ${x.d<1?Math.round(x.d*1000)+' m':num(x.d)+' km'}`)).join('')}</details>`:'';
@@ -857,7 +955,7 @@ function renderProsp(){
   const chips=noite?'':`<div class="days" style="flex-wrap:wrap">${[['','Todos'],['merc','Mercadinhos'],['rest','Restaurantes e bares'],['hotel','Hotéis e pousadas']].map(([k,t])=>`<button class="chip" data-pst="${k}" aria-pressed="${psTipo===k}">${t}</button>`).join('')}</div>`;
   const hr=p=>{const h=horaDe(p,psDia);return h===null?'':h?' · abre '+esc(h.replace(/-/g,' às ').replace(/, /g,' e ')):' · <b>costuma fechar nesse dia</b>'};
   box.innerHTML=chips+`<div class="row sp" style="margin:6px 0"><b>${l.length} comércio(s)</b><span class="row" style="gap:6px"><button class="btn" id="psTodos">Marcar todos</button><button class="btn" id="psNenhum">Desmarcar</button></span></div>`+l.map(p=>{const h=p.bairro+'|'+p.cidade!==bai?`<h3>${p.cidade&&p.cidade!=='Aracaju'?esc(p.cidade)+(p.bairro?' · '+esc(p.bairro):''):esc(p.bairro||'Sem bairro')}</h3>`:'';bai=p.bairro+'|'+p.cidade;const tel=telZap(p.tel);
-    return h+`<label class="psi"><input type="checkbox" data-psp="${esc(p.id)}"${psSel.has(p.id)?' checked':''}><span><b>${esc(p.nome)}</b> <span class="tag g">${esc(p.tipo||p.segmento||'Comércio')}</span>${p._c?'<span class="tag ok">já é cliente</span>':''}${p.nota==='ótima'?'<span class="tag">avaliação ótima</span>':''}${!p._c&&p.desde&&diasDesde(p.desde)<=5?'<span class="tag ok">novo na lista</span>':''}${p.status==='interessado'?'<span class="tag ok">interessado</span>':''}<br><small>${esc(p.end||'endereço não informado')}${hr(p)}${p.tel?' · '+esc(p.tel):''}${p.visita?' · visitado em '+fmtData(p.visita):''}${p.obs?' · '+esc(p.obs):''}</small>${tel?`<br><a class="lk" href="https://wa.me/${tel}" target="_blank" rel="noopener">WhatsApp</a> · <a class="lk" href="tel:${tel}">Ligar</a>`:''}</span></label>`}).join('')+pedir;
+    return h+`<label class="psi"><input type="checkbox" data-psp="${esc(p.id)}"${psSel.has(p.id)?' checked':''}><span><b>${esc(p.nome)}</b> <span class="tag g">${esc(p.tipo||p.segmento||'Comércio')}</span>${p._c?'<span class="tag ok">já é cliente</span>':''}${p.nota==='ótima'?'<span class="tag">avaliação ótima</span>':''}${!p._c&&p.desde&&diasDesde(p.desde)<=5?'<span class="tag ok">novo na lista</span>':''}${p.status==='interessado'?'<span class="tag ok">interessado</span>':''}<br><small>${esc(p.end||'endereço não informado')}${hr(p)}${p.tel?' · '+esc(p.tel):''}${p.visita?' · visitado em '+fmtData(p.visita):''}${p.obs?' · '+esc(p.obs):''}</small>${tel?`<br><a class="lk" ${zapA(tel,p.nome)}>WhatsApp</a> · <a class="lk" href="tel:${tel}">Ligar</a>`:''}</span></label>`}).join('')+pedir;
   $('psOk').hidden=false;$('psOk').textContent=txMontar();$('psOk').disabled=!psSel.size;
   if(!psSel.size)box.insertAdjacentHTML('afterbegin','<p class="note">Até '+(noite?10:15)+' por '+(noite?'noite':'dia')+' costuma dar certo. Marque os que quer visitar.</p>');
 }
@@ -880,7 +978,7 @@ $('psOk').addEventListener('click',async()=>{
   if(noite){diaSem=dowISO(psDia);editRota=false;await mudaRota(cu=>{delete cu.ordem;cu.prosp=ids;cu.extra=ex;cu.fora=[]});document.querySelector('.tabs [data-v="rota"]').click();
     toast('Rota da noite '+(psDia===hoje()?'de hoje':'de '+DNL[dowISO(psDia)])+' montada com <b>'+(ids.length+ex.length)+' lugar(es)</b>. A rota do dia continua igual.',7000);return}
   diaSem=dowISO(psDia);editRota=false;const so=$('psSo').checked;
-  await mudaRota(cu=>{delete cu.ordem;cu.prosp=ids;cu.prospReg=psReg;if(so){cu.soProsp=true;cu.extra=[];cu.fora=[]}else delete cu.soProsp});
+  await mudaRota(cu=>{delete cu.ordem;cu.prosp=ids;cu.prospReg=psReg;if(so){cu.soProsp=true;limpaDia(cu)}else delete cu.soProsp});
   document.querySelector('.tabs [data-v="rota"]').click();
   toast((psDia===hoje()?'Rota de hoje':'Rota de '+DNL[dowISO(psDia)])+' montada com <b>'+ids.length+' comércio(s)</b> para prospectar'+(so?'':' junto com os clientes do dia')+'. Boa sorte!',7000);
 });
@@ -1229,17 +1327,12 @@ async function atualizaNota(x,campos){const{error}=await sb.from('crm_pedidos').
 $('nfNunca').onclick=async()=>{const x=nfAberta;if(!x)return;const c=clientes.find(k=>k.id===x.cliente_id);
   try{if(c)await store.saveCliente({...c,semNota:true});const pend=notas.filter(n=>n.cliente_id===x.cliente_id&&n.nf_status==='pendente');for(const n of pend)await atualizaNota(n,{nf_status:'dispensada'});notas=notas.filter(n=>!pend.includes(n));$('dNf').close();renderNotas();toast((c?esc(c.nome):'Cliente')+' marcado como cliente que não emite nota. As próximas vendas dele já entram como "Sem nota".',6000)}catch(e){falha(e)}};
 $('nfDisp').onclick=async()=>{const x=nfAberta;if(!x)return;try{await atualizaNota(x,{nf_status:'dispensada'});notas=notas.filter(n=>n!==x);$('dNf').close();renderNotas();toast('Venda marcada como sem nota.')}catch(e){falha(e)}};
-async function enviarNota(x,bt){if(!x||!x.nf_arquivo)return;const c=clientes.find(k=>k.id===x.cliente_id)||{};bt.disabled=true;
-  try{
-    const file=await baixaNota(x);
-    const msg=`Olá! Segue a nota fiscal${x.nf_numero?' nº '+x.nf_numero:''} da compra de ${fmtData(x.data)} com a Aguiar Representações. Valor: ${brl(x.total)}. Obrigado!`;
-    let enviado=false;
-    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:msg});enviado=true}catch(err){if(err.name==='AbortError')return}}
-    if(!enviado){const{data,error}=await sb.storage.from('notas').createSignedUrl(x.nf_arquivo,60*60*24*30);if(error)throw error;const tel=soDig(c.tel);window.open('https://wa.me/'+(tel?(tel.length<=11?'55'+tel:tel):'')+'?text='+encodeURIComponent(msg+'\nNota: '+data.signedUrl),'_blank')}
-    await atualizaNota(x,{nf_status:'enviada',nf_enviada_em:new Date().toISOString()});
-    if($('dNf').open)$('dNf').close();renderNotas();toast('Nota enviada para '+esc(c.nome||'o cliente')+'. Ela continua guardada em Enviadas.',5000);
-  }catch(e){falha(e)}finally{bt.disabled=false}}
-$('nfEnv').onclick=()=>enviarNota(nfAberta,$('nfEnv'));
+// A nota sai pelo WhatsApp da Aguiar: o Atendimento abre a conversa com o PDF pronto para conferir e enviar, e lá mesmo a venda vira "Enviada"
+function enviarNota(x){if(!x||!x.nf_arquivo)return;const c=clientes.find(k=>k.id===x.cliente_id)||{};
+  if(!telZap(c.tel)){toast('Este cliente está sem telefone no cadastro. Coloque o WhatsApp dele em Clientes, Editar.',6000);return}
+  abreZap(c.tel,c.nome,{nota:1,p:x.id,m:'aguiar_nota_fiscal',v:[c.nome,'@pedido']});nfFora=true}
+let nfFora=false;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&nfFora){nfFora=false;if($('dNf').open)$('dNf').close();carregarNotas()}});
+$('nfEnv').onclick=()=>enviarNota(nfAberta);
 $('aCan').onclick=()=>$('dArr').close();
 
 // ---------- clientes
@@ -1255,7 +1348,7 @@ function renderLista(){
   const lb={ativos:'Ativos',inativos:'Inativos',semlocal:'Sem local exato',semdia:'Sem região',todos:'Todos'};
   $('filtros').innerHTML=Object.keys(lb).map(k=>`<button class="chip" data-f="${k}" aria-pressed="${filtro===k}">${lb[k]}<small>${n[k]}</small></button>`).join('');
   const l=filtrados();
-  $('lista').innerHTML=l.length?l.slice(0,400).map(c=>{const dsc=diasDesde(c.ultVenda);return `<div class="cl"><div><div class="nm">${esc(c.nome)}</div><div class="sub">${c.cod?'Cód. '+esc(c.cod)+' · ':''}${esc([c.end,c.bairro,c.cidade].filter(Boolean).join(' · '))}</div><div>${regiaoDe(c)?`<span class="tag">${rotRegiao(regiaoDe(c),c)} · ${esc(regiaoDe(c).nome)}</span>`:(c.dias||[]).map(d=>`<span class="tag">${DN[d]}</span>`).join('')}${ativo(c)?'':'<span class="tag no">inativo</span>'}${dsc!=null?`<span class="tag ${dsc>=60?'g':''}">última compra há ${dsc} dias</span>`:''}${c.aprox?'<span class="tag">local aproximado</span>':''}${!hasLoc(c)?'<span class="tag no">sem localização</span>':''}${regiaoDe(c)||(c.dias||[]).length?'':'<span class="tag no">sem região</span>'}</div></div><div class="row" style="gap:6px;justify-content:flex-end">${ativo(c)?(naRotaHoje(c.id)?'<span class="tag ok">na rota de hoje</span>':`<button class="btn dark" data-inc-cli="${esc(c.id)}">Incluir hoje</button>`):''}<button class="btn" data-ed="${esc(c.id)}">Editar</button></div></div>`}).join(''):`<div class="empty" style="margin-top:12px">${clientes.length?'Nenhum cliente neste filtro.':'Nenhum cliente cadastrado ainda.'}</div>`;
+  $('lista').innerHTML=l.length?l.slice(0,400).map(c=>{const dsc=diasDesde(c.ultVenda);return `<div class="cl"><div><div class="nm">${esc(c.nome)}</div><div class="sub">${c.cod?'Cód. '+esc(c.cod)+' · ':''}${esc([c.end,c.bairro,c.cidade].filter(Boolean).join(' · '))}</div><div>${regiaoDe(c)?`<span class="tag">${rotRegiao(regiaoDe(c),c)} · ${esc(regiaoDe(c).nome)}</span>`:(c.dias||[]).map(d=>`<span class="tag">${DN[d]}</span>`).join('')}${ativo(c)?'':'<span class="tag no">inativo</span>'}${dsc!=null?`<span class="tag ${dsc>=60?'g':''}">última compra há ${dsc} dias</span>`:''}${marcado(c.id)>hoje()?`<span class="tag g">marcado para ${esc(diaCurto(marcado(c.id)))}</span>`:''}${c.aprox?'<span class="tag">local aproximado</span>':''}${!hasLoc(c)?'<span class="tag no">sem localização</span>':''}${regiaoDe(c)||(c.dias||[]).length?'':'<span class="tag no">sem região</span>'}</div></div><div class="row" style="gap:6px;justify-content:flex-end">${ativo(c)?(naRotaHoje(c.id)?'<span class="tag ok">na rota de hoje</span>':`<button class="btn dark" data-inc-cli="${esc(c.id)}">Incluir hoje</button>`)+`<button class="btn" data-passa-cli="${esc(c.id)}">Outro dia</button>`:''}<button class="btn" data-ed="${esc(c.id)}">Editar</button></div></div>`}).join(''):`<div class="empty" style="margin-top:12px">${clientes.length?'Nenhum cliente neste filtro.':'Nenhum cliente cadastrado ainda.'}</div>`;
 }
 $('fDias').innerHTML=[1,2,3,4,5,6].map(d=>`<label><input type="checkbox" value="${d}">${DN[d]}</label>`).join('');
 function mostraReg(){const r=regiaoDe({bairro:$('fBairro').value,cidade:$('fCid').value});$('fReg').innerHTML=r?`Região: <b>${esc(r.nome)}</b> (${rotRegiao(r)}). O dia de visita vem da região.`:'Bairro fora das regiões cadastradas: marque os dias de visita abaixo.'}
@@ -1569,11 +1662,11 @@ async function entrar(){
 const jaEntrou=()=>{try{return Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k))}catch(e){return false}};
 async function iniciar(){
   if(!comBanco){$('who').textContent='Modo prévia, sem login.';$('bSair').hidden=true;return entrar()}
-  if(!sb){$('who').textContent='Sem internet · versão 48';if(jaEntrou())return entrar();$('v-login').hidden=false;$('lMsg').textContent='Sem internet. Feche e abra o app quando o sinal voltar.';return}
+  if(!sb){$('who').textContent='Sem internet · versão 49';if(jaEntrou())return entrar();$('v-login').hidden=false;$('lMsg').textContent='Sem internet. Feche e abra o app quando o sinal voltar.';return}
   if(CONF.google)$('bGoogle').hidden=false;
   let ses=null;const tinha=jaEntrou();
   try{const r=await Promise.race([sb.auth.getSession(),...(tinha?[new Promise(ok=>setTimeout(()=>ok(null),5000))]:[])]);ses=r&&r.data&&r.data.session}catch(e){}
-  if(ses||(tinha&&jaEntrou())){$('who').textContent=(ses?'Conectado como '+ses.user.email:'Sem internet')+' · versão 48';await entrar();if(!clientes.length&&carregou)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
+  if(ses||(tinha&&jaEntrou())){$('who').textContent=(ses?'Conectado como '+ses.user.email:'Sem internet')+' · versão 49';await entrar();if(!clientes.length&&carregou)toast('Seu e-mail ainda não foi liberado para ver os clientes. Fale com o Denison.');return}
   $('v-login').hidden=false;
 }
 let criando=false;const volta=location.origin+location.pathname;
@@ -1600,7 +1693,7 @@ const brlP=v=>'R$ '+(+v||0).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?
 const lr=(a,b)=>{a=semAc(a);b=semAc(b);const n=IMPW-b.length-1;return(a.length>n?a.slice(0,n):a).padEnd(n,' ')+' '+b};
 const quebra=t=>{t=semAc(t);const o=[];let l='';t.split(/\s+/).forEach(w=>{if((l+' '+w).trim().length>IMPW){if(l)o.push(l);l=w.slice(0,IMPW)}else l=(l+' '+w).trim()});if(l)o.push(l);return o};
 const centro=t=>{t=semAc(t).slice(0,IMPW);return' '.repeat(Math.max(0,Math.floor((IMPW-t.length)/2)))+t};
-let impAtual=null;
+let impAtual=null,impCli=null;
 function pedidoLinhas(cid){
   const c=clientes.find(x=>x.id===cid),r=dia.res[cid];if(!c||!r)return null;
   const T='-'.repeat(IMPW),L=[];
@@ -1637,7 +1730,7 @@ function escpos(L){
 const impModo=()=>{try{return localStorage.getItem('aguiar-impmodo')||''}catch(e){return''}};
 function marcaImpModo(){const m=impModo();$('impBt').textContent=m==='rawbt'?'Imprimir pedido (app RawBT)':'Imprimir pedido (Bluetooth)';$('impRaw').hidden=m==='rawbt';$('impBt2').hidden=m!=='rawbt'}
 function abrirImp(cid){
-  const L=pedidoLinhas(cid);if(!L)return;impAtual=L;
+  const L=pedidoLinhas(cid);if(!L)return;impAtual=L;impCli=clientes.find(c=>c.id===cid)||prospects.find(c=>c.id===cid)||null;$('impZap').hidden=!(impCli&&telZap(impCli.tel));
   $('impPre').textContent=L.map(l=>l.t).join('\n');$('impMsg').textContent='';
   $('impBt').disabled=false;marcaImpModo();
   try{$('dImp').showModal()}catch(e){}
@@ -1683,8 +1776,9 @@ $('impRaw').onclick=()=>imprimeRaw(impAtual,$('impMsg'));
 const linhasTeste=()=>[{t:centro('Aguiar Representacoes'),b:1},{t:centro('TESTE DE IMPRESSORA')},{t:'-'.repeat(IMPW)},{t:'Se voce esta lendo isto,'},{t:'a impressora esta funcionando.'},{t:lr('Data',fmtData(hoje())+' '+hora())},{t:''}];
 $('tImpBle').onclick=()=>imprimeBle(linhasTeste(),$('tImpMsg'),$('tImpBle'));
 $('tImpRaw').onclick=()=>imprimeRaw(linhasTeste(),$('tImpMsg'));
+$('impZap').onclick=()=>{if(impAtual&&impCli)abreZap(impCli.tel,impCli.nome,{x:impAtual.map(l=>l.t).filter(t=>!/^_+$/.test(t)&&!/Assinatura do cliente/.test(t)).map(t=>t.trim()).join('\n').trim()})};
 $('impShare').onclick=async()=>{if(!impAtual)return;const t=impAtual.map(l=>l.t).join('\n');
   if(navigator.share){try{await navigator.share({title:'Pedido',text:t});return}catch(e){if(e&&e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(t);$('impMsg').textContent='Pedido copiado. Cole no app da impressora ou no WhatsApp.'}catch(e){$('impMsg').textContent='Não consegui copiar.'}};
+  try{await navigator.clipboard.writeText(t);$('impMsg').textContent='Pedido copiado. Cole no app da impressora.'}catch(e){$('impMsg').textContent='Não consegui copiar.'}};
 $('impFech').onclick=()=>$('dImp').close();
 }

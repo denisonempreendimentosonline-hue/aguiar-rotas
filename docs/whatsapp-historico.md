@@ -140,3 +140,12 @@ Pedido do Denison. Em "Agendar" agora se escolhe Mensagem, PDF, Áudio ou Foto. 
 - **Sem mudança no banco:** `wa_agendadas` com `tipo='texto'` e `modelo={arq,nome,mime,midia,legenda}`; `texto` guarda só o rótulo ("🎤 Áudio"). `agenda()` baixa o arquivo e manda por `mandar({acao:'arquivo'})`.
 - O arquivo é uma cópia só daquela mensagem, no bucket `notas`, pasta `agendadas/`. É apagado quando sai ou quando alguém cancela no CRM. Se a mensagem for cancelada porque o cliente respondeu antes, a cópia fica guardada (pode limpar).
 - **Falta:** teste real com o celular.
+
+## Só o número da Aguiar (CRM 53 e Rota 49, 27/12)
+- Decisão do Denison: ninguém atende cliente pelo WhatsApp pessoal. Saíram "Convidar grátis", "Pelo meu WhatsApp" e "Mandar pelo meu WhatsApp" (catálogo). O que está escrito acima sobre `waConvite` e `wa.me` não vale mais.
+- `waFalar(telefone, nome, o)` abre a conversa no Atendimento, vindo da ficha, de Reativar, das Cobranças, de Novos cadastros e da Rota. Dentro das 24 h, o texto fica pronto na caixa, **sem enviar**. Fora delas, ou sem conversa, abre o aviso pago, com o preço à vista, para confirmar.
+- Cobrança: a data só é anotada **depois** que a mensagem sai (antes anotava ao tocar).
+- Da Rota chega pelo endereço `crm/#zap=<JSON>`: `t` telefone, `n` nome, `x` texto, `m` e `v` aviso e dados, `p` pedido, `nota` 1 para o PDF. Fica depois do `#`, então não vai para nenhum servidor. Se pedir login, a conversa abre depois de entrar.
+- Nota fiscal: dentro das 24 h abre o PDF para conferir e, ao enviar, a venda vira "Enviada". Fora delas sai o aviso `aguiar_nota_fiscal`, a venda continua em "Falta enviar" e o PDF vai quando o cliente responder.
+- Sem mensagens pagas ligadas, só dá para escrever a quem falou com a Aguiar nas últimas 24 h. O limite de pagas (30 por mês) pode ficar pouco durante a migração dos clientes.
+- "Onde comprar", na pesquisa, continua com `wa.me`: é fornecedor.

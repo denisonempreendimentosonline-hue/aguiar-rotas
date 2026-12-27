@@ -89,3 +89,6 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 
 ## Cópia de segurança (CRM v52, 27/12)
 - Quadro `#copBox` no fim da Visão geral (`boxCopia`, `baixaCopia`): data da última cópia, aviso se passar de 36 horas, botão para baixar o arquivo e lembrete depois de 7 dias (`localStorage aguiar-copia-baixada`, por aparelho). Não aparece no CRM do claude.ai. Ver `docs/banco.md`.
+
+## Botões de WhatsApp abrem o Atendimento (CRM v53, 27/12)
+- Ficha, Reativar, Cobranças e Novos cadastros usam `zapBt()` ou `waFalar()`, pelo número da Aguiar. Detalhe em `docs/whatsapp-historico.md`.

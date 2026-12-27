@@ -6,7 +6,7 @@
 <title>Aguiar Rota</title>
 <meta name="claude:search" content="Aplicativo de roteirização de visitas e entregas para representante comercial: rota do dia otimizada por proximidade, aviso de chegada por GPS, registro de venda ou sem venda em cada parada, quilometragem e custo de combustível. Cabeçalho azul-marinho com águia dourada. Parecido com apps de pré-venda de distribuidoras.">
 <meta name="theme-color" content="#060F24">
-<link rel="manifest" href="manifest.webmanifest?v=48">
+<link rel="manifest" href="manifest.webmanifest?v=49">
 <link rel="icon" href="icon-64.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -81,7 +81,7 @@ dialog form,dialog .in{padding:18px}
 .stop.prosp{background:light-dark(#fff8e6,#1c2440);border:2px dashed var(--gold);border-radius:10px;padding:12px 10px;margin:8px 0}
 .stop.prosp .num{background:var(--bg);color:var(--ink);border:3px dashed var(--gold)}
 .pbadge{display:inline-block;background:var(--gold);color:var(--navy);font:700 12px Inter;padding:2px 8px;border-radius:4px;margin-bottom:4px;text-transform:none}
-#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0E1E45;border:1px solid #2a4380;color:#fff;padding:12px 16px;border-radius:12px;z-index:40;max-width:92vw;display:none;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+#toast{width:max-content;position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0E1E45;border:1px solid #2a4380;color:#fff;padding:12px 16px;border-radius:12px;z-index:40;max-width:92vw;display:none;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 #near{position:sticky;top:96px;z-index:4}
 .login{max-width:420px;margin:8vh auto;text-align:center}.login img{width:min(70vw,300px)}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n{text-align:right;white-space:nowrap}
@@ -100,7 +100,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
 .nfc{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;background:var(--card)}
 .estq{background:light-dark(#fff1ef,#2a1420);border:1.5px solid var(--bad);border-radius:10px;padding:0 14px;margin:10px 0}.estq summary{cursor:pointer;min-height:56px;display:flex;align-items:center;gap:10px;padding:8px 0;list-style:none}.estq summary::-webkit-details-marker{display:none}.estq summary small{color:var(--mute)}.estq .ic{flex:none;width:30px;height:30px;border-radius:50%;background:var(--bad);color:#fff;display:grid;place-items:center;font:700 18px Inter}.estq .eq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}@media(max-width:560px){.estq .eq{grid-template-columns:minmax(0,1fr)}}
 .numc{display:flex;flex-direction:column;align-items:center;gap:8px}.grip{width:40px;min-height:44px;padding:0;font-size:20px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.ordenando{user-select:none;-webkit-user-select:none}.ordenando .acts,.ordenando .tag,.ordenando .grip{visibility:hidden;height:0;min-height:0;margin:0;padding:0;border:0;overflow:hidden}.ordenando .numc{gap:0}.ordenando .stop{padding:8px 0}.ordenando .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stop.arrasta{position:relative;z-index:5;background:light-dark(#fff3cf,#3a3216);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.35)}#ordOps .btn{display:block;width:100%;margin:0 0 6px;text-align:left}#ordOps .ordl{height:auto;padding:10px 12px;white-space:normal}
-.incBt{margin:6px 0 0;gap:10px}.incBt .plus{font:700 24px/1 Inter}.icI{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}.icI small{color:var(--mute)}.icI .acts{margin-top:2px}
+#adiPe{padding:8px 0}#adiPe.fixo{position:sticky;bottom:0;background:var(--bg)}@media(max-width:600px){#lista .cl{grid-template-columns:minmax(0,1fr)}#lista .tag{white-space:normal}#lista .cl>.row{justify-content:flex-start!important}}.incBt{margin:6px 0 0;gap:10px}.incBt .plus{font:700 24px/1 Inter}.icI{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}.icI small{color:var(--mute)}.icI .acts{margin-top:2px}
 .stop.flash{animation:fl 2.4s ease}@keyframes fl{0%,60%{background:light-dark(#fff3cf,#3a3216)}100%{background:transparent}}
 .ajuda{margin-top:12px;font-size:14px}.ajuda summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--blue-ink)}.ajuda ol{padding-left:20px;margin:4px 0}.ajuda li{margin:6px 0}
 .estMini{display:flex;align-items:center;gap:10px;border:1px solid var(--bad);border-radius:10px;padding:6px 6px 6px 10px;margin:8px 0;font-size:14px}.estMini>span:nth-child(2){flex:1}.estMini .ic{flex:none;width:24px;height:24px;border-radius:50%;background:var(--bad);color:#fff;display:grid;place-items:center;font:700 15px Inter}.estMini .btn{min-height:40px}
@@ -336,7 +336,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <pre id="impPre" class="cupom"></pre>
   <p class="note" id="impMsg"></p>
   <p><button class="btn pri big" id="impBt">Imprimir pedido (Bluetooth)</button></p>
-  <div class="acts"><button class="btn" id="impRaw">Imprimir pelo app RawBT</button><button class="btn" id="impBt2" hidden>Imprimir por Bluetooth direto</button><button class="btn" id="impShare">Mandar no WhatsApp / copiar</button><button class="btn" id="impFech">Agora não</button></div>
+  <div class="acts"><button class="btn" id="impRaw">Imprimir pelo app RawBT</button><button class="btn" id="impBt2" hidden>Imprimir por Bluetooth direto</button><button class="btn" id="impZap" hidden>Mandar no WhatsApp do cliente</button><button class="btn" id="impShare">Copiar ou compartilhar</button><button class="btn" id="impFech">Agora não</button></div>
   <details class="ajuda"><summary>Não imprimiu? Veja o passo a passo</summary>
   <ol><li>Ligue a impressora e deixe perto do celular. Ligue o Bluetooth do celular.</li>
   <li>Toque em <b>Imprimir pedido (Bluetooth)</b>. Vai aparecer uma lista: toque no nome da impressora (costuma começar com MPT, PT, BT, Printer ou o nome da marca) e em <b>Parear</b>.</li>
@@ -397,6 +397,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div id="ordOps"></div>
   <button class="btn dark big" id="ordCan" style="margin-top:10px">Cancelar</button>
 </div></dialog>
+<dialog id="dPassa"><div class="in">
+  <h2 id="pasTit" style="margin-top:0"></h2><p class="note" id="pasSub"></p>
+  <div id="pasOps" class="prxs"></div>
+  <p class="row" style="gap:8px;align-items:center;margin-top:10px"><label for="pasData" class="note" style="margin:0">Outra data:</label><input type="date" id="pasData" style="width:auto;min-height:40px"><button class="btn" id="pasOk">Passar para esta data</button></p>
+  <button class="btn dark big" id="pasCan" style="margin-top:10px">Cancelar</button>
+</div></dialog>
+<dialog id="dAdi"><div class="in">
+  <h2 id="adiTit" style="margin-top:0"></h2><p class="note" id="adiSub"></p>
+  <div id="adiOps" class="prxs"></div>
+  <div class="acts" id="adiPe"><button class="btn pri big" id="adiOk" hidden></button><button class="btn" id="adiVolta" hidden>Escolher outro dia</button><button class="btn" id="adiCan">Cancelar</button></div>
+</div></dialog>
 <dialog id="dIncCli"><div class="in">
   <h2 id="icTit">Incluir cliente na rota de hoje</h2>
   <p class="note">Procure o cliente. <b>Incluir e ir agora</b> põe ele como a próxima parada. <b>Incluir no caminho</b> encaixa ele na rota, perto de onde você vai passar.</p>
@@ -450,10 +461,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:8px 6px;b
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" id="iCan">Fechar</button></div>
 </form></dialog>
 
-<script src="../config.js?v=48"></script>
-<script src="supabase.js?v=48"></script>
-<script src="geo.js?v=48"></script>
-<script src="app.js?v=48"></script>
-<script src="importar.js?v=48"></script>
+<script src="../config.js?v=49"></script>
+<script src="supabase.js?v=49"></script>
+<script src="geo.js?v=49"></script>
+<script src="app.js?v=49"></script>
+<script src="importar.js?v=49"></script>
 </body>
 </html>
