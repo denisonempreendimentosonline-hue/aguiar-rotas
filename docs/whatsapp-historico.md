@@ -152,6 +152,7 @@ Pedido do Denison. Em "Agendar" agora se escolhe Mensagem, PDF, Áudio ou Foto. 
 
 ## "Rota no bairro" virou aviso de visita (CRM 54, 27/12)
 - Pedido do Denison: o texto antigo "obriga demais o cliente a comprar pelo site". Agora diz que o Vlamir vai passar, pede para **não comprar doces e biscoitos em outro lugar** e deixa o site como **opcional**, para quem quiser adiantar. Não voltar a pôr o site como caminho principal nesta mensagem.
+- O texto termina em "levamos nessa mesma visita". O Denison tirou "É só se preferir: passamos aí de qualquer forma", porque parecia que a Aguiar está necessitada.
 - Vale para o texto grátis (`waChLista`) e para o pago. Quando a visita é no dia seguinte, sai "amanhã, segunda-feira, 28/12" (`waQdVis`).
 - A Meta não deixa trocar o texto pelo CRM: o modelo novo é `aguiar_visita_rota` (nome e quando). O antigo `aguiar_rota_no_bairro` saiu da lista e o CRM o esconde. Continua sendo promoção (32 centavos).
 - Pedido feito no site na véspera entra na visita: `rota_proxima` conta a partir de amanhã.
