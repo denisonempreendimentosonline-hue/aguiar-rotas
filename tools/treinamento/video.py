@@ -138,5 +138,5 @@ N = int(FIM * FPS); P = 4; cort = [N * k // P for k in range(P + 1)]
 ps = [subprocess.Popen([sys.executable, __file__, app, 'parte', str(cort[k]), str(cort[k+1]), f'{D}p{k}.mp4']) for k in range(P)]
 assert not any([p.wait() for p in ps]); open(D + 'partes.txt', 'w').write(''.join(f"file 'p{k}.mp4'\n" for k in range(P)))
 out = f'{SAI}/treinamento-{app}.mp4'
-subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-i', D + 'partes.txt', '-i', D + 'som.wav', '-c:v', 'copy', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '56k' if app == 'rota' else '64k', '-ac', '1', '-movflags', '+faststart', '-shortest', out])
+subprocess.check_call(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-i', D + 'partes.txt', '-i', D + 'som.wav', '-c:v', 'copy', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '48k' if app == 'rota' else '64k', '-ac', '1', '-movflags', '+faststart', '-shortest', out])
 idx = '\n'.join(f'{int(a)//60}:{int(a)%60:02} {c}' for a, c in IND); open(D + 'capitulos.txt', 'w').write(idx); print(out, round(os.path.getsize(out) / 1e6, 1), 'MB', round(FIM / 60, 2), 'min'); print(idx)
