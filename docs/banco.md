@@ -102,7 +102,7 @@ where n.nspname='public' and d.objid is null order by 1;
 - Atendimento, etapa 2 (28/12): `wa_chamadas` (quem já foi chamado em "Para chamar"), coluna `wa_conversas.sem_promo_em` e gatilho `wa_sem_promo` (cancela as promoções agendadas de quem pediu para não receber).
 
 ## Cópia de segurança diária (27/12/2026)
-- **Situação: pronta e testada, falta ativar** (`supabase/migrations/20261229_copia_seguranca.sql`, espera o OK do Denison). Ao ativar: aplicar a migração, publicar o CRM v52 e trocar esta linha.
+- **Situação: ligada em 27/12/2026 com o OK do Denison** (`supabase/migrations/20261229_copia_seguranca.sql`), junto com o CRM v52.
 - O plano grátis do Supabase não tem cópia automática. `copia.fazer()` roda pelo pg_cron (`copia-diaria`) às 2h40 de Aracaju e grava todas as tabelas do `public` em `copia.diaria` (uma linha por dia). Tabela nova entra sozinha. Guarda 30 dias e o dia 1º de cada mês por 12 meses; cada cópia ocupa cerca de 200 KB.
 - O esquema `copia` fica fora da API. O CRM lê pela `crm_sql`.
 - **Devolver o que sumiu:** `select copia.devolver('clientes','AAAA-MM-DD')`. Só recoloca linhas que faltam, não mexe nas que existem e não dispara gatilhos. Seguir a ordem escrita na migração. Para corrigir uma linha alterada por engano, ler o valor antigo em `dados`.
