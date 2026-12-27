@@ -149,3 +149,10 @@ Pedido do Denison. Em "Agendar" agora se escolhe Mensagem, PDF, Áudio ou Foto. 
 - Nota fiscal: dentro das 24 h abre o PDF para conferir e, ao enviar, a venda vira "Enviada". Fora delas sai o aviso `aguiar_nota_fiscal`, a venda continua em "Falta enviar" e o PDF vai quando o cliente responder.
 - Sem mensagens pagas ligadas, só dá para escrever a quem falou com a Aguiar nas últimas 24 h. O limite de pagas (30 por mês) pode ficar pouco durante a migração dos clientes.
 - "Onde comprar", na pesquisa, continua com `wa.me`: é fornecedor.
+
+## "Rota no bairro" virou aviso de visita (CRM 54, 27/12)
+- Pedido do Denison: o texto antigo "obriga demais o cliente a comprar pelo site". Agora diz que o Vlamir vai passar, pede para **não comprar doces e biscoitos em outro lugar** e deixa o site como **opcional**, para quem quiser adiantar. Não voltar a pôr o site como caminho principal nesta mensagem.
+- Vale para o texto grátis (`waChLista`) e para o pago. Quando a visita é no dia seguinte, sai "amanhã, segunda-feira, 28/12" (`waQdVis`).
+- A Meta não deixa trocar o texto pelo CRM: o modelo novo é `aguiar_visita_rota` (nome e quando). O antigo `aguiar_rota_no_bairro` saiu da lista e o CRM o esconde. Continua sendo promoção (32 centavos).
+- Pedido feito no site na véspera entra na visita: `rota_proxima` conta a partir de amanhã.
+- **Para valer a mensagem paga:** publicar `whatsapp-modelos` (verify_jwt desligado), criar o modelo na Meta (Ajustes, Mensagens prontas, "Criar os que faltam") e esperar a aprovação. Até lá, o botão avisa e não envia.
