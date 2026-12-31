@@ -63,5 +63,7 @@ for(let X=10;X<W;X+=24){const h=x.createRadialGradient(X,tb(X)-7,0,X,tb(X)-7,9);
 const z=$('k');z.width=W*E;z.height=H*E;const y=z.getContext('2d');y.drawImage(C,0,0);
 for(let r=hz*E;r<H*E;r++){const d=r-hz*E,a=d/((H-hz)*E),o=(Math.sin(d*.55/(1+a*3))*2.2+Math.sin(d*.23/(1+a*2)+1)*2.4)*(.5+a*3),sy=hz*E-1-d*1.25+Math.sin(d*.5/(1+a*3))*3;y.drawImage(C,0,Math.max(0,Math.min(hz*E-1,sy)),W*E,1,o-30,r,W*E+60,1)}
 g=y.createLinearGradient(0,hz*E,0,H*E);g.addColorStop(0,'rgba(5,16,48,.25)');g.addColorStop(.4,'rgba(5,16,48,.66)');g.addColorStop(1,'rgba(4,12,36,.93)');y.fillStyle=g;y.fillRect(0,hz*E,W*E,H*E);
+// ?t=todos: frase aberta, para story (a padrão é para mandar a cliente)
+if(new URLSearchParams(location.search).get('t')=='todos')$('msg').innerHTML='Que o novo ano chegue com <b>saúde, paz<br>e muitas conquistas</b> para todos nós.<br>Que 2027 seja um ano de voar alto!';
 document.fonts.ready.then(()=>$('ag').decode()).then(()=>document.title='ok');
 </script></body></html>
