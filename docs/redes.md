@@ -45,6 +45,6 @@ Veio do CLAUDE.md em 25/12/2026, sem cortes. Leia antes de mexer neste assunto e
 - Falta o Denison: editar ou apagar o post de abertura do Facebook, que mostra os dias antigos.
 
 ## Cartão de Ano Novo para clientes (31/12/2026)
-- Pedido do Denison: arte bonita desejando feliz ano novo aos clientes. Águia dourada, fogos, "2027" em ouro e a ponte estaiada de Aracaju refletida no rio, sem o Titi (o post do Titi já estava agendado).
-- Prontas em `midia/cartoes/`: `ano-novo-2027-feed.jpg` (4:5) e `ano-novo-2027-story.jpg` (9:16, status e story). Molde: `tools/social/cartoes/ano-novo-2027.html` (`?f=story` para a versão em pé). Não foi publicada nem agendada.
-- `tools/social/cartoes/aguia-ouro.webp` é a águia da loja em alta resolução (1500 px), tirada do modelo de `tools/aguia3d`: "Bald Eagle" by vinish.dev, CC BY 4.0, alterado.
+- Pedido do Denison: arte bonita desejando feliz ano novo aos clientes. Logo da Aguiar no alto (ele preferiu a logo à águia dourada em 3D), fogos, "2027" em ouro e a ponte estaiada de Aracaju refletida no rio, sem o Titi (o post do Titi já estava agendado).
+- Prontas em `midia/cartoes/`: `ano-novo-2027-feed.jpg` (4:5) e `ano-novo-2027-story.jpg` (9:16, status e story). Molde: `tools/social/cartoes/ano-novo-2027.html` (`?f=story` para a versão em pé). É para WhatsApp (conversa e Status). Não foi publicada nem agendada.
+- `tools/social/cartoes/aguia-logo.png`: águia da logo no dobro do tamanho, com os traços finos que falham em `loja/aguia.png` completados. Usar esta em arte grande.
