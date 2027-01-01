@@ -1,6 +1,139 @@
 {
-  "atualizado": "2026-12-25",
+  "atualizado": "2027-01-01",
   "rodadas": [
+    {
+      "data": "2027-01-01",
+      "resumo": "Melhor aposta: rapadurinha de 25 g em caixa de balcão. Não achei esse formato à venda em Sergipe, e a unidade custa pouco. Depois, doce de leite em tablete e barrinha de umbu.",
+      "itens": [
+        {
+          "produto": "Rapadurinha de 25 g, caixa de balcão com 36",
+          "decisao": "cotar",
+          "fora": "Minas e São Paulo: a marca Rapadurinha de Minas existe desde 1997 e está até em rede de farmácia de Minas.",
+          "sergipe": "Não achei o tablete de 25 g. Escasso em outro formato: o Engenho Dudinha, de Simão Dias, faz cubinhos em pacote de 90 g. Falta confirmar na rua.",
+          "quem": "Mercadinho, padaria, lanchonete, restaurante e pousada",
+          "porque": "Sabor que o sergipano conhece, preço de troco, já embalada uma a uma e sem chocolate para derreter.",
+          "preco": "Caixa com 36 por R$ 37,99 em loja de São Paulo, cerca de R$ 1,06 cada, sem frete. Outra loja vende a unidade a R$ 2,50. Preço da fábrica: pedir.",
+          "onde": [
+            {
+              "nome": "Rapadurinha de Minas",
+              "local": "Contagem, MG",
+              "tel": "(31) 99418-5399",
+              "site": "https://www.instagram.com/rapadurinhaoficial",
+              "obs": "Fabricante. Telefone do perfil oficial; fixo no Google: (31) 3913-9495."
+            },
+            {
+              "nome": "Engenho Dudinha",
+              "local": "Simão Dias, SE",
+              "tel": "",
+              "site": "https://www.mfrural.com.br/detalhe/50145/rapadura-em-cubinhos",
+              "obs": "Cubinhos em pacote de 90 g, R$ 9,00 no anúncio. Caixa fechada com 36, retirada na fábrica. Não faz tablete. Não achei telefone: contato pelo anúncio."
+            }
+          ],
+          "risco": "O frete de Minas pode comer o preço baixo. Validade do tablete não encontrada. Guardar longe de umidade.",
+          "passo": "Pedir à fábrica preço, validade e frete para Aracaju. Ao engenho de Simão Dias, perguntar se faria pacotinho de 25 g.",
+          "fontes": [
+            {
+              "t": "Caixa com 36, consulta em 19/12/2026",
+              "u": "https://www.lojaallnaturalfood.com.br/rapadurinha-de-minas-25gr-display-36-unidades"
+            },
+            {
+              "t": "Unidade a R$ 2,50, consulta em 01/01/2027",
+              "u": "https://www.benditograo.com.br/produtos/rapadurinha-de-minas-25-g"
+            },
+            {
+              "t": "Rede Araujo, MG, consulta em 18/12/2026",
+              "u": "https://www.araujo.com.br/rapadurinha-de-minas-fonte-de-energia-25g/101343.html"
+            },
+            {
+              "t": "Engenho Dudinha, respostas até 02/09/2026",
+              "u": "https://www.mfrural.com.br/detalhe/50145/rapadura-em-cubinhos"
+            }
+          ]
+        },
+        {
+          "produto": "Doce de leite em tablete de 25 g, caixa de balcão com 40",
+          "decisao": "cotar",
+          "fora": "Tradicional em Minas, com mais de uma fábrica em Cambuí. Também é vendido em rede de farmácia de Minas.",
+          "sergipe": "Não achei o tablete individual com selo. Uma loja de Aracaju, a Só Doces, mostra doce de soro de leite, que é outro produto. Falta confirmar na rua.",
+          "quem": "Mercadinho, padaria, lanchonete, restaurante e pousada",
+          "porque": "Doce de caixa fácil de vender ao lado da paçoca, com sabores de coco, ameixa e amendoim.",
+          "preco": "Caixa com 40 da marca Portão de Cambuí por R$ 84,90 em loja na internet, cerca de R$ 2,12 cada, sem frete. Na rede Araujo, R$ 3,79 a unidade. Preço da fábrica: pedir.",
+          "onde": [
+            {
+              "nome": "Doçura da Fazenda",
+              "local": "Cambuí, MG",
+              "tel": "(35) 99811-6430",
+              "site": "https://www.docuradafazenda.com.br/produtos",
+              "obs": "Informa selo SIF e procura distribuidores. Caixa grande com 10 caixas de balcão de 40 unidades."
+            }
+          ],
+          "risco": "Produto de origem animal: só com SIF ou SISBI no rótulo. Ver como aguenta o calor do carro. Uma marca parecida informa 6 meses de validade; a desta fábrica não achei.",
+          "passo": "Pedir tabela, validade, pedido mínimo, frete e foto do rótulo com o SIF.",
+          "fontes": [
+            {
+              "t": "Doçura da Fazenda, consulta em 18/12/2026",
+              "u": "https://www.docuradafazenda.com.br/"
+            },
+            {
+              "t": "Caixa com 40 e validade da Portão de Cambuí, consulta em 01/01/2027",
+              "u": "https://compreconexaominasrio.com.br/produto/doce-de-leite-tablete"
+            },
+            {
+              "t": "Unidade na rede Araujo, consulta em 01/01/2027",
+              "u": "http://www.araujo.com.br/mercado/doce-de-leite"
+            }
+          ]
+        },
+        {
+          "produto": "Barrinha de umbu de 25 g, caixa de balcão com 24",
+          "decisao": "observar",
+          "fora": "Feita na Bahia e vendida em lojas de produtos regionais. A cooperativa exporta para Alemanha e França. Não achei número de venda da barrinha.",
+          "sergipe": "Não achei na internet. Falta confirmar nos empórios e na Orla.",
+          "quem": "Pousada, hotel, loja de lembrança e empório. Mercadinho: só depois de testar.",
+          "porque": "Fruta do sertão, validade de 12 meses e fábrica no estado vizinho. Há também com goiaba e com banana.",
+          "preco": "De R$ 2,50 a R$ 4,00 a unidade em lojas na internet. Preço da caixa na cooperativa: pedir.",
+          "onde": [
+            {
+              "nome": "Coopercuc (marca Gravetero)",
+              "local": "Uauá, BA",
+              "tel": "(74) 99936-3660",
+              "site": "https://coopercuc.com.br/produto/doce-em-massa-de-umbu/",
+              "obs": "Cooperativa. Fixo (74) 3673-1428, vendas@coopercuc.com.br."
+            }
+          ],
+          "risco": "É mais cara que doce comum e o sabor é azedinho. Pode girar devagar no mercadinho.",
+          "passo": "Pedir preço da caixa e frete. Mostrar a 3 ou 4 pousadas antes de comprar.",
+          "fontes": [
+            {
+              "t": "Produto e validade, consulta em 30/12/2026",
+              "u": "https://coopercuc.com.br/produto/doce-em-massa-de-umbu/"
+            },
+            {
+              "t": "Exportação, catálogo do governo da Bahia, 2023",
+              "u": "https://www.ba.gov.br/car/sites/site-car/files/migracao_2024/arquivos/files/2023-07/Catalogo_Centro%20de%20Distribuic%CC%A7a%CC%83o.pdf"
+            },
+            {
+              "t": "Unidade a R$ 2,50, consulta em 01/01/2027",
+              "u": "https://armazemdacaatinga.com.br/produtos/doce-em-massa-de-umbu-com-goiaba-25g-gravetero-1yqlb"
+            },
+            {
+              "t": "Unidade a R$ 4,00, consulta em 01/01/2027",
+              "u": "https://www.centraldocerrado.org.br/coopercuc"
+            }
+          ]
+        }
+      ],
+      "descartados": [
+        {
+          "produto": "Nego bom",
+          "motivo": "o GBarbosa já vende o pacote de 380 g a R$ 5,15, e a fábrica Coopatan, da Bahia, já atende Sergipe. Difícil ganhar no preço."
+        },
+        {
+          "produto": "Biscoito avoador",
+          "motivo": "o Avoador da Chapada está no site do GBarbosa a R$ 9,99 os 100 g, caro para mercadinho, e dura 4 meses. Sergipe também tem muita fábrica de biscoito."
+        }
+      ]
+    },
     {
       "data": "2026-12-25",
       "resumo": "Duas apostas: chips de banana e de macaxeira, que poucos vendem em Aracaju e têm fábrica na Bahia, e torresmo pronto em pacote, que não achei em Sergipe.",
